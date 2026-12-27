@@ -10,8 +10,8 @@ namespace MysticOS.WindowsSupervisor;
 
 internal static class WindowsEd25519SignatureVerifier
 {
-    private const string ManifestAttestationType = "mysticos-p1-a2-deployment-manifest-v1";
-    private const string ManifestSigningContext = "MysticOS P1-A2 deployment manifest v1\n";
+    private const string ManifestAttestationType = "mysticos-p1-a2-deployment-manifest-v2";
+    private const string ManifestSigningContext = "MysticOS P1-A2 deployment manifest v2\n";
 
     internal sealed record TrustedKey(
         string KeyId,
@@ -249,8 +249,11 @@ internal static class WindowsEd25519SignatureVerifier
         });
         var manifestBytes = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            schemaVersion = 1,
-            deploymentId = "smoke-deployment-v1",
+            schemaVersion = 2,
+            deploymentId = "smoke-deployment-v2",
+            coordinatorSchemaVersion = WindowsDeploymentManifest.SupportedCoordinatorSchemaVersion,
+            participantManifestSchemaVersion = WindowsDeploymentManifest.SupportedParticipantManifestSchemaVersion,
+            participantManifestDigest = WindowsDeploymentManifest.SupportedParticipantManifestDigest,
             nodeExecutablePath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "smoke-node.exe")),
             nodeExecutableSha256 = new string('0', 64),
             workerBundlePath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "smoke-worker.mjs")),
@@ -281,7 +284,7 @@ internal static class WindowsEd25519SignatureVerifier
 
         var tamperedManifest = Encoding.UTF8.GetBytes(
             Encoding.UTF8.GetString(manifestBytes).Replace(
-                "smoke-deployment-v1", "tampered-deployment-v1", StringComparison.Ordinal));
+                "smoke-deployment-v2", "tampered-deployment-v2", StringComparison.Ordinal));
         try
         {
             VerifySignedDeploymentManifest(

@@ -3,6 +3,198 @@
 **Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
 **Date:** 2026-12-24  
 **Production:** **BLOCKED**  
+**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. **Latest M1 read-only audit evidence supplied 2026-12-27:** `C:\ProgramData\MysticOS\LotteryEvidenceCapture` contains one directory `Data`; the four approved zone names (`control`, `state`, `audit`, `objects`) exist beneath `Data`, not directly beneath the outer path. Their DACLs are still unprotected and inherit the broad `BUILTIN\\Users: Write` ACE; no Trust directory, `objects\\sha256`, 256 shards, Worker account, batch logon right, LSA secret, worker ACL, or signing-key material has been provisioned.
+
+## 1. Decision
+
+Use one supervisor-owned Node process for the minimum Lottery Evidence Capture profile. That process composes both existing execution paths:
+
+- \`LotteryEvidenceCaptureWorker\` for the general authorized Lottery Evidence Capture flow;
+- \`XosombCaptureExecutionWorker\` plus its nested-only \`XosombCaptureExecutionAdapter\` for the XOSOMB flow.
+
+Both paths share exactly one canonical quiescence coordinator, SQLite attempt ledger, append-only SQLite audit sink and Supervisor-side content-addressed publisher accessed through the dedicated worker-only publication pipe. The two HTTPS transports remain distinct and use the existing pinned-IP transport/network policy implementations.
+
+The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. In production it connects to the native Supervisor's authenticated WorkerCommand named pipe and uses that socket for the fixed JSON-lines command protocol. It does not use inherited stdin/stdout as a protocol transport.
+
+This is a composition boundary, not authorization to enable live capture or deploy a Windows service.
+
+## 2. Source implementation
+
+The following source files are now on \`main\`:
+
+- \`LotteryEvidenceCaptureProductionHost.ts\`: strict configuration parsing, Data Root/path checks, canonical coordinator bootstrap, shared adapter construction, both Worker instances and graceful in-process drain/close.
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.ts\`: \`--config <absolute-path>\` entrypoint, startup readiness frame and fixed JSON-lines protocol.
+- \`LotteryEvidenceCaptureProductionHost.test.ts\`: synthetic composition, startup, close, configuration and fail-closed path tests.
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.test.ts\`: protocol dispatch, command allowlist, unknown-field rejection and host-close tests.
+- \`lottery-capture-worker.vite.config.mjs\`: Node 24 ESM bundle profile.
+- \`package.json\`: \`build:lottery-capture-worker\` script.
+
+- WindowsObjectPublicationPipeClient.ts: fail-closed worker-side publication RPC adapter; production host requires MYSTICOS_OBJECT_PUBLICATION_PIPE and has no filesystem-write fallback.
+
+The intended build output is:
+
+\`\`\`text
+ui/command-center/dist/lottery-capture-worker/worker.mjs
+\`\`\`
+
+The native runtime must use the installed x64 Node 24.18.x executable and this fixed bundle. The bundle path, Node executable path, release SHA-256 values and protected config path must come from a separately approved deployment manifest; none are inferred or embedded as M1 absolute paths in the source.
+
+## 2.1 Signed deployment manifest v2
+
+The approved deployment manifest is a strict JSON object with exactly these fields; unknown, missing or duplicate fields are rejected:
+
+```json
+{
+  "schemaVersion": 2,
+  "deploymentId": "capture-release-2026-12-27",
+  "coordinatorSchemaVersion": 3,
+  "participantManifestSchemaVersion": 3,
+  "participantManifestDigest": "c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb",
+  "nodeExecutablePath": "C:\\Program Files\\nodejs\\node.exe",
+  "nodeExecutableSha256": "<64 lowercase hexadecimal characters>",
+  "workerBundlePath": "D:\\MysticOS\\dist\\lottery-capture-worker\\worker.mjs",
+  "workerBundleSha256": "<64 lowercase hexadecimal characters>",
+  "configPath": "D:\\MysticOS\\config\\lottery-capture.json",
+  "configSha256": "<64 lowercase hexadecimal characters>",
+  "workingDirectory": "D:\\MysticOS"
+}
+```
+
+The four path fields must be canonical absolute paths. The three artifact paths must be distinct. The three artifact SHA-256 values are mandatory lowercase 64-character hexadecimal digests over exact file bytes. The coordinator readiness tuple is fixed for this native source release: coordinator storage schema `3`, participant-manifest schema `3`, and participant-manifest digest `c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb`. The parser rejects any other tuple; an updated participant manifest requires a corresponding reviewed native source update and newly signed deployment manifest.
+
+Before launch, the native verifier must reject missing files, reparse-point artifact files/directories, digest mismatches, unsupported readiness metadata and invalid working directories. The working directory must already exist and must not be a reparse point. Example paths are illustrative only; M1 values must come from its separately signed and approved manifest. No path or artifact digest is inferred or hardcoded into the service.
+
+The manifest bytes are authenticated by the P1-A2 Ed25519 v2 detached attestation and independent trusted keyring. Signature verification includes strict schema validation; artifact-file digest verification is a separate mandatory pre-launch step. A valid signature alone does not prove that the referenced files still match their signed digests.
+
+## 3. Minimal host configuration
+
+Schema version 1 requires exactly these fields; unknown keys are rejected:
+
+\`\`\`json
+{
+  "schemaVersion": 1,
+  "dataRoot": "C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data",
+  "paths": {
+    "coordinatorDatabase": "control/quiescence.sqlite",
+    "attemptLedgerDatabase": "state/attempts.sqlite",
+    "auditDatabase": "audit/events.sqlite",
+    "objectStoreDirectory": "objects"
+  },
+  "limits": {
+    "maxResponseBytes": 67108864,
+    "timeoutMs": 30000,
+    "leaseDurationMs": 60000
+  },
+  "identity": {
+    "workerVersion": "capture-worker-v1",
+    "policyVersion": "capture-policy-v1"
+  }
+}
+\`\`\`
+
+The absolute Data Root path shown above is the owner-confirmed P1-A2 selection. The numeric limits and identity version strings remain illustrative and require deployment review; the actual config file and signed deployment manifest have not yet been provisioned.
+
+The host:
+- requires the Data Root, object-store root and database parent directories to exist already;
+- rejects relative-path traversal, absolute child paths and observed reparse points in the configured directory chains;
+- requires the coordinator, attempt and audit database paths to be distinct;
+- requires the coordinator to be in \`OPEN\` mode before the host is returned;
+- does not create Data Root directories or mutate ACLs;
+- does not include checkpoint signing or independent recovery anchoring without their separately provisioned trusted keys/providers;
+- does not start the pointer-based \`LotteryEvidenceCaptureWorkerRuntime\`, whose verified live-pointer/recovery-pair prerequisites are not part of this minimal profile.
+
+The object-store durability API must continue to report \`directoryEntrySync: not-provided\` and \`hostPowerLossDurability: not-proven\`. Process-crash tests do not upgrade those claims.
+
+## 4. Node command protocol v1
+
+Transport: one request per UTF-8 JSON line, one response per UTF-8 JSON line. The parent owns the pipes. The Node process processes requests sequentially and never accepts executable names, paths, shell commands, environment overrides, participant IDs or operation kinds from a request.
+
+Startup frame:
+
+\`\`\`json
+{
+  "protocolVersion": 1,
+  "type": "ready",
+  "processId": 1234,
+  "supportedOperations": ["health", "lottery.capture", "xosomb.capture"],
+  "coordinator": {
+    "mode": "OPEN",
+    "epoch": 1,
+    "schemaVersion": 3,
+    "participantManifestDigest": "<64-lowercase-hex>"
+  }
+}
+\`\`\`
+
+Allowed request envelopes (exact keys only):
+
+\`\`\`json
+{"protocolVersion":1,"requestId":"health-001","type":"health"}
+{"protocolVersion":1,"requestId":"lottery-001","type":"lottery.capture","captureAttemptId":"attempt-001","request":{}}
+{"protocolVersion":1,"requestId":"xosomb-001","type":"xosomb.capture","captureAttemptId":"attempt-002","input":{}}
+\`\`\`
+
+- \`requestId\`: ASCII identifier, at most 64 characters.
+- \`captureAttemptId\`: ASCII identifier, at most 100 characters; durable idempotency remains owned by the existing Worker/ledger.
+- `requestId` must be unique for the lifetime of one Node pipe session. Reuse is fatal before the duplicate command is dispatched; a session is capped at 65,536 requests.
+- Maximum request frame: 8 MiB.
+- UTF-8 decoding is fatal on malformed sequences.
+- Unknown operation, extra envelope keys, bad identifiers or malformed JSON produce a fatal protocol response and no Worker dispatch.
+- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are never included in JSONL responses.
+- EOF is the graceful-stop signal. The host rejects new calls once closing starts, waits for all admitted capture promises to settle, then closes the ledger, audit database and coordinator.
+- The Node process does not open a named pipe. Native Windows code owns pipe creation, client authentication, request framing and child-handle lifetime.
+
+## 5. Native broker contract
+
+The native service broker is the only supported launcher and transport owner.
+
+### 5.1 Immutable launch profile
+
+The broker may start only this profile:
+
+\`\`\`text
+Image:       <approved Node 24.18.x x64 node.exe>
+Arguments:   "<approved worker.mjs>" --config "<approved config.json>"
+Working dir: <approved command-center deployment directory>
+Environment: minimal, source-controlled allowlist; no caller-supplied variables
+Job:         current supervisor-owned Job Object, kill-on-close, no breakaway
+I/O:         authenticated WorkerCommand named pipe; standard handles unused; no handle inheritance
+\`\`\`
+
+The broker must verify the executable, bundle and config against a signed deployment manifest and SHA-256 values before launch. No \`cmd.exe\`, PowerShell, npm, shell expansion or caller-provided executable/argument string is permitted. The Node executable, bundle and config are immutable launch-profile inputs, never fields in a request message.
+
+### 5.2 Caller and worker security principals
+
+The broker client principal decision is approved: **\`NT SERVICE\\MysticOSSupervisor\` is the sole broker client**, and the same Windows service process both hosts the named-pipe server and opens the client connection. This is an explicit same-process loopback over the real named-pipe transport, not a direct in-process dispatcher call or a synthetic ACL test. The pipe DACL and connection-time token checks must admit only the exact resolved Supervisor service SID for this client role; do not add another service, account or broad group.
+
+The **worker principal** remains a separate least-privilege token for the Node process, distinct from the Supervisor authority identity and unable to read the Supervisor journal or signing-key material. The worker SID is still unresolved and must not be inferred, created or silently granted. The current M1 Data Root ACL does not grant the Supervisor SID a writer ACE.
+
+The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProcessW\` with the supervisor process token and does not establish a separate worker security principal. Running Node under that same supervisor token is **not accepted as the default broker design**, because it would collapse the supervisor authority and worker trust boundary.
+
+The initial token-provider design is now implemented in source, but is not yet accepted by M1 runtime evidence:
+
+- `WindowsWorkerTokenProvider` reads the Local LSA secret `L$MysticOSLotteryCaptureWorkerCredential` through `LsaOpenSecret` with only `SECRET_QUERY_VALUE` (`0x0002`), then `LsaQuerySecret`. It opens the policy RPC context with zero requested policy rights and does not call `LsaRetrievePrivateData` or request `POLICY_GET_PRIVATE_INFORMATION`. The secret object's DACL is the authorization boundary for the query. The credential is never copied to a managed string, command line, environment variable or log.
+- Approved secret object DACL: SYSTEM and BUILTIN\\Administrators Full Control; the exact resolved NT SERVICE\\MysticOSSupervisor SID receives only SECRET_QUERY_VALUE; the worker SID receives no access.
+- The secret name contains no backslash and uses the L$ local-secret prefix. Secret creation, value storage and DACL provisioning remain a separately authorized administrative operation; source code only reads the already provisioned secret.
+- Non-mutating API surface smoke: --windows-worker-lsa-api-smoke opens the local Policy RPC context with zero requested rights, probes a GUID-suffixed nonexistent Local secret with SECRET_QUERY_VALUE, and verifies that LsaQuerySecret rejects a null handle. It neither creates, queries nor changes any existing secret. This verifies API binding and the zero-right policy open only; it does not prove the real secret DACL or Supervisor service-token access.
+
+### 5.2.1 Worker identity decision register — ID-02 through ID-06
+
+The following worker identity policy is locked separately from provisioning. It does not authorize creation of the local account, assignment of user rights, LSA secret creation, or filesystem ACL changes.
+
+| Decision | Locked policy | Source / acceptance boundary |
+|---|---|---|
+| **ID-02 — Account and ordinary group membership** | `MysticLotteryWorker` is a dedicated local standard user. Its only ordinary local group membership is BUILTIN\\Users. It is not a member of Administrators and is not permitted local interactive, console or Remote Desktop logon. gMSA/domain identity is excluded on standalone M1. | Runtime TokenUser/TokenGroups validation rejects Administrators and all unapproved groups; account creation and local-group/user-right readback remain pending. |
+| **ID-03 — Worker/Supervisor separation** | Worker and Supervisor use distinct SIDs and tokens. Worker has no access to Supervisor journal, deployment signing key material, Trust inputs or service-control authority. Worker receives Modify only on the approved `control`, `state` and `audit` zones and Read & Execute on immutable `objects`. Supervisor receives no access to SQLite zones; its object publication is limited to the approved native publisher boundary. | DACL model is approved; M1 effective-access remediation/audit remains pending. |
+| **ID-04 — Broker client SID allowlist** | The Supervisor control endpoint admits only the exact `NT SERVICE\\MysticOSSupervisor` SID for the approved same-process named-pipe loopback. The separate publication endpoint admits only the resolved Worker SID. SYSTEM is permitted for OS/service administration where specified by the endpoint contract; no Users, Everyone, Authenticated Users or interactive-user allowlist is permitted. | Control-pipe source exists; M1 descriptor smoke passed on 2026-12-27. Live same-process handshake under the installed service token and ServiceMain integration remain pending. |
+| **ID-05 — Logon type and user rights** | Worker credentials are used only with `LOGON32_LOGON_BATCH`; do not load a user profile. Assign `SeBatchLogonRight` directly to the Worker SID. Assign `SeDenyInteractiveLogonRight` and `SeDenyRemoteInteractiveLogonRight` to the Worker SID so local console/interactive and RDP logon are denied. Do not grant `SeServiceLogonRight`. | Source calls `LogonUserW` with Batch logon and no profile load. Local Security Policy rights are not provisioned or read back on M1. |
+| **ID-06 — Restricted primary token** | Create a restricted primary token. Ordinary TokenGroups must be exactly Everyone, Batch, Authenticated Users, Local account and BUILTIN\\Users, plus exactly one Windows logon SID; BUILTIN\\Users must be enabled. The restricted SID set must be exactly Worker SID + BUILTIN\\Users. The only retained privilege is `SeChangeNotifyPrivilege`; `SeImpersonatePrivilege`, `SeDebugPrivilege`, `SeBackupPrivilege`, `SeRestorePrivilege` and all others are absent. Integrity is exactly Medium, `S-1-16-8192`. | Source validates the exact group set, logon SID count, restricting SID set, privilege set and integrity before returning/accepting the worker token. The synthetic policy smoke verifies reject paths; actual account-token acceptance awaits Worker provisioning on M1. |
+
+**Provisioning boundary:** ID-02 through ID-06 define the approved policy, not permission to apply it. The worker account/SID, local group membership, batch/deny rights, Worker filesystem DACLs, control pipe and actual restricted token remain unprovisioned or incompletely accepted on M1. Any failure must remain fail-closed.
+
+**Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
+**Date:** 2026-12-24  
+**Production:** **BLOCKED**  
 **Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. The production Data Root and its four empty zones (`control`, `state`, `audit`, `objects`) were also created under explicit authorization. Its inherited `BUILTIN\\Users: Write` ACE remains unresolved; no worker account, batch logon right, LSA secret, worker ACL, or signing-key material has been provisioned.
 
 ## 1. Decision
@@ -14,7 +206,7 @@ Use one supervisor-owned Node process for the minimum Lottery Evidence Capture p
 
 Both paths share exactly one canonical quiescence coordinator, SQLite attempt ledger, append-only SQLite audit sink and Supervisor-side content-addressed publisher accessed through the dedicated worker-only publication pipe. The two HTTPS transports remain distinct and use the existing pinned-IP transport/network policy implementations.
 
-The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. It accepts a fixed JSON-lines command protocol on inherited stdin/stdout. Only the native supervisor is intended to create those handles and own the process in its Job Object.
+The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. In production it connects to the native Supervisor's authenticated WorkerCommand named pipe and uses that socket for the fixed JSON-lines command protocol. It does not use inherited stdin/stdout as a protocol transport.
 
 This is a composition boundary, not authorization to enable live capture or deploy a Windows service.
 
@@ -134,7 +326,7 @@ Allowed request envelopes (exact keys only):
 - Maximum request frame: 8 MiB.
 - UTF-8 decoding is fatal on malformed sequences.
 - Unknown operation, extra envelope keys, bad identifiers or malformed JSON produce a fatal protocol response and no Worker dispatch.
-- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are not sent over stdout.
+- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are never included in JSONL responses.
 - EOF is the graceful-stop signal. The host rejects new calls once closing starts, waits for all admitted capture promises to settle, then closes the ledger, audit database and coordinator.
 - The Node process does not open a named pipe. Native Windows code owns pipe creation, client authentication, request framing and child-handle lifetime.
 
@@ -152,7 +344,7 @@ Arguments:   "<approved worker.mjs>" --config "<approved config.json>"
 Working dir: <approved command-center deployment directory>
 Environment: minimal, source-controlled allowlist; no caller-supplied variables
 Job:         current supervisor-owned Job Object, kill-on-close, no breakaway
-I/O:         inherited stdin/stdout/stderr handles only; no arbitrary handle inheritance
+I/O:         authenticated WorkerCommand named pipe; standard handles unused; no handle inheritance
 \`\`\`
 
 The broker must verify the executable, bundle and config against a signed deployment manifest and SHA-256 values before launch. No \`cmd.exe\`, PowerShell, npm, shell expansion or caller-provided executable/argument string is permitted. The Node executable, bundle and config are immutable launch-profile inputs, never fields in a request message.
@@ -167,8 +359,8 @@ The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProce
 
 The initial token-provider design is now implemented in source, but is not yet accepted by M1 runtime evidence:
 
-- `WindowsWorkerTokenProvider` retrieves `MysticOS\\LotteryCaptureWorkerCredential` through LSA Private Data; the credential is never copied to a managed string, command line, environment variable or log.
-- It calls `LogonUserW` with `LOGON32_LOGON_BATCH` and no profile load, resolves the local `MysticOSLotteryWorker` SID, and verifies the returned `TokenUser`.
+ local-secret prefix. Secret creation, value storage and DACL provisioning remain a separately authorized administrative operation; source code only reads the already provisioned secret.
+- It calls `LogonUserW` with `LOGON32_LOGON_BATCH` and no profile load, resolves the local `MysticLotteryWorker` SID, and verifies the returned `TokenUser`.
 - It rejects unexpected token groups; the approved ordinary membership is `BUILTIN\\Users` only, with the expected built-in batch/logon groups.
 - It creates a restricted primary token with the worker SID and `BUILTIN\\Users` as restricting SIDs, removes every privilege except `SeChangeNotifyPrivilege`, sets Medium integrity (`S-1-16-8192`), then verifies the resulting token.
 - The supervisor preflight now requires `SeImpersonatePrivilege` to be present and enabled; it does not enable or grant it. The observed M1 service token satisfies this requirement. The previous `SeIncreaseQuotaPrivilege` and `SeAssignPrimaryTokenPrivilege` requirements apply to the `CreateProcessAsUserW` path and are no longer required for the selected `CreateProcessWithTokenW` path.
@@ -185,9 +377,9 @@ After those principals and their ACLs are approved, the broker sequence is fixed
 3. Accept only the fixed JSON-lines v1 envelopes above. Enforce frame limits, UTF-8 validation, exact field allowlists, serialized admission and bounded in-flight operations.
 4. Ensure the coordinator is OPEN and the child is ready with the expected protocol version and participant-manifest digest before forwarding any capture request.
 5. Create Node suspended using the approved worker token. Assign the process to the supervisor Job Object, verify handle-derived process incarnation and Job Object membership, persist admission evidence, then resume its primary thread.
-6. The service owns the pipe ends and child stdin/stdout/stderr handles. Worker code receives only the intended standard streams; it never receives the Job Object handle, journal handle, service-control handle, signing-key handle or pipe-server handle.
+6. The service owns the WorkerCommand server and retains its connected server stream. The Worker receives only the validated WorkerCommand pipe path and publication pipe path in its minimal environment, then connects as the admitted Worker principal. It never receives the Job Object handle, journal handle, service-control handle, signing-key handle or pipe-server handle.
 7. Forward authenticated caller requests to the single Node process. Never spawn one Node process per request.
-8. On STOP/SHUTDOWN, close broker admission first, wait for current dispatches, close child stdin (EOF), drain Node responses and wait for the exact process handle. If the bounded drain fails, close/terminate the Job Object and record the failed/incomplete outcome; never report a successful application drain.
+8. On STOP/SHUTDOWN, close broker admission first, wait for current dispatches, dispose the authenticated WorkerCommand server connection to deliver EOF to Node, then wait for the exact process handle. Node closes the production host in its finally path. If the bounded drain fails, close/terminate the Job Object and record the failed/incomplete outcome; never report a successful application drain.
 9. Keep all pipe, process and Job Object handles private to the service. A failed token, SID, image, digest, assignment, readiness or protocol check fails closed before the worker can run.
 
 ### 5.4 Current native gap
@@ -202,15 +394,62 @@ The current Windows service host still creates an empty Job Object and waits for
 
 Still outstanding:
 
-- worker account, batch-logon right and LSA Private Data secret provisioning and M1 runtime acceptance;
+- worker account, batch-logon right, Local LSA secret provisioning and exact secret-DACL/runtime acceptance on M1;
 - exact Data Root ACL repair and effective-access proof; the current inherited BUILTIN\Users: Write ACE from C:\ProgramData still reaches the production Data Root, and the worker token includes BUILTIN\Users. The worker can therefore bypass the publication pipe through that inherited write permission. Do not start the pipe or provision the worker until this is separately remediated and verified;
 - Supervisor has no approved writer ACE on the object tree, so the native publisher cannot yet be assumed to have filesystem write access;
 - immutable signed deployment-manifest verification for Node, bundle and config;
-- service lifecycle wiring that reserves the publication pipe before worker launch, passes its generated path in the environment block, launches the exact restricted worker and starts the authenticated accept loop;
-- the separate Supervisor control pipe, child standard-handle wiring and graceful JSON-lines relay;
+- service lifecycle wiring that reserves the publication and WorkerCommand pipes before worker launch, passes their generated paths in the minimal environment, launches the exact restricted worker and starts the authenticated accept loops;
+- the separate Supervisor control-pipe loopback, service-owned request producer/dispatcher and graceful WorkerCommand JSON-lines relay;
 - broker end-to-end M1 tests covering launch, admission, publication, dispatch, EOF drain, stop race and crash recovery.
 
 Therefore the publication components are partially source-implemented, while the **native broker remains unintegrated and unaccepted**. This is an explicit blocker, not a PASS.
+
+
+### 5.5 Control loopback, WorkerCommand transport and request direction — 2026-12-27
+
+This subsection makes the existing ID-04 same-process decision explicit and reconciles it with the already implemented Node WorkerCommand client. It does not change any SID allowlist or authorize an external control endpoint.
+
+**Control loopback roles**
+
+- `WindowsSupervisorControlPipeServer` owns the server endpoint. `ConnectLoopbackAsync` creates the paired client endpoint in the same Supervisor service process and authenticates the server-observed client PID plus the impersonated client SID.
+- The `NamedPipeClientStream` is the service-owned internal control-producer side. The `NamedPipeServerStream` is the service-owned broker-dispatch side. Both streams remain in the Supervisor process; neither handle is inherited by Node or passed to the Worker.
+- The service-owned producer writes the existing JSON-lines v1 health/capture requests to the client stream. The native dispatcher reads them from the server stream. Responses travel in the reverse direction. This is an internal same-process transport/identity check, not an externally callable named-pipe API.
+- No desktop app, CLI, user process, Worker process, remote process or other service is currently approved as a control-pipe client. The DACL must not be widened to admit one. SCM STOP/SHUTDOWN remains the service-lifecycle control path; it is not a health/capture request transport.
+- The actual service-internal request producer/call sites are not yet implemented or identified in the reviewed source. Until such a service-owned producer exists, there is no external source for health/capture requests. Do not invent one or add an HTTP/another named-pipe ingress as part of this slice.
+
+**Command/data channel topology**
+
+The approved request/response route is:
+
+```text
+service-owned control producer
+  -> SupervisorControl NamedPipeClientStream
+  -> SupervisorControl NamedPipeServerStream
+  -> native bounded dispatcher
+  -> WorkerCommand NamedPipeServerStream
+  -> Node WorkerCommand socket client
+  -> Node JSONL v1 entrypoint / production host
+  -> response over the same WorkerCommand connection
+  -> native dispatcher
+  -> SupervisorControl server stream
+  -> SupervisorControl client stream
+  -> service-owned control producer
+```
+
+- The Supervisor creates the WorkerCommand server before launching Node and includes its generated path as `MYSTICOS_WORKER_COMMAND_PIPE` in the minimal Worker environment. The Node entrypoint connects to that path and uses the resulting socket for both input and output. The native server authenticates the connected PID, retained process incarnation, restricted Worker process token and impersonated Worker SID.
+- The service consumes the Node `ready` frame from WorkerCommand before opening control-request admission. It must verify protocol version 1, the exact admitted Node process ID, the fixed supported-operation set (`health`, `lottery.capture`, `xosomb.capture`), coordinator mode OPEN, coordinator schema version and participant-manifest digest. The expected readiness values now come from signed deployment-manifest schema v2 (`coordinatorSchemaVersion`, `participantManifestSchemaVersion`, `participantManifestDigest`), parsed and constrained by `WindowsDeploymentManifest`; they are not read from the Node frame, Worker environment or control producer. The native source currently pins coordinator schema 3, participant-manifest schema 3 and digest `c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb`. The service lifecycle must pass the verified manifest's coordinator schema and digest into `RunRelayAsync`; this call site is not yet wired. M1 build and manifest/signature smoke for this schema v2 change are pending.
+- Only after readiness is accepted may the dispatcher forward requests. It serializes dispatch (at most one in-flight request), validates strict UTF-8 JSON-lines v1 framing, the 8 MiB request-frame bound, exact command key sets, request/attempt ID patterns, per-session request-ID uniqueness and the 65,536-request session cap. The native relay bounds Node response frames at 65 MiB; it verifies protocol version and exact request-ID correlation before returning a response. The Node entrypoint independently repeats its own inbound envelope, size and request-ID checks. A fatal, malformed, oversized, mismatched-response or disconnected frame closes admission and fails the broker session closed.
+- The response returned for a request must have protocol version 1 and the exact matching request ID. The dispatcher does not convert publication requests into control requests; object publication continues over the separate Publication pipe and its `object.publish`-only schema.
+
+**Stdio and orderly stop**
+
+- Production Node JSONL uses the authenticated WorkerCommand socket exclusively. `LotteryEvidenceCaptureSupervisorEntryPoint` now requires that endpoint outside the explicitly injected stream-test mode. Once connected, ready/request/response/fatal frames use that socket. If WorkerCommand connection fails before a socket exists, the entrypoint emits no JSONL to stdout/stderr and returns exit code 1; the native Supervisor must observe the exact process handle/exit code and record a protected startup diagnostic. `WindowsJobSession` deliberately leaves `STARTF_USESTDHANDLES` unset and all `hStd*` values zero; no Supervisor standard handle is deliberately inherited or exposed as a second transport. The inherited standard streams are not part of the production protocol and must not be used for command or response data.
+- On STOP/SHUTDOWN, first close control-producer admission and stop accepting new requests. Finish and return the response for the one active dispatch, if any. Then dispose the WorkerCommand server connection to deliver EOF to Node. The Node JSONL loop ends, its `finally` closes the production host, and the process exits. The Supervisor waits on the retained exact process handle/incarnation.
+- If EOF drain or process exit exceeds the bounded timeout, the Supervisor terminates/fences the Job Object, records an incomplete/failed drain outcome and never reports application drain success. Finally dispose both control-loopback endpoints and all remaining pipe/session resources.
+- The `WindowsSupervisorControlPipeProtocol` source now contains strict request/ready/response validation, bounded JSONL framing and a serialized WorkerCommand relay method. Its in-memory protocol smoke is separate from a live pipe handshake. The signed readiness source is implemented in deployment-manifest schema v2, and the Node entrypoint now fails closed rather than falling back to stdio; M1 verification of these new source changes is pending. Still unimplemented/unaccepted: a service-internal request producer, ServiceMain ownership/invocation of the relay, launch of Node under the verified manifest, actual WorkerCommand connection/readiness, protected child-startup diagnostics, graceful EOF drain and stop-race tests. This subsection defines the routing contract and identifies the remaining gates; it does not claim a functioning service broker.
+
+
+**M1 protocol validator evidence — 2026-12-27:** after source commit `03cb8a07ca95c2d65dfd1bbc2e4229b6e16a40cd`, the Release build completed with 0 warnings/errors and the operator ran `--windows-supervisor-control-protocol-smoke`. Request shapes, rejections, ready validation, response correlation, JSONL bounds and session limits all reported PASS. This is the synthetic validator/framing smoke in `RunSmoke`; it does not call `RunRelayAsync`, perform live pipe I/O, start Node, or prove EOF/STOP drain. The native service broker remains unintegrated and unaccepted.
 
 ## 6. Acceptance gates
 
@@ -243,8 +482,8 @@ The verifier contract is deliberately separate from the P5 release-provenance at
 - Key entry exact keys: `keyId`, `algorithm`, `publicKeyPem`, `status`, `notBefore`, `notAfter`, `verifyUntil`.
 - Only Ed25519 SPKI PEM keys are accepted. Key IDs must be unique; no more than one key may be active. Revoked keys are rejected. Active/retired key validity and retired verification deadline are enforced using canonical UTC millisecond timestamps.
 - Attestation exact keys: `schemaVersion`, `attestationType`, `algorithm`, `keyId`, `manifestSha256`, `signature`.
-- Attestation type: `mysticos-p1-a2-deployment-manifest-v1`; algorithm: `Ed25519`; signature is canonical base64 for exactly 64 bytes.
-- Signed message bytes: UTF-8 `MysticOS P1-A2 deployment manifest v1\\nsha256:<lowercase-64-hex>\\n`, where the digest is SHA-256 of the exact deployment-manifest file bytes.
+- Attestation type: `mysticos-p1-a2-deployment-manifest-v2`; algorithm: `Ed25519`; signature is canonical base64 for exactly 64 bytes.
+- Signed message bytes: UTF-8 `MysticOS P1-A2 deployment manifest v2\\nsha256:<lowercase-64-hex>\\n`, where the digest is SHA-256 of the exact deployment-manifest file bytes.
 - The verifier rejects empty/non-object JSON manifests, digest mismatch, unknown/revoked/out-of-window keys, malformed envelopes and invalid signatures.
 
 Smoke entrypoint: `--windows-ed25519-smoke`. It exercises RFC 8032 test vector 1, tampered-signature rejection, a signed-manifest round trip, manifest digest tampering and revoked-key rejection.
@@ -263,16 +502,19 @@ This section records the approved design decision for the P1-A2 deployment-signi
 - Reserved P1-A2 key ID: `mysticos-p1-a2-deployment-ed25519-2026-01`. This identifier is a design reservation, not evidence that a key or keyring entry exists.
 - The private key must remain in an independently governed signing environment. It must not be stored in this repository, on M1, in the deployment directory, in the worker, or in the Supervisor process.
 - The public keyring is an independent trust input. It must never be loaded from the deployment bundle or selected by a manifest field.
-- Keep the P1-A2 detached attestation type and domain-separated signed message from Section 7. Reusing keyring schema v1 does not make the P1-A2 attestation interchangeable with P5 release provenance.
+- Keep the P1-A2 v2 detached attestation type and domain-separated signed message from Section 7. Reusing keyring schema v1 does not make the P1-A2 attestation interchangeable with P5 release provenance.
 
-### 8.2 Exact manifest schema v1 — absolute-path profile (approved)
+### 8.2 Exact manifest schema v2 — absolute-path plus coordinator-readiness profile (approved)
 
-The implementation's existing absolute-path schema is the approved P1-A2 manifest v1 contract. Do not migrate it to a relative-path `profile` + `artifacts[]` representation.
+The approved P1-A2 deployment manifest schema is v2. It retains the existing absolute-path artifact profile; do not migrate it to a relative-path `profile` + `artifacts[]` representation.
 
 The JSON object has exactly these root keys:
 
-- `schemaVersion`: integer `1`.
+- `schemaVersion`: integer `2`.
 - `deploymentId`: non-empty ASCII identifier matching `^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$`.
+- `coordinatorSchemaVersion`: integer `3`; exact coordinator storage schema expected in the Node ready frame.
+- `participantManifestSchemaVersion`: integer `3`; source-supported participant-manifest contract version.
+- `participantManifestDigest`: exactly `c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb`, lowercase SHA-256 hex.
 - `nodeExecutablePath`: canonical fully-qualified absolute path to the approved Node.js 24.18.x x64 `node.exe`.
 - `nodeExecutableSha256`: exactly 64 lowercase hexadecimal characters.
 - `workerBundlePath`: canonical fully-qualified absolute path to the production Node ESM `worker.mjs`.
@@ -281,9 +523,11 @@ The JSON object has exactly these root keys:
 - `configSha256`: exactly 64 lowercase hexadecimal characters.
 - `workingDirectory`: canonical fully-qualified absolute path to the approved deployment working directory.
 
-No additional root fields are allowed. Duplicate, missing or unknown fields, unsupported schema versions, wrong JSON types, empty identifiers, malformed digests and non-canonical paths are rejected. The three artifact paths must be distinct and none may equal the working directory.
+No additional root fields are allowed. Duplicate, missing or unknown fields, unsupported schema versions, wrong JSON types, empty identifiers, malformed digests, readiness tuples that differ from the native supported constants, and non-canonical paths are rejected. The three artifact paths must be distinct and none may equal the working directory.
 
-The absolute paths are signed manifest content. They are not accepted from pipe requests, command-line overrides, environment variables or worker configuration. The detached attestation signs the exact manifest bytes, so any path or digest change invalidates the signature.
+The readiness expectations are trusted only because they are part of the exact manifest bytes authenticated by the independent Ed25519 v2 attestation and are additionally constrained to the native source-supported coordinator/participant-manifest tuple. The Supervisor passes these parsed fields to the ready-frame validator. It never adopts the digest or schema version reported by Node as the expected value. Any source change that intentionally advances the coordinator schema or participant manifest must update the native supported tuple, tests and this contract before a new signed deployment can be accepted.
+
+The absolute paths and readiness expectations are signed manifest content. They are not accepted from pipe requests, command-line overrides, environment variables or worker configuration. Any path, artifact hash or readiness expectation change invalidates the detached signature.
 
 ### 8.3 Absolute-path and artifact verification
 
@@ -321,11 +565,11 @@ Before the worker can be created or the service reports RUNNING, startup must co
 1. Validate the trust-input locations, file types, ACL policy and path components for reparse points.
 2. Read and validate the independent keyring schema and key lifecycle.
 3. Read the exact manifest bytes and attestation; verify the P1-A2 Ed25519 signature and manifest digest.
-4. Parse the signed absolute-path manifest using schema v1.
+4. Parse the signed absolute-path plus coordinator-readiness manifest using schema v2.
 5. Verify the Node executable, worker bundle and config hashes from the paths in that signed manifest.
 6. Validate the worker token, launch profile and protected Data Root policy.
 7. Create Node suspended under the approved worker token, assign it to the Job Object, verify process/token identity and only then resume it.
-8. Require the JSONL v1 ready frame and expected coordinator state before admitting capture requests.
+8. Require the JSONL v1 ready frame and compare its coordinator schema version and participant-manifest digest to the independently verified signed manifest before admitting capture requests.
 
 Missing trust inputs, invalid ACLs, reparse points, unknown/revoked/out-of-window keys, malformed attestation/manifest, inventory mismatch, unsafe config, token failure or readiness mismatch must fail closed before capture dispatch. No unsigned fallback, bundled/test key or caller-selected trust path is allowed.
 
@@ -336,8 +580,8 @@ Approved:
 - P1-A2 uses a dedicated Ed25519 signing key separate from P5 release signing.
 - Reuse the existing MysticOS Ed25519 keyring schema v1.
 - Reserved P1-A2 key ID: `mysticos-p1-a2-deployment-ed25519-2026-01`.
-- Keep the implemented absolute-path manifest schema v1 exactly as specified in Section 8.2.
-- The signed manifest binds the absolute paths and SHA-256 digests for Node, worker bundle and production config, plus the working directory.
+- Keep the implemented absolute-path manifest schema v2 exactly as specified in Section 8.2.
+- The signed manifest binds the absolute paths and SHA-256 digests for Node, worker bundle and production config, plus the working directory, coordinator storage schema version, participant-manifest schema version and exact source-supported participant-manifest digest.
 - The manifest, attestation and independent keyring are loaded only from separately protected fixed locations.
 
 Not yet established or authorized:
@@ -345,7 +589,7 @@ Not yet established or authorized:
 - Generating/importing/provisioning the P1-A2 private/public key or production keyring entry.
 - Signing or provisioning production manifest and attestation files.
 - Provisioning the manifest, attestation and independent public keyring at the approved fixed locations.
-- Provisioning or changing trust-file ACLs, service configuration, worker account/credential/logon rights, Data Root ACLs or live-capture authorization.
+- Provisioning or changing trust-file ACLs, service configuration, worker account/credential/logon rights, Local LSA secret value or secret-object DACL, Data Root ACLs or live-capture authorization.
 
 The verifier and fixed-path ServiceMain gate are implemented and build/smoke-verified. Protected ACL validation and trust-material provisioning remain outstanding. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 
@@ -374,7 +618,7 @@ This section records the approved separation between Supervisor control traffic 
 ### 9.1 Two independent pipe endpoints
 
 - **Control pipe:** reserved exclusively for the NT SERVICE\MysticOSSupervisor service process. It carries the existing health, lottery.capture and xosomb.capture control protocol. The service process hosts the server and connects through a genuine same-process named-pipe client handle. Its DACL and connection admission checks use the exact resolved Supervisor service SID and verify the connecting PID and token. This endpoint does not accept the worker SID.
-- **Publication pipe:** a distinct versioned local named pipe, with a distinct pipe name, server instance, DACL, connection admission policy, framing limits and request schema. Its only client principal is the exact worker SID resolved from the provisioned local MysticOSLotteryWorker account at runtime and verified against the connected process token. It does not accept the Supervisor service SID, BUILTIN\Users, Authenticated Users, interactive users or any broad group.
+- **Publication pipe:** a distinct versioned local named pipe, with a distinct pipe name, server instance, DACL, connection admission policy, framing limits and request schema. Its only client principal is the exact worker SID resolved from the provisioned local MysticLotteryWorker account at runtime and verified against the connected process token. It does not accept the Supervisor service SID, BUILTIN\Users, Authenticated Users, interactive users or any broad group.
 - The publication pipe must not reuse the control-pipe ACL, authentication allowlist, command dispatcher or protocol envelope. A control request cannot invoke publication, and a publication request cannot invoke health or capture operations.
 - If the worker account cannot be resolved, the restricted worker token cannot be verified, or the publication pipe cannot be secured to that exact SID, publication startup fails closed. No SID may be guessed, copied from another host, embedded as an M1 constant or substituted with a group SID.
 
@@ -403,9 +647,13 @@ The worker-side immutable-store adapter sends one bounded UTF-8 JSON request per
 ### 9.3 Publisher and object-store boundary
 
 - Only the Supervisor-side publisher writes under the published objects tree. The worker-side Node object-store adapter becomes a publication client and has read-only access to already published objects where reads are required by existing workflows.
-- The publisher validates every path component beneath the pre-provisioned object root, rejects reparse points, creates only the canonical shard structure, and uses same-directory temporary creation plus atomic no-overwrite rename. It flushes file contents but does not flush directory metadata.
+- The object root and its `sha256` child, plus all 256 two-hex shard directories (`00` through `ff`), are pre-provisioned. The runtime publisher never creates or removes directories. At initialization it requires every directory to exist, rejects reparse points on the object root/hash/shard directories, and validates each protected DACL against the exact principal/right set below. It revalidates the selected shard before each publication.
+- Directory DACLs are protected and contain exactly four explicit Allow ACEs: SYSTEM Full Control; BUILTIN\\Administrators Full Control; the resolved worker SID Read & Execute; and the Supervisor SID with Traverse + Read Attributes + Read Permissions on the object root and `sha256`, with Create Files additionally on each shard. No inheritance, deny ACE, Owner Rights ACE, broad group or unknown principal is permitted. Directory owners must be SYSTEM or BUILTIN\\Administrators in production.
+- The Supervisor therefore cannot create shard directories, list the object root or `sha256` directory, delete child entries, change directory DACLs or take ownership. It can create files only in an already provisioned shard. SYSTEM/Administrators own and administer the pre-provisioned directory tree.
+- Each staging file is created with a protected security descriptor supplied through `CreateFileW` SECURITY_ATTRIBUTES: SYSTEM/Administrators Full Control; Supervisor receives only the temporary write, delete, READ_CONTROL and WRITE_DAC rights needed while the retained handle is open; Owner Rights is restricted to Read Permissions; the worker receives no ACE. After payload flush, the final object DACL is applied with `SetSecurityInfo` against that same retained file handle, then the file is atomically renamed without overwrite. The final object DACL remains SYSTEM/Administrators Full Control, worker Read & Execute, Supervisor Read, plus Owner Rights Read Permissions.
+- The publisher validates the object root, `sha256` and each shard directory itself. Ancestor components above the object root (including the Data Root) must be provisioned and independently audited for reparse-point absence because the approved Supervisor identity has no Data Root ACE; the publisher does not attempt to read those ancestors.
 - Existing objects are never overwritten. On collision, the publisher reads and hashes the existing object and succeeds only if it exactly matches the requested digest; otherwise it reports an integrity conflict.
-- The worker SID must receive no create, write, delete, delete-child, owner, DACL-write or replacement right on the published object tree. The Supervisor SID must receive only the narrowly scoped rights needed to create shard directories and publish new objects; it receives no SQLite database access by virtue of this role.
+- The worker SID must receive no create, write, delete, delete-child, owner, DACL-write or replacement right on the published object tree. The Supervisor SID receives no SQLite database access by virtue of this role.
 - This is not the current M1 ACL state: the inherited BUILTIN\\Users: Write ACE from C:\\ProgramData reaches the Data Root, and the worker token includes that group. The Supervisor SID also lacks an object-tree writer ACE. The publication server must not be started and worker provisioning must remain blocked until the objects subtree has an explicitly isolated DACL, effective worker read-only access is proven, and Supervisor publish rights are proven. No ACL change is authorized by this source implementation.
 - SQLite coordinator, ledger and audit writes remain in the Node worker under the worker SID. The publication pipe does not proxy database access.
 - The existing durability declaration remains directoryEntrySync: not-provided and hostPowerLossDurability: not-proven until a Windows directory-entry durability primitive is implemented and independently verified.
@@ -413,8 +661,181 @@ The worker-side immutable-store adapter sends one bounded UTF-8 JSON request per
 ### 9.4 Implementation status and acceptance
 
 - **Source present:** native publisher, dedicated worker-only pipe server, Node publication client, protocol tests and the dynamic worker environment entry.
-- **Not yet wired:** the service does not own/start the publication server, launch Node, pass the generated pipe path or start the authenticated accept loop. The separate Supervisor control pipe is not implemented.
-- **Not yet tested:** Windows pipe DACL/admission, process/token mismatch rejection, end-to-end Node-to-native publication and service stop/drain behavior.
-- **M1 blocked:** the worker account and LSA secret are absent; inherited BUILTIN\Users: Write remains effective on Data Root; Supervisor has no approved object writer ACE. Do not provision the worker or start either pipe until the ACL boundary is separately authorized, remediated and audited.
+- **Not yet wired:** the service does not own/start the publication server, launch Node, pass generated pipe paths, start authenticated accept loops, or invoke the separate Supervisor control-pipe/WorkerCommand relay. The control-pipe source and descriptor smoke are recorded in Section 9.6; ServiceMain integration remains absent.
+- **Not yet tested:** live Windows pipe admission under the installed service/Worker tokens, process/token mismatch rejection, end-to-end Node-to-native publication and service stop/drain behavior. The control-pipe descriptor-only smoke is separately recorded in Section 9.6.
+- **M1 blocked:** source now enforces the approved pre-provisioned 256-shard layout and exact publisher DACL policy, but this is not an M1 ACL remediation. The worker account and LSA secret remain separate prerequisites; inherited BUILTIN\Users: Write remains effective on Data Root until separately remediated and audited. Do not provision the worker or start either pipe until the full ACL boundary is separately remediated and audited.
 
 Worker account provisioning, batch-logon right, LSA secret, deployment signing trust and filesystem ACL changes remain separate prerequisites. This source work does not change any M1 account, right, secret or ACL. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+## 5.5 M1 read-only Data Root audit — 2026-12-27
+
+Latest owner-supplied M1 outputs establish this observed topology:
+
+- Outer path `C:\ProgramData\MysticOS\LotteryEvidenceCapture`: owner `BUILTIN\Administrators`, unprotected DACL, no reparse point, five inherited ACEs; its sole top-level entry is directory `Data`.
+- `Data` contains exactly four immediate child directories: `audit`, `control`, `objects`, and `state`. Its recursive inventory contains 4 directories and 0 files.
+- `Data` and all four child directories have the same unprotected, canonical five-ACE DACL: inherited SYSTEM FullControl; inherited BUILTIN\Administrators FullControl; inherited CREATOR OWNER mask `268435456` with InheritOnly; inherited BUILTIN\Users ReadAndExecute; inherited BUILTIN\Users Write. All five directories are owned by BUILTIN\Administrators and are not reparse points.
+- Since the complete `Data` subtree contains only those four child directories, `Data\\objects\\sha256` and the 256 object shards are absent (`0/256`). The outer fixed Trust directory is also absent. The local account `MysticLotteryWorker` is absent.
+
+The four zone names are therefore present under `...\\LotteryEvidenceCapture\\Data`; previous checks made only against the outer path were path-level false negatives. The source contract uses a configurable `dataRoot` with `control`, `state`, `audit`, and `objects` as relative children, so `...\\LotteryEvidenceCapture\\Data` is structurally consistent with that layout, and the owner explicitly confirmed `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data` as the approved absolute P1-A2 Data Root on 2026-12-27. This selection is a design/configuration decision only; the production config and signed manifest are not yet provisioned. Preserve the outer directory and the `Data` tree; do not delete, rename, move, or repurpose existing directories.
+
+The inherited Users Write ACE reaches the four zones and is a hard blocker because the approved Worker token includes BUILTIN\\Users. No zone may be used, no Worker account/logon rights/LSA secret may be provisioned, and no publication pipe may be started until the exact Data Root is explicitly selected, its DACL is remediated under separate authorization, and effective access is verified for Worker and Supervisor identities. Trust absence independently prevents service startup. No ACL, directory, account, user right or secret was changed by these audits.
+
+## 5.6 Owner-confirmed production Data Root — 2026-12-27
+
+The owner explicitly confirms `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data` as the official absolute Data Root for P1-A2. The existing `audit`, `control`, `objects`, and `state` directories are its retained child zones and are not to be renamed, moved, deleted, or repurposed.
+
+This confirmation locks the path in the contract and config schema example. On 2026-12-27 the owner separately authorized and executed baseline DACL remediation on exactly these five existing directories: `Data`, `Data\\audit`, `Data\\control`, `Data\\objects`, and `Data\\state`. The M1 output reports protected DACL verification for all five, removal of broad Users ACEs, no inherited ACEs on the targets, unchanged parent DACLs, and preserved files. Worker ACEs remain pending the actual Worker SID. Exact access-mask readback and effective-access checks remain outstanding before object-tree provisioning, Worker account provisioning, user-right assignment, LSA secret provisioning, or pipe startup.
+
+The fixed Trust path remains `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust`, outside the Data Root, and is still absent. Deployment config, signed manifest, attestation and public keyring remain unprovisioned.
+## 5.7 M1 baseline DACL remediation — 2026-12-27
+
+The owner explicitly authorized baseline DACL remediation limited to the five existing directories beneath the approved Data Root. M1 execution output confirms:
+
+- Protected DACL verification passed for `Data`, `Data\\audit`, `Data\\control`, `Data\\objects`, and `Data\\state`.
+- Broad `BUILTIN\\Users` ACEs were removed from the five targets; no inherited ACEs remained on the targets.
+- The DACLs on `C:\\ProgramData` and the outer `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture` were read back unchanged.
+- No files were present or deleted; no directory was created, moved, renamed or removed.
+- Worker ACEs remain pending because `MysticLotteryWorker` and its SID are not provisioned.
+
+The applied baseline is intentionally incomplete: `Data` has SYSTEM/Administrators authority only; `audit`, `control`, and `state` await Worker Modify ACEs; `objects` has its restricted Supervisor directory-access ACE and awaits the Worker Read & Execute ACE. The publisher's 4-ACE directory validator cannot pass until the Worker SID ACE is added to `objects`, `objects\\sha256`, and all shards. Trust provisioning is independent and still absent.
+
+The initial remediation gate did not compare every final access mask to an exact numeric expected mask. A separate M1 read-only exact-readback gate subsequently verified all five directories: `EXACT_DACL_VERIFIED=Data/audit/control/state/objects` and `P1_A2_BASELINE_DACL_EXACT_READBACK=PASS`. It checked protected DACL, canonical order, Administrators owner, exact ACE count, explicit Allow type, no inheritance, exact inheritance/propagation flags, exact expected access masks, and exact allowed SID set. This closes exact baseline DACL descriptor readback, but does not replace Windows AccessCheck/effective-access tests under the eventual actual Worker and Supervisor tokens.
+
+No change was made to `C:\\ProgramData`, the outer `LotteryEvidenceCapture` directory, existing directory contents, account database, user rights or LSA secrets. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+## 5.8 Exact baseline DACL readback — M1 — 2026-12-27
+
+Owner supplied successful output for a separate read-only verifier:
+
+- `EXACT_DACL_VERIFIED=Data`, `audit`, `control`, `state`, `objects`.
+- `P1_A2_BASELINE_DACL_EXACT_READBACK=PASS`.
+- `POWERSHELL_SESSION_RETAINED`.
+
+The verifier checked protected DACL, canonical order, Administrators owner, exact rule count (two ACEs on Data/audit/control/state; three on objects), Allow-only explicit ACEs, no inheritance, exact inheritance and propagation flags, exact expected access masks, and the allowed SID set. The expected principal set is SYSTEM and BUILTIN\\Administrators on Data and SQLite zones; objects additionally has only the exact Supervisor service SID with Traverse, Read Attributes, Read Permissions and Synchronize.
+
+This is exact descriptor readback, not a Windows AccessCheck/effective-access test under the future Worker token. Worker ACEs remain pending the actual local Worker SID. The publisher's directory validator still requires the four-principal DACL on objects, sha256 and each shard; those entries are not yet provisioned. No Worker account, user right, LSA secret, Trust material or pipe was created by this step.
+
+### 9.5 M1 execution evidence delta — 2026-12-27
+
+This subsection supersedes the stale M1 provisioning statements in Sections 9.3–9.4 where they conflict with the owner-supplied execution evidence. It does not relax any publication-tree or production acceptance requirement.
+
+- The local standard Worker account `MysticLotteryWorker` now exists on M1 with observed SID `S-1-5-21-3186558592-541748550-4220945294-1008`; its only ordinary local group membership is `BUILTIN\Users`.
+- M1 readback confirms `SeBatchLogonRight` assigned, `SeDenyInteractiveLogonRight` and `SeDenyRemoteInteractiveLogonRight` assigned, and `SeServiceLogonRight` not assigned.
+- Worker ACEs now exist on exactly `Data\audit`, `Data\control`, and `Data\state` (Modify), and `Data\objects` (Read & Execute). No Worker ACE exists on the Data Root. The five existing target DACLs remain protected; SYSTEM and Administrators Full Control ACEs remain; the restricted Supervisor ACE on `objects` remains.
+- A real batch-logon Worker token test verified create/write/rename/delete in the three SQLite zones, listing `objects`, denial of object writes, and denial of Data Root listing/writes. It did not test reading an existing object file.
+- These results do not provision the LSA secret, `objects\sha256`, the 256 shards, Trust material, or the Supervisor service. No actual Supervisor service token or effective Supervisor access has been verified.
+- The publication server must remain stopped until the complete object tree and its exact DACLs are provisioned and validated, object-file read access is tested, Supervisor publish access is tested under the actual service token, and the signed deployment trust inputs are provisioned.
+- The service still has no integrated Node launch, separate command/publication/control channel lifecycle, JSONL relay, ready-frame admission, or graceful drain/stop protocol.
+
+Owner-supplied markers: `P1_A2_ID02_ID05_PROVISIONING=PASS`, `P1_A2_WORKER_ACL_READBACK=COMPLETE`, and `P1_A2_ID04_WORKER_EFFECTIVE_ACCESS=PASS`.
+
+Do not repeat successful Worker provisioning, ACL remediation or effective-access tests. Do not store or request the Worker password. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+### 9.6 Control-pipe source implementation boundary — 2026-12-27
+
+The first isolated control-pipe source primitive is now present as `windows-supervisor/WindowsSupervisorControlPipeServer.cs`.
+
+- The pipe name is generated per instance under the distinct `MysticOS.LotteryEvidenceCapture.SupervisorControl.v1.` namespace.
+- The pipe is duplex, byte-mode, asynchronous and single-instance.
+- Its protected DACL contains only an explicit Allow ACE for the exact derived `NT SERVICE\MysticOSSupervisor` service SID; no Worker SID, SYSTEM, Administrators, BUILTIN\Users or broad principal is added to this control endpoint.
+- Construction requires the current process user SID to equal the exact service SID.
+- The service process creates a genuine same-process `NamedPipeClientStream` connection. Before returning the connection, the server verifies `GetNamedPipeClientProcessId` equals the current process ID and verifies the impersonated client token user SID equals the exact service SID.
+- `WindowsTrustAclPolicy.CreateServiceSid` is shared as the canonical service-SID derivation helper.
+- `--windows-supervisor-control-pipe-smoke` checks the canonical service SID and exact protected DACL descriptor. This descriptor smoke is not a live pipe handshake test.
+
+**Not implemented by this source slice:** control request authorization semantics, service lifecycle ownership, Node process launch, ready-frame admission from a live Node process, WorkerCommand/publication pipe orchestration, graceful drain/stop and end-to-end tests. The new endpoint is not yet called by `WindowsSupervisorServiceHost`. Do not treat this source slice as a functioning broker or start/install the service. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## 9.7 LSA secret access-mask correction — 2026-12-27
+
+An audit against the Microsoft MS-LSAD protocol specification found that the original `WindowsWorkerTokenProvider.SecretQueryValue` constant was incorrectly set to `0x0001`. The protocol defines `SECRET_SET_VALUE = 0x0001` and `SECRET_QUERY_VALUE = 0x0002`. The earlier M1 API-surface smoke used a GUID-suffixed nonexistent secret and therefore did not establish the semantic correctness of this access mask.
+
+The source now declares both values explicitly and the API-surface smoke fails closed unless they remain `SecretSetValue = 0x0001` and `SecretQueryValue = 0x0002`. Production `LsaOpenSecret` requests only `SECRET_QUERY_VALUE (0x0002)`. The intended secret-object DACL grants SYSTEM and BUILTIN\\Administrators Full Control, the exact Supervisor service SID only `SECRET_QUERY_VALUE (0x0002)`, and no access to the Worker SID.
+
+The M1 LSA secret remains **MISSING**; no secret or secret DACL was created using the incorrect mask. Before provisioning, M1 must synchronize this source correction, rebuild the Supervisor, and pass the updated LSA API-surface smoke. Secret creation must use an administrative provisioning context with `POLICY_CREATE_SECRET`; setting the secret DACL is a separate, temporary administrative operation. The running Supervisor continues to request zero Policy-object rights and query-only access on the secret.
+
+Reference: [MS-LSAD ACCESS_MASK for all objects](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-lsad/5ee8db78-5f0e-47b2-aba7-8447ff454e3b).
+
+
+## 9.8 Worker credential store — DPAPI LocalMachine migration — M1 — 2026-12-27
+
+**CREDENTIAL MIGRATION AND SUPERVISOR READ-PROBE PASS. P1-A2 REMAINS OPEN / NOT PASS / PRODUCTION BLOCKED.**
+
+This subsection supersedes the stale credential provisioning/read-path statements in §9.5 and §9.7 where they conflict with the M1 evidence below. Earlier LSA diagnostics remain historical evidence; the production Worker credential provider now uses the DPAPI file store.
+
+### Production credential path
+
+- Credential file: `C:\\ProgramData\\MysticOS\\Supervisor\\worker-credential.dpapi`.
+- Migration command (elevated local Administrator): `--windows-worker-credential-migrate-lsa-to-dpapi`.
+- `WindowsWorkerCredentialStore.MigrateExistingLsaSecretToDpapi()` reads the existing `L$MysticOSLotteryCaptureWorkerCredential`, protects it with DPAPI `CRYPTPROTECT_LOCAL_MACHINE | CRYPTPROTECT_UI_FORBIDDEN`, writes ciphertext, checks the file ACL, unprotects it and compares the resulting password bytes against the source in constant time.
+- `WindowsWorkerTokenProvider.LogonWorker()` now reads the file through `WindowsWorkerCredentialStore.ReadPasswordBytes()`, then preserves `LogonUserW(LOGON32_LOGON_BATCH)`. The existing Worker SID/group/restricted-SID/privilege/integrity policy remains in `AcquireRestrictedPrimaryToken()`.
+- Password bytes are never printed or logged and temporary buffers are zeroed.
+- The original LSA Secret remains present and unchanged. The old Supervisor-context LSA query denial was not fixed; LSA is no longer the production read path.
+
+### ACL boundary
+
+The parent directory `C:\\ProgramData\\MysticOS\\Supervisor` was read back on M1 as owner `BUILTIN\\Administrators`, protected DACL, no reparse point, exactly three ACEs: SYSTEM FullControl, Administrators FullControl and the Supervisor service SID FullControl. No Worker/Users ACE was present.
+
+The credential file is separately protected with exactly three explicit Allow ACEs: SYSTEM FullControl, Administrators FullControl, Supervisor Read (+ Synchronize). Its DACL is protected, non-inherited, owner is SYSTEM or Administrators, and unknown/broad principals are rejected. The DPAPI LocalMachine ciphertext must remain protected by this ACL because any local principal who obtains machine-scoped ciphertext may be able to unprotect it.
+
+### M1 evidence supplied by operator
+
+Release build: **PASS**, 0 warnings, 0 errors.
+
+Migration output:
+
+- `WORKER_CREDENTIAL_LSA_READ=PASS`
+- `WORKER_CREDENTIAL_DPAPI_LOCALMACHINE_PROTECT=PASS`
+- `WORKER_CREDENTIAL_FILE_ACL=PASS`
+- `WORKER_CREDENTIAL_DPAPI_ROUNDTRIP=PASS`
+- `WORKER_CREDENTIAL_LSA_SECRET_PRESERVED=True`
+- `WORKER_CREDENTIAL_PLAINTEXT_LOGGED=False`
+
+Actual Supervisor service-context read probe:
+
+- `WORKER_CREDENTIAL_FILE_ACL=PASS`
+- `DPAPI_LOCALMACHINE_UNPROTECT=PASS`
+- `WORKER_CREDENTIAL_PAYLOAD_VALID=PASS`
+- `WORKER_CREDENTIAL_VALUE_LOGGED=False`
+- Final markers: `WORKER_CREDENTIAL_MIGRATION_AND_PROBE=PASS`, `LSA_SECRET_PRESERVED=True`, `SERVICE_STATE=Stopped`.
+
+The one-shot diagnostic deliberately exits before the service enters Running; therefore PowerShell may report `Start-Service` as `ServiceCommandException` while the diagnostic log records PASS and the service returns to Stopped. This is not evidence that the DPAPI read failed.
+
+### Acceptance boundary / next step
+
+This evidence proves migration round-trip and Supervisor service-context file read/unprotect only. It does **not** yet prove `LogonUserW(LOGON32_LOGON_BATCH)` using the new file, `AcquireRestrictedPrimaryToken()` end-to-end, Node Worker launch, Worker READY/control/publication relay, graceful shutdown or live capture.
+
+Next controlled test: execute credential-to-Worker-token acquisition under the actual Supervisor identity, validate the existing Worker token policy, close the token and return to Stopped. Do not launch Node or capture during that test; obtain separate authorization before crossing the token-only boundary.
+
+Detailed evidence and source references: [P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md](./P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md).
+
+<!-- P1-A2-M1-TOKEN-DIAGNOSTIC-2026-12-27 -->
+## 9.9 M1 actual Worker token acquisition evidence and unresolved SID policy — 2026-12-27
+
+This section supersedes the token-only next-step expectation in §9.8. It does not relax the broker identity contract, authorization allowlist or production gate.
+
+### Source and synthetic policy verification
+The local primary-group check reads TokenPrimaryGroup and requires the Worker account-domain SID plus RID 513; the primary group must also be present in TokenGroups. The .NET SID construction uses the string SID representation. A diagnostic-only path records TokenUser, TokenPrimaryGroup, TokenSessionId, TokenStatistics.AuthenticationId and TokenGroups SID/Attributes.
+
+M1 synchronized the exact GitHub blob, built Release (0 warnings, 0 errors), and passed synthetic policy smoke for group allowlist, exact restricting SID set, privilege allowlist and Medium integrity.
+
+### Actual acquisition result
+The real Supervisor-context token-only probe still fails closed:
+WORKER_TOKEN_ONLY_PROBE=FAIL:UnauthorizedAccessException:WORKER_TOKEN_UNAPPROVED_GROUP:S-1-2-1
+
+Observed token:
+- Worker SID S-1-5-21-3186558592-541748550-4220945294-1008; primary group RID 513.
+- Token SessionId 0; AuthenticationId 0x000000000234959E; TokenGroups count 12.
+- S-1-2-0 Local, S-1-2-1 Console Logon, S-1-5-15 This Organization and S-1-5-64-10 NTLM Authentication are enabled (0x00000007).
+- Logon SID S-1-5-5-0-37000605 has Attributes 0xC0000007; Medium integrity SID S-1-16-8192 has Attributes 0x00000060.
+- Event 4624 correlation matched AuthenticationId 0x000000000234959E to TargetLogonId 0x234959E; event type 4, Logon Process Advapi, Authentication Package Negotiate. Five Worker events in seven days were all type 4. M1 reports PartOfDomain=False, Domain=WORKGROUP.
+
+### Policy disposition
+- Preserve fail-closed behavior. Do not add Console Logon, Local, This Organization or NTLM Authentication to the authorization-group allowlist as a shortcut.
+- Classify authorization groups, primary group, logon SID, authentication identity and integrity SID separately. Validate special SID semantics and access-check impact before any policy change.
+- Microsoft documents S-1-2-0 as Local and S-1-2-1 as Console Logon. It documents S-1-5-15 as This Organization, included only with Active Directory accounts and added by a domain controller. Its presence is unexplained on this WORKGROUP machine.
+- Authentication Package Negotiate plus the NTLM Authentication SID is consistent with NTLM, but the supplied 4624 fields do not independently identify the negotiated package.
+
+### Acceptance boundary
+Build and synthetic policy smoke PASS do not prove real restricted-token acquisition. No Worker process was created; Node was not launched; no capture ran. Service returned to Stopped. No account, credential, ACL, user-right or service configuration changed.
+
+P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Next task is read-only investigation of special SID provenance and a justified token-policy contract. Worker launch and live capture require separate authorization.

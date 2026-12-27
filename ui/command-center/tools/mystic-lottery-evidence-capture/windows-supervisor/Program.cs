@@ -70,6 +70,18 @@ if (args.Length == 2 && args[0] == "--job-descendant-probe")
     return parentInJob && breakawayDenied && childInJob ? 0 : 5;
 }
 
+if (args.Length == 1 && args[0] == "--windows-worker-lsa-api-smoke")
+    return WindowsWorkerTokenProvider.RunLsaApiSurfaceSmoke();
+
+if (args.Length == 1 && args[0] == "--windows-worker-lsa-secret-interop-probe")
+    return WindowsWorkerTokenProvider.RunCredentialSecretInteropProbe();
+
+if (args.Length == 1 && args[0] == "--windows-worker-credential-migrate-lsa-to-dpapi")
+    return WindowsWorkerCredentialStore.MigrateExistingLsaSecretToDpapi();
+
+if (args.Length == 1 && args[0] == "--windows-worker-token-policy-smoke")
+    return WindowsWorkerTokenProvider.RunWorkerTokenPolicySmoke();
+
 if (args.Length == 1 && args[0] == "--windows-worker-environment-smoke")
     return WindowsWorkerEnvironmentBlock.RunSmoke();
 
@@ -84,6 +96,18 @@ if (args.Length == 1 && args[0] == "--windows-deployment-manifest-smoke")
 
 if (args.Length == 1 && args[0] == "--windows-trust-acl-smoke")
     return WindowsTrustAclPolicy.RunSmoke();
+
+if (args.Length == 1 && args[0] == "--windows-supervisor-control-pipe-smoke")
+    return WindowsSupervisorControlPipeServer.RunSecurityDescriptorSmoke();
+
+if (args.Length == 1 && args[0] == "--windows-supervisor-control-protocol-smoke")
+    return WindowsSupervisorControlPipeProtocol.RunSmoke();
+
+if (args.Length == 1 && args[0] == "--windows-supervisor-control-client-smoke")
+    return WindowsSupervisorControlClient.RunSmoke();
+
+if (args.Length == 1 && args[0] == "--windows-supervisor-startup-stop-smoke")
+    return WindowsSupervisorServiceHost.RunStartupStopSmoke();
 
 if (args.Length == 1 && args[0] == "--windows-object-publication-smoke")
     return WindowsObjectPublicationPublisher.RunSmoke();

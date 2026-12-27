@@ -64,7 +64,7 @@ internal static class WindowsTrustAclPolicy
         return 0;
     }
 
-    private static SecurityIdentifier CreateServiceSid(string serviceName)
+    internal static SecurityIdentifier CreateServiceSid(string serviceName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
         var serviceNameBytes = Encoding.Unicode.GetBytes(serviceName.ToUpperInvariant());

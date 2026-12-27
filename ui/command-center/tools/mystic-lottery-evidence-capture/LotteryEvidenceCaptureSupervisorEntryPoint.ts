@@ -259,8 +259,9 @@ async function handleCommand(
 /**
  * Supervisor-owned JSON-lines worker protocol.
  *
- * stdin/stdout are intended to be anonymous inherited pipes from the native
- * supervisor. This process does not create a listener, HTTP route or named pipe.
+ * Production JSONL uses the authenticated WorkerCommand socket exclusively.
+ * Stream injection without a WorkerCommand path is supported only by tests.
+ * This process does not create a listener, HTTP route or named pipe.
  */
 export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
   options: LotteryEvidenceCaptureSupervisorEntryPointOptions = {},
@@ -272,14 +273,21 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
 
   let host: LotteryEvidenceCaptureProductionHost | undefined;
   let commandPipe: Socket | undefined;
+  let commandPipeRequested = false;
   try {
     const commandPipePath =
       options.workerCommandPipePath ?? process.env.MYSTICOS_WORKER_COMMAND_PIPE;
+    const hasInjectedTestStreams =
+      options.input !== undefined && options.output !== undefined;
+    commandPipeRequested = Boolean(commandPipePath) || !hasInjectedTestStreams;
     if (commandPipePath) {
-      commandPipe = await (options.connectWorkerCommandPipe ??
-        connectWindowsWorkerCommandPipe)(commandPipePath);
+      commandPipe = await (
+        options.connectWorkerCommandPipe ?? connectWindowsWorkerCommandPipe
+      )(commandPipePath);
       input = commandPipe;
       output = commandPipe;
+    } else if (!hasInjectedTestStreams) {
+      throw new Error("BROKER_WORKER_COMMAND_PIPE_NOT_CONFIGURED");
     }
     if (
       args.length !== 2 ||
@@ -290,7 +298,8 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
     }
     const config = loadProtectedConfig(args[1]);
     const objectPublicationPipePath =
-      options.objectPublicationPipePath ?? process.env.MYSTICOS_OBJECT_PUBLICATION_PIPE;
+      options.objectPublicationPipePath ??
+      process.env.MYSTICOS_OBJECT_PUBLICATION_PIPE;
     if (!objectPublicationPipePath) {
       throw new Error("BROKER_PUBLICATION_PIPE_NOT_CONFIGURED");
     }
@@ -347,14 +356,16 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
     }
     return 0;
   } catch (error) {
-    try {
-      await writeJsonLine(output, {
-        protocolVersion: PROTOCOL_VERSION,
-        type: "fatal",
-        errorCode: publicFailureCode(error),
-      });
-    } catch {
-      // The parent pipe may already be closed; exit remains fail-closed.
+    if (commandPipe || !commandPipeRequested) {
+      try {
+        await writeJsonLine(output, {
+          protocolVersion: PROTOCOL_VERSION,
+          type: "fatal",
+          errorCode: publicFailureCode(error),
+        });
+      } catch {
+        // The parent pipe may already be closed; exit remains fail-closed.
+      }
     }
     input.destroy();
     return 1;

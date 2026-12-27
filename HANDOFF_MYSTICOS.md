@@ -201,7 +201,7 @@ Token evidence:
 ### P1-A2 — quyết định và chính sách
 
 ID-01 đến ID-03, ID-05 đến ID-07 đã được người dùng chốt; provisioning trên M1 vẫn chưa được cho phép:
-- ID-01: dedicated local worker account `MysticOSLotteryWorker`, khác `NT SERVICE\\MysticOSSupervisor`; tài khoản chưa được tạo và SID thật chưa được xác minh.
+- ID-01: dedicated local worker account `MysticLotteryWorker`, khác `NT SERVICE\\MysticOSSupervisor`; tài khoản chưa được tạo và SID thật chưa được xác minh.
 - ID-02: local standard user, chỉ thuộc nhóm `Users`; không thuộc Administrators, không interactive/RDP/console.
 - ID-03: worker token và supervisor identity tách biệt; worker không được đọc journal/signing key hoặc điều khiển service. ACL tương ứng chưa được provision.
 - ID-04: broker client SID allowlist vẫn CHƯA CHỐT; không được suy đoán từ token ADMIN, supervisor SID hoặc service SID.
@@ -220,7 +220,7 @@ Source hiện có trên `main`:
 - `WindowsSupervisorServiceHost.cs`: lấy worker token trước journal open và trước trạng thái RUNNING; mọi lỗi acquisition dừng service fail-closed.
 
 Runtime/provisioning chưa hoàn tất:
-- `MysticOSLotteryWorker` chưa được tạo; SID chưa có.
+- `MysticLotteryWorker` chưa được tạo; SID chưa có.
 - `SeBatchLogonRight`, LSA Private Data secret và worker filesystem ACL chưa được provision.
 - Service chưa thể vượt `worker-token-acquisition` cho đến khi các mục trên được cấp phép và cấu hình đúng.
 - Named pipe, client token authentication, pipe DACL, signed deployment manifest/hash verification, fixed environment-block builder, child stdio relay và broker end-to-end vẫn chưa được triển khai.
@@ -347,7 +347,7 @@ Không mặc định tương thích byte-for-byte với release-provenance envel
 
 Đã được duyệt về mặt thiết kế nhưng chưa được phép provision:
 
-- Worker account: `MysticOSLotteryWorker`, dedicated local account.
+- Worker account: `MysticLotteryWorker`, dedicated local account.
 - Logon type: `LOGON32_LOGON_BATCH`; `SeBatchLogonRight` chưa cấp.
 - Group: chỉ local `Users`.
 - Restricted primary token, Medium integrity `S-1-16-8192`; chỉ giữ `SeChangeNotifyPrivilege`.
@@ -421,7 +421,7 @@ Các thao tác tạo Worker account, cấp batch right, tạo LSA secret, cấp 
 - Không tạo request/publisher/source identity giả. Lottery capture chỉ chạy khi có request và source/manifest facts hợp lệ, được xác định từ dữ liệu đã phê duyệt.
 - XOSOMB capture còn cần authorization hợp lệ cùng permission evidence/registry/evidence records khớp; không dùng dữ liệu synthetic thay cho authorization production.
 - Chưa chạy `lottery.capture` hoặc `xosomb.capture`; chưa có live capture evidence.
-- Không start `MysticOSSupervisor` cho production test. Không provision `MysticOSLotteryWorker`, batch logon right, LSA secret, worker filesystem/Data Root ACL; không cấp thêm Supervisor privilege. Không thay đổi hoặc xóa dữ liệu M1.
+- Không start `MysticOSSupervisor` cho production test. Không provision `MysticLotteryWorker`, batch logon right, LSA secret, worker filesystem/Data Root ACL; không cấp thêm Supervisor privilege. Không thay đổi hoặc xóa dữ liệu M1.
 
 ### Việc tiếp theo khi trở lại M1
 
@@ -503,3 +503,658 @@ Usage: MysticOS.WindowsSupervisor.exe --windows-job-smoke
 - **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
 
 **Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-26 — Windows trust ACL validator. Fetch main mới nhất; kiểm tra Program.cs switch --windows-trust-acl-smoke và WindowsTrustAclPolicy.cs; đồng bộ M1 fast-forward chỉ khi an toàn, build Release rồi chạy smoke đúng DLL mới. Build trước đã PASS nhưng smoke chưa chạy (chương trình in Usage --windows-job-smoke). PowerShell bị đóng do lệnh exit; tuyệt đối không dùng exit trong phiên tương tác. Smoke PASS nếu có đủ bốn marker chỉ xác nhận descriptor tổng hợp, không phải ACL thật. Không sửa ACL thực tế, không provision trust files/account/secret/right, không start service/capture. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED."
+
+
+## Tạm nghỉ / Handoff — 2026-12-27 — MysticOS & Mystic Number Lab
+
+### Repository checkpoint
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`; branch: `main`.
+- HEAD đã xác minh: `0b9dbf1b9f0372fffa7229bcb0c1fba12c1eb88e` — `Integrate independent ensemble diagnostics`.
+- Không tạo branch/PR; không chạy GitHub Actions CI.
+- Commit trên chỉ thay đổi:
+  - `ui/command-center/src/features/mystic-number-lab/components/MysticNumberLabEnsemblePanel.tsx`
+  - `ui/command-center/src/features/mystic-number-lab/components/MysticNumberLabEnsemblePanel.test.tsx`
+- Gate thực tế do người vận hành cung cấp: Prettier PASS, ESLint PASS, TypeScript PASS, Vitest PASS (3 files / 15 tests). Push `origin main` PASS.
+- Hai file local-only `MysticNumberLabIndependentDiagnostics.tsx` và `.test.tsx` không nằm trong commit; không xóa hoặc tự ý stage chúng.
+
+### MysticOS — đánh giá kiến trúc và vận hành
+
+- Định hướng kiến trúc/governance được đánh giá tích cực: subsystem boundaries, contracts, evidence/provenance, fail-closed và phân biệt mức xác minh.
+- Rủi ro chính hiện tại là integration/operational debt: mã nguồn và unit tests của từng subsystem không tự chứng minh end-to-end production readiness.
+- Ưu tiên chiến lược: hoàn thiện một vertical slice có thể chạy, kiểm toán và phục hồi: source evidence → validation → authorization → execution → audit → recovery.
+- Đánh giá định tính trong phiên trao đổi: kiến trúc/nền tảng khoảng 7.5/10; production readiness khoảng 3.5/10. Đây là nhận định tư vấn, không phải benchmark hay chứng nhận.
+
+### Mystic Number Lab — đánh giá nghiên cứu
+
+- P3 cung cấp measurement/structural analysis; P4 hướng tới falsification, null/surrogate testing, multiplicity, chronological walk-forward, stability và conformal validation; P5 cung cấp execution/provenance/persistence contracts.
+- Điểm mạnh: tách descriptive measurement khỏi statistical validation; có preregistration, leakage controls, provenance/hash và lưu cả negative/blocked/inconclusive outcomes.
+- Các khoảng trống đã thấy trong tài liệu/source:
+  1. Production adapter implementations/registry và application-owned workflow chưa được thiết lập đầy đủ.
+  2. Consensus dataset cần được bind với catalogue issuer/station và source evidence chính thức; không dùng fixtures làm dữ liệu production.
+  3. Forecast-specific evaluation cần proper scoring rules (ví dụ multiclass log-loss/Brier score khi phù hợp), calibration, baseline comparison và chronological untouched holdout.
+  4. Research Workbench authorization cần protocol approval được xác thực và source-bound execution thực sự; UI readiness/caller boolean không phải authorization.
+  5. Chưa có bằng chứng ngoài mẫu đủ để kết luận Mystic Number Lab có predictive edge thực tế.
+- Đánh giá định tính: thiết kế nghiên cứu/thống kê khoảng 8/10; mức trưởng thành dự báo thực tế khoảng 4/10. Đây là nhận định tư vấn, không phải kết quả benchmark.
+- Các trạng thái `no_edge_detected`, `inconclusive`, `insufficient_sample`, `blocked` phải được giữ hợp lệ; không ép mọi lần chạy thành dự báo.
+
+### Ensemble diagnostics — quyết định đã chốt
+
+- Conformal Prediction và Cross-Station Lag Correlation đã được tích hợp thành diagnostic channels trong Ensemble UI.
+- Conformal: confidence 80%/90%; fail-closed nếu không có LIVE snapshot/đầu vào hợp lệ; không tuyên bố formal coverage guarantee nếu exchangeability chưa được bảo đảm.
+- Cross-Station Lag Correlation: hiển thị correlation theo lag; trả `insufficient_sample` khi không đủ mẫu; tương quan không chứng minh nhân quả.
+- Cả hai tiếp tục là research/diagnostic-only; không kết nối forecast release pipeline.
+- Không sửa `Uniform Reference v1`.
+
+### Thứ tự ưu tiên tiếp theo
+
+1. Hoàn thiện production adapter binding và application-owned research workflow theo `research/PRODUCTION_ADAPTER_BINDING.md`; không nâng test adapters thành production adapters.
+2. Chốt nguồn consensus/evidence và identity của issuer/station trước khi chạy production research.
+3. Thiết lập benchmark dự báo preregistered, chronological và leakage-safe; lưu baseline, proper scores, calibration, sample counts và toàn bộ kết quả âm tính/blocked.
+4. Chỉ đánh giá forecast release sau khi có out-of-sample evidence và explicit human approval; không tự động promote.
+5. Với MysticOS, ưu tiên hoàn thiện vertical slice production và nghiệm thu runtime/security boundary trước khi mở rộng subsystem mới.
+
+### Phân tách trạng thái không được nhập nhằng
+
+- Mystic Number Lab research design: PRESENT; một số modules/contracts đã có và focused tests đã PASS.
+- Mystic Number Lab production adapter/workflow: OPEN.
+- Predictive edge: NOT ESTABLISHED.
+- Ensemble diagnostic integration commit: PASS (commit và 4 gates đã xác nhận).
+- LotteryEvidenceCapture P1-A2: tiếp tục giữ nguyên trạng thái theo handoff 2026-12-26 — `OPEN — NOT PASS — PRODUCTION BLOCKED`. Không suy diễn việc cập nhật Mystic Number Lab làm thay đổi trạng thái P1-A2.
+- Không thay đổi ACL/identity/secret, không start service, không chạy live capture trong checkpoint này.
+
+**Resume phrase:** "Tiếp tục MysticOS từ handoff 2026-12-27. HEAD main tại thời điểm checkpoint: 0b9dbf1b9f0372fffa7229bcb0c1fba12c1eb88e. Ensemble diagnostics đã tích hợp; Prettier/ESLint/TypeScript/Vitest 15/15 PASS và push PASS. Ưu tiên tiếp theo của Mystic Number Lab là production adapter binding, consensus/source evidence và benchmark dự báo chronological/preregistered; chưa có predictive edge được chứng minh. Conformal/Cross-Station chỉ là research diagnostics, không nối forecast release; không sửa Uniform Reference v1. LotteryEvidenceCapture P1-A2 vẫn OPEN — NOT PASS — PRODUCTION BLOCKED theo handoff 2026-12-26. Làm trực tiếp trên main, bảo toàn file/stash/dữ liệu hiện có, không chạy GitHub Actions CI."
+
+
+## P1-A2 continuation checkpoint — 2026-12-27 (supersedes older P1-A2 status above)
+
+Latest main HEAD at checkpoint: `cc7ca6d8e42dec759a9fea22da01b8e7d8a52e8f`.
+
+### M1 evidence received after the 2026-12-26 checkpoint
+
+- Native Supervisor Release build succeeded with 0 warnings and 0 errors.
+- Publication smoke passed: pre-provisioned 256 shards, staging DACL, hash/key, no-overwrite, collision verification, final object DACL and handle rename.
+- ID-07 source/API smoke passed: zero-right LSA Policy handle and Local LSA secret API surface.
+- These are targeted source/build smokes only; they do not establish production account provisioning, actual LSA secret access, effective filesystem access or broker E2E acceptance.
+
+### Current Worker identity decisions
+
+- **ID-01:** dedicated local standard Worker account `MysticLotteryWorker`, distinct from `NT SERVICE\\MysticOSSupervisor`; no AD/domain or gMSA. Account and SID remain unprovisioned.
+- **ID-02:** Worker is a local standard user, its only ordinary local group membership is BUILTIN\\Users, not Administrators; no local interactive/console or Remote Desktop logon.
+- **ID-03:** Worker and Supervisor identities remain separate. Worker may Modify only `control`, `state`, `audit`, and Read & Execute `objects`; it cannot read Supervisor journal, Trust/deployment signing-key material or control the service. Supervisor has no SQLite-zone access.
+- **ID-04:** approved broker control client is the exact `NT SERVICE\\MysticOSSupervisor` SID using same-process named-pipe loopback. Worker is the sole client identity for the separate publication pipe. No broad group allowlist. Publication endpoint source exists; control pipe and broker integration remain incomplete.
+- **ID-05:** `LogonUserW(LOGON32_LOGON_BATCH)`, no profile load; assign `SeBatchLogonRight` directly to Worker SID and deny local interactive/RDP logon with `SeDenyInteractiveLogonRight` and `SeDenyRemoteInteractiveLogonRight`. These local user-right assignments have not been provisioned/read back on M1.
+- **ID-06:** restricted primary token; exact ordinary group set Everyone, Batch, Authenticated Users, Local account and BUILTIN\\Users plus one dynamic logon SID; exact restricting SID set Worker SID + BUILTIN\\Users; only privilege `SeChangeNotifyPrivilege`; Medium integrity `S-1-16-8192`. Source now enforces exact sets/counts and provides `--windows-worker-token-policy-smoke`. This new smoke has not yet been run on M1.
+- **ID-07:** Local LSA secret `L$MysticOSLotteryCaptureWorkerCredential`; `LsaOpenSecret(SECRET_QUERY_VALUE)` + `LsaQuerySecret`, Policy handle requests zero rights. Secret object DACL target: SYSTEM/Administrators Full Control, exact Supervisor SID SECRET_QUERY_VALUE, Worker no access. Actual secret value/DACL are not provisioned.
+
+### Latest source commits
+
+- `e9c9ef02014dc5fa248d2ced8740d84adb6167eb`: use LSA Local secret query API.
+- `3e10e33a445012a0e8044fe11d7bb69a501e4bbe`: correct ID-07 contract and non-mutating API smoke scope.
+- `0e9ca9b1a9744414e40e43ce2721c7bbe1f01d45`, `216b52e1fe64b43d1d82baec5d29b727921bc481`, `0a72e64ae48c600d2d75582b094a7dbd990ea896`: add and harden LSA API surface smoke.
+- `007ff82d87b6b44ac1f8c43337b4d14fcc9d556c`, `1ce1dbfed6d01564177069d7cb1503f4b908bbb0`, `eb0e26adf813b70abb3cbe1951be1c084e14f558`, `cc7ca6d8e42dec759a9fea22da01b8e7d8a52e8f`: enforce exact Worker token group/restricting-SID/privilege/integrity policy and expose policy smoke.
+- `7cbae80260414e84debbcec2c645636c6b91d698`: record ID-02 through ID-06 policy register in the production broker contract.
+
+### Remaining gates / authorization boundary
+
+- Pull latest `main`, build Release and run only `--windows-worker-token-policy-smoke`; this validates the synthetic allow/reject rules, not a real Worker token.
+- Worker account, SID, group membership, batch/deny user rights, LSA Local secret value and secret DACL, worker filesystem DACLs, Data Root inherited ACE remediation, trust material, service orchestration and broker E2E remain separate unprovisioned or incomplete steps.
+- Do not create the account, assign rights, create/write the LSA secret, mutate ACLs, start the publication/control pipes or run live capture without separate explicit authorization and an M1 evidence plan.
+- P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 continuation — ID-06 smoke failure and P/Invoke correction — 2026-12-27
+
+- M1 confirmed Release build: 0 warnings, 0 errors.
+- M1 ran `--windows-worker-token-policy-smoke`; it failed before policy assertions with `Win32Exception: Worker token policy smoke could not resolve required privilege LUIDs.`
+- Source inspection found `LookupPrivilegeValueW` declared without `CharSet.Unicode`. C# DllImport defaults to ANSI marshaling, while the Windows API takes `LPCWSTR`. This was a native string-marshaling defect, not evidence that any approved privilege was absent.
+- Fix committed directly to main: `c77ff2a5cbad1811124f656d33b935d03a9306f8` (`Fix Unicode binding for worker privilege LUID lookup`).
+- The P/Invoke now declares `CharSet.Unicode`, `ExactSpelling = true`, and `SetLastError = true`. All privilege-name-to-LUID lookups use a single helper that includes the specific privilege name in failures.
+- GitHub main source was refetched and confirms the fix. No M1 rerun has yet been reported; do not mark ID-06 smoke PASS.
+- Next M1 action: pull latest main, Release build, rerun only `--windows-worker-token-policy-smoke`. Preserve the exact output.
+- No policy widening, account creation, logon-right assignment, LSA secret operation or ACL mutation was performed. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 continuation — 2026-12-27 — Worker smoke gates and M1 Data Root audit
+
+### M1 evidence received
+
+- Worker token policy smoke rerun after Unicode LUID lookup correction: Release build succeeded with 0 warnings and 0 errors; group allowlist, exact restricting SIDs, privilege allowlist and Medium integrity all PASS.
+- Worker environment smoke: allowlist, publication-pipe variable, command-pipe variable, no inherited environment values and Unicode double-null block all PASS.
+- Worker launch preflight smoke: `SeImpersonatePrivilege` enabled, missing and disabled cases all correctly classified; all PASS.
+- These are source/policy/environment smokes. They do not prove a provisioned Worker account, actual Local LSA secret access or a production child process launch.
+
+### Latest read-only M1 Data Root audit
+
+Owner-supplied output reports:
+- `C:\ProgramData\MysticOS\LotteryEvidenceCapture` exists, owner `BUILTIN\Administrators`, unprotected DACL, no reparse point, five ACEs.
+- Inherited ACEs include `CREATOR OWNER` (mask `268435456`), `BUILTIN\Users: ReadAndExecute, Synchronize`, and `BUILTIN\Users: Write`.
+- `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are absent.
+- Object shards are `0/256`; local Worker account `MysticLotteryWorker` is absent.
+
+This latest observation supersedes earlier contract/handoff text that stated the four child zones existed. The audit is read-only and did not mutate ACLs or create resources. The inherited Users Write ACE remains a hard blocker because the approved Worker token includes BUILTIN\Users; do not create the zones, provision the account, assign batch-logon rights, create the Local LSA secret, or start either pipe until the root DACL is remediated under separate explicit authorization and effective access is verified. Trust absence separately blocks service startup because trust loading fails closed.
+
+### Current disposition
+
+- Completed source/build/smoke slices: publication pipeline smoke, ID-07 LSA API surface, ID-06 synthetic token-policy validation, Worker environment allowlist and Worker launch preflight.
+- Native broker service lifecycle remains unintegrated: the service host still does not reserve/start the publication pipe, launch the approved Node bundle under the restricted token, connect the JSON-lines command pipe, or relay commands.
+- P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No ACL, directory, account, logon right, LSA secret, signing key or live capture was changed/provisioned by this checkpoint.
+
+## P1-A2 audit correction — retained Data subtree — 2026-12-27
+
+The follow-up inventory refined the previous Data Root result: root has exactly one top-level item, the directory `Data`; subtree count is 5 directories and 0 files. The five directory names and their per-directory DACL/reparse status have not yet been captured. Treat `Data` as retained existing structure; do not delete, rename, move, or repurpose it during P1-A2 remediation. The intended broker zones (`control`, `state`, `audit`, `objects`, `objects\sha256`) and `Trust` remain absent; provisioned shards remain 0/256; Worker local account remains absent.
+
+The top-level Data Root DACL is still unprotected and inherits `BUILTIN\Users: Write`. No ACL or directory mutation is authorized by this audit. Next evidence step is a read-only inventory of the five directories and their ACL/reparse attributes.
+
+## P1-A2 topology correction — zones under Data — 2026-12-27
+
+New owner-supplied M1 audit supersedes the prior statement that all four child zones were absent. The outer `C:\ProgramData\MysticOS\LotteryEvidenceCapture` contains only `Data`; that `Data` directory contains exactly `audit`, `control`, `objects`, and `state` (4 directories total, 0 files). Each of the five directories has the same unprotected, canonical five inherited ACEs: SYSTEM FullControl, Administrators FullControl, CREATOR OWNER InheritOnly mask 268435456, Users ReadAndExecute and Users Write. Owner is Administrators; no reparse points observed.
+
+`Data\\objects\\sha256` and all 256 shards are absent; fixed Trust directory absent; Worker account absent. The path `...\\LotteryEvidenceCapture\\Data` is structurally consistent with the code's configurable `dataRoot` plus relative zone paths, but no approved absolute production config/manifest selects it. Preserve the entire `Data` subtree; do not rename, move, delete or repurpose it. Users Write remains a hard blocker because the Worker token contains BUILTIN\\Users. No ACL or filesystem change authorized/performed.
+
+## P1-A2 owner confirmation — official Data Root selected — 2026-12-27
+
+The owner explicitly confirmed `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Data` as the official absolute Data Root for P1-A2. Existing child zones `audit`, `control`, `objects`, and `state` are retained in place. No rename, move, delete or repurposing is permitted.
+
+The fixed Trust directory remains `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust`, outside Data Root, and is absent. Data Root and all four zones still inherit the unprotected five-ACE DACL including `BUILTIN\Users: Write`. This path confirmation does not authorize ACL remediation. No DACL, account, user right, secret, directory or pipe was changed/created. Effective-access verification remains mandatory before Worker provisioning or pipe startup.
+
+## P1-A2 baseline DACL remediation — M1 executed — 2026-12-27
+
+Owner authorized and executed baseline DACL remediation on exactly five existing directories under the approved Data Root: `Data`, `Data\\audit`, `Data\\control`, `Data\\objects`, and `Data\\state`.
+
+Owner-supplied output confirms `DACL_PROTECTED_VERIFIED` for all five targets; `PARENT_DACL_UNCHANGED=PASS`; `DATA_FILES_PRESERVED=PASS`; `BROAD_USERS_ACE_REMOVED_FROM_TARGETS=PASS`; `WORKER_ACES=PENDING_WORKER_SID`; `P1_A2_DACL_BASELINE_REMEDIATION=PASS`; PowerShell session retained.
+
+No Data Root files existed or were removed. No directories were created/moved/renamed/deleted. No DACL at `C:\\ProgramData` or the outer `LotteryEvidenceCapture` parent was changed.
+
+Scope/limitations: Worker ACEs remain absent pending provisioning/resolution of the local Worker SID. Exact access-mask readback and effective-access/AccessCheck tests under actual Worker and Supervisor tokens remain mandatory. Do not provision Worker credentials, LSA secret, batch logon right or start publication/control pipes yet. Trust directory and deployment trust files remain absent. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+## P1-A2 exact baseline DACL readback — 2026-12-27
+
+After baseline remediation, owner supplied a separate read-only exact descriptor verification:
+
+- `EXACT_DACL_VERIFIED=Data`, `audit`, `control`, `state`, `objects`.
+- `P1_A2_BASELINE_DACL_EXACT_READBACK=PASS`.
+- PowerShell session retained.
+
+The verifier checked exact access masks and flags in addition to protected DACL, canonical order, owner, ACE counts, explicit Allow-only entries, no inheritance and allowed SID set. This closes exact baseline DACL descriptor readback on all five targets.
+
+Still outstanding: Windows AccessCheck/effective-access tests under the actual Worker and Supervisor tokens; Worker SID ACEs; `objects\\sha256` and 256 shards; Trust; account/user rights/LSA secret; native broker integration and E2E. No account, right, secret, directory, pipe or live capture was provisioned by this step. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+## P1-A2 M1 execution checkpoint — 2026-12-27 (supersedes earlier provisioning status)
+
+This checkpoint records later owner-supplied execution evidence. Earlier sections above are historical snapshots and must not be used as the current M1 provisioning state where they conflict with this section.
+
+### Worker identity and logon policy — PASS
+
+- Local standard account: `MysticLotteryWorker`.
+- Actual M1 SID: `S-1-5-21-3186558592-541748550-4220945294-1008`.
+- Membership: `BUILTIN\Users` only; not Administrators.
+- `SeBatchLogonRight`: assigned and read back.
+- `SeDenyInteractiveLogonRight` and `SeDenyRemoteInteractiveLogonRight`: assigned and read back.
+- `SeServiceLogonRight`: not assigned.
+- LSA private secret `L$MysticOSLotteryCaptureWorkerCredential`: not created. The password remains in the operator's password manager and is not recorded here.
+- Owner-supplied marker: `P1_A2_ID02_ID05_PROVISIONING=PASS`.
+
+### Data Root DACL and effective Worker access — PASS
+
+Official Data Root remains `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Data`. The five existing directories retain protected DACLs and Administrators ownership. Parent `C:\ProgramData` and outer `LotteryEvidenceCapture` DACLs were not changed.
+
+Worker ACEs were applied only to:
+- `Data\audit`: Worker Modify.
+- `Data\control`: Worker Modify.
+- `Data\state`: Worker Modify.
+- `Data\objects`: Worker Read & Execute.
+
+No Worker ACE exists on the Data Root itself. SYSTEM and Administrators Full Control ACEs remain. The existing Supervisor restricted directory ACE on `objects` remains. No ACL change was made to `objects\sha256` or shard directories; those paths remain unprovisioned.
+
+Owner-supplied exact readback confirms protected DACLs and the expected explicit ACEs on all five directories. A real batch-logon Worker token impersonation test reports:
+- create/write/rename/delete in audit/control/state: PASS;
+- list objects: PASS;
+- write objects denied: PASS;
+- list/write Data Root denied: PASS.
+Marker: `P1_A2_ID04_WORKER_EFFECTIVE_ACCESS=PASS`.
+
+This test did not verify reading bytes from an existing object file because no object files/shards exist. It also did not establish the actual Supervisor service token or its effective access.
+
+### Remaining production blockers
+
+- `MysticOSSupervisor` is not installed; no actual Supervisor service process/token is available.
+- LSA Worker credential secret is absent.
+- Fixed Trust directory, independent public keyring, signed manifest and attestation are absent/unprovisioned.
+- `objects\sha256` and 256 shards are absent; no publication-tree DACL acceptance exists.
+- Native publication and command pipe components are not integrated into the service lifecycle.
+- Dedicated Supervisor control pipe is not implemented.
+- Node process launch, JSONL relay, ready-frame validation, graceful stop/drain and end-to-end broker tests are not integrated/accepted.
+- No live capture has been authorized or run.
+
+Do not repeat Worker account provisioning, logon-right assignment, Worker ACE remediation or the effective-access test without a specific new failure. Do not request or record the Worker password. Preserve the current Data Root and all existing directories.
+
+**Disposition:** Worker identity, selected logon rights, four scoped Worker ACEs and tested effective Worker access are PASS. Native service/broker, Trust provisioning, LSA secret, object publication tree and production E2E remain OPEN. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 control-pipe source slice — 2026-12-27
+
+Added on `main`:
+- `windows-supervisor/WindowsSupervisorControlPipeServer.cs`: one-use, random-name, versioned Supervisor control pipe endpoint. It derives the canonical service SID from the existing shared service-SID helper, requires the host process user SID to equal `NT SERVICE\MysticOSSupervisor`, applies a protected DACL with only that exact service SID, opens one same-process client connection, and verifies the connecting PID and impersonated user SID before returning the duplex connection.
+- `Program.cs`: adds `--windows-supervisor-control-pipe-smoke`, which checks the canonical service SID and exact protected pipe DACL descriptor.
+- `WindowsTrustAclPolicy.CreateServiceSid` is now internal so control-pipe policy reuses the canonical derivation rather than duplicating it.
+
+This is an isolated endpoint primitive only. It is not wired into `WindowsSupervisorServiceHost`; it does not yet parse/dispatch JSONL control frames, relay Node streams, start the Worker command/publication endpoints, launch Node, or implement readiness/drain/stop. The smoke has not yet been run on M1. Descriptor smoke is not evidence of a successful same-process connection under the actual service token. No service, account, credential, ACL or runtime state was changed by this source commit.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 control-pipe descriptor smoke — M1 — 2026-12-27
+
+Operator supplied M1 output after fast-forward to commit `d86ec3040c440c1406d75a6dd463e394f50ffd28`:
+
+- Release build: **PASS**, 0 warnings, 0 errors.
+- `SUPERVISOR_CONTROL_PIPE_SERVICE_SID=PASS`.
+- `SUPERVISOR_CONTROL_PIPE_PROTECTED_DACL=PASS`.
+- `SUPERVISOR_CONTROL_PIPE_EXACT_PRINCIPAL=PASS`.
+- `SUPERVISOR_CONTROL_PIPE_NO_BROAD_ALLOWLIST=PASS`.
+- `P1_A2_CONTROL_PIPE_SECURITY_SMOKE=PASS`.
+- PowerShell session retained.
+
+The smoke initially rejected the descriptor because `PipeAccessRule` adds `Synchronize` to an Allow ACE. Commit `d86ec3040c440c1406d75a6dd463e394f50ffd28` corrects the exact expected mask to `PipeAccessRights.ReadWrite | PipeAccessRights.Synchronize`. It still requires exactly one explicit Allow ACE, exact Supervisor service SID, no inheritance, and no additional access bits. The corrected source was fetched back from `main` before the M1 run.
+
+**Evidence boundary:** this is a source build plus local security-descriptor smoke. It does not instantiate the pipe under the actual Supervisor service token, perform the same-process live handshake, verify client PID/token at runtime, or demonstrate integration into `WindowsSupervisorServiceHost.ServiceMain`. The Supervisor service remains uninstalled/unstarted on M1. The control-pipe class is not yet called by ServiceMain; JSONL dispatch, Node launch/stdio relay, readiness admission and graceful drain remain unimplemented. The publication and Worker command pipes also remain separate and unwired.
+
+**Next engineering constraint:** before wiring the control channel into ServiceMain, close the protocol/lifecycle ownership detail: the contract requires a service-SID-only server and same-process client, while the Node worker runs under the distinct Worker SID and communicates via inherited stdio / its separate WorkerCommand pipe. Do not let Node connect to the service-only control endpoint, broaden its DACL, or merge control, WorkerCommand and publication protocols. Define the exact in-process role of the control stream and how existing health/capture JSONL requests enter and leave it, then implement the caller/dispatcher and tests.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No service, LSA secret, Trust material, object shards or live capture were provisioned by this smoke.
+
+
+
+## P1-A2 control protocol validator smoke — M1 — 2026-12-27
+
+Operator supplied the M1 result after fast-forward to source commit `03cb8a07ca95c2d65dfd1bbc2e4229b6e16a40cd`:
+
+- Release build: **PASS**, 0 warnings, 0 errors.
+- `SUPERVISOR_CONTROL_PROTOCOL_REQUEST_SHAPES=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_REJECTIONS=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_READY_VALIDATION=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_RESPONSE_CORRELATION=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_JSONL_BOUNDS=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_SESSION_LIMITS=PASS`.
+- Marker: `P1_A2_CONTROL_PROTOCOL_BUILD_AND_SMOKE=PASS`.
+- PowerShell session retained.
+
+This executes the native protocol's synthetic validator/framing/session smoke. It does **not** call `RunRelayAsync`, create a live control pipe pair, connect the WorkerCommand server, launch Node, consume a real Node ready frame, exercise request/response streaming across the two transports, or test EOF/STOP drain.
+
+The relay and protocol source are present on `main`, but the service lifecycle still does not invoke them. The ready-frame digest and schema expectations still need an independently trusted source: the current signed deployment manifest pins Node, bundle and config hashes but does not pin coordinator schema version or participant-manifest digest. The standard-handle/diagnostic disposition and pre-WorkerCommand startup failure path are also unresolved.
+
+Do not treat this smoke as live broker/relay acceptance. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No service install/start, LSA secret, Trust provisioning, object-shard provisioning or live capture occurred in this verification.
+
+
+
+## P1-A2 readiness trust source and no-stdio transport — source checkpoint — 2026-12-27
+
+Latest source checkpoint is `main` HEAD `e5203283dfc90ed193262eefaaa09d9d2609d03e`. This supersedes earlier notes that the signed manifest did not carry the coordinator readiness expectations, and that the Node process used inherited stdin/stdout as a possible fallback.
+
+### Readiness metadata source
+
+The TypeScript coordinator uses:
+- Coordinator storage schema: `3`.
+- Participant-manifest schema: `3`.
+- Current participant-manifest digest: `c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb`.
+
+Native `WindowsDeploymentManifest` schema v2 now requires and pins all three fields. It rejects any other schema/digest tuple. The detached Ed25519 attestation is now type `mysticos-p1-a2-deployment-manifest-v2` and uses the domain-separated v2 signing context. The independent Ed25519 keyring remains schema v1 and remains separate from P5 signing. No real key, manifest, attestation or keyring was generated or provisioned.
+
+`WindowsSupervisorControlPipeProtocol.RunRelayAsync` now receives the parsed `WindowsDeploymentManifest` object as the source of ready-frame expectations, then rechecks the source-supported constants before comparing the Node ready frame. It no longer accepts a loose nullable digest parameter from the caller. The ServiceMain caller is still not wired.
+
+### Standard-handle disposition
+
+Production Node JSONL is exclusively over the authenticated WorkerCommand named pipe. The Node entrypoint now requires WorkerCommand outside explicit injected test-stream mode. If the connection fails before a socket exists, it emits no JSONL fallback to stdout/stderr and returns exit code 1. After connection, fatal and protocol frames use WorkerCommand.
+
+`WindowsJobSession` leaves `STARTF_USESTDHANDLES` unset and all standard-handle fields zero. Standard handles are not a second command channel and are not part of the production worker protocol. A future ServiceMain integration must record pre-connection child startup failures through the retained process exit status and protected Supervisor diagnostics.
+
+### Changed source/document files and exact blobs
+
+- `WindowsDeploymentManifest.cs`: `6fe353f3c2acfdbca2ac2b65128524a086431cbf`.
+- `WindowsEd25519SignatureVerifier.cs`: `c4891d16432fd384237074a10bb87d1746fee602`.
+- `WindowsSupervisorControlPipeProtocol.cs`: `3056fc1bd5923bacc67e8a932850ed7828adda04`.
+- `LotteryEvidenceCaptureSupervisorEntryPoint.ts`: `c2671a9e286418549dcdd54fcc7105e2b4ab70af`.
+- `LotteryEvidenceCaptureSupervisorEntryPoint.test.ts`: `171a292c8b77454bdf895c9b77f5e0e3e5076d74`.
+- `WindowsJobSession.cs`: `5bb591a95b275d206e92c7c296a8c3a8b6539fa8`.
+- Broker contract: `708924d334ac5468a6dbef035855e8d88a0f6e73`.
+- Feature README: `08fa82d21677ed203e0a679c425fceb2800f13ed`.
+
+### M1 verification still required for this source checkpoint
+
+The prior control-pipe descriptor and protocol-validator smokes remain valid for their respective previous source versions. They do not verify this new manifest v2, Ed25519 v2 context, mandatory WorkerCommand behavior or no-stdio startup path.
+
+Next M1 gate: fast-forward to `e5203283dfc90ed193262eefaaa09d9d2609d03e`, then Release build, `--windows-deployment-manifest-smoke`, `--windows-ed25519-smoke`, targeted Prettier/ESLint/TypeScript/Vitest for the two changed Node entrypoint files, and `build:lottery-capture-worker`. Do not install/start the service or provision Trust material. No live pipe or relay test is claimed.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 continuation handoff — Worker credential DPAPI migration PASS — 2026-12-27
+
+**This checkpoint is the current M1 credential status and supersedes older statements above that the LSA Secret was missing, DPAPI was only a fake-data probe, or the production credential provider still read LSA.** Historical LSA investigation remains recorded; the current production source has moved to DPAPI LocalMachine.
+
+### Repository/source checkpoint
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`
+- Branch: `main`
+- Source checkpoint exercised on M1: `51901b4c1e0f4480e133e930e1943a1d1d69fa6f`
+- The documentation commits immediately following this checkpoint add the detailed migration record and update the feature README and broker contract.
+- Relevant source: `WindowsWorkerCredentialStore.cs`, `WindowsWorkerTokenProvider.cs`, `WindowsSupervisorServiceHost.cs`, `Program.cs`.
+
+### M1 result supplied by operator
+
+Release build succeeded with 0 warnings and 0 errors.
+
+Administrative migration command `--windows-worker-credential-migrate-lsa-to-dpapi` reported:
+
+- `WORKER_CREDENTIAL_LSA_READ=PASS`
+- `WORKER_CREDENTIAL_DPAPI_LOCALMACHINE_PROTECT=PASS`
+- `WORKER_CREDENTIAL_FILE_ACL=PASS`
+- `WORKER_CREDENTIAL_DPAPI_ROUNDTRIP=PASS`
+- `WORKER_CREDENTIAL_LSA_SECRET_PRESERVED=True`
+- `WORKER_CREDENTIAL_PLAINTEXT_LOGGED=False`
+
+The real Supervisor service-context diagnostic reported:
+
+- `WORKER_CREDENTIAL_FILE_ACL=PASS`
+- `DPAPI_LOCALMACHINE_UNPROTECT=PASS`
+- `WORKER_CREDENTIAL_PAYLOAD_VALID=PASS`
+- `WORKER_CREDENTIAL_VALUE_LOGGED=False`
+- `WORKER_CREDENTIAL_MIGRATION_AND_PROBE=PASS`
+- `LSA_SECRET_PRESERVED=True`
+- `SERVICE_STATE=Stopped`
+
+The PowerShell `Start-Service` call reported `ServiceCommandException` because the one-shot diagnostic intentionally sets the service to Stopped before reaching Running. The diagnostic output shows PASS and the service returned to Stopped; this is not a normal production-start acceptance.
+
+### Credential architecture now on M1
+
+- Credential ciphertext file: `C:\\ProgramData\\MysticOS\\Supervisor\\worker-credential.dpapi`.
+- DPAPI scope: LocalMachine; flags include UI forbidden.
+- Parent directory ACL readback: owner Administrators, protected DACL, not a reparse point, exactly SYSTEM/Admin/Supervisor FullControl; no Worker/Users ACE.
+- Credential file DACL enforced by source: protected, non-inherited, exactly SYSTEM FullControl, Administrators FullControl, Supervisor Read (+ Synchronize); no Worker/Users/broad ACE.
+- Production `WindowsWorkerTokenProvider.LogonWorker()` now calls `WindowsWorkerCredentialStore.ReadPasswordBytes()`, then keeps the same `LogonUserW(LOGON32_LOGON_BATCH)` operation and downstream Worker token-policy validation.
+- The original LSA Secret `L$MysticOSLotteryCaptureWorkerCredential` remains on M1, unchanged. Earlier Supervisor-context LSA `LsaQuerySecret` denial remains unresolved and is no longer on the production read path.
+
+DPAPI LocalMachine by itself does not isolate local users who can read ciphertext. The protected credential-file DACL is therefore required and must remain validated. Do not broaden file or parent permissions.
+
+### Strict acceptance boundary
+
+Proven: elevated migration read, DPAPI protect, file ACL check, constant-time migration round-trip, real Supervisor-context file read/unprotect/payload validation, no plaintext logging, LSA Secret retained, service returned to Stopped.
+
+Not proven: `LogonUserW(LOGON32_LOGON_BATCH)` with the migrated credential under the actual Supervisor service identity; end-to-end `AcquireRestrictedPrimaryToken()`; Node Worker launch; live Worker READY/control/publication relay; graceful stop/drain; or any `lottery.capture` / `xosomb.capture` operation.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. Credential migration PASS is not Worker-launch or capture acceptance.
+
+### Next step when resuming
+
+The next controlled slice is token-only validation under the actual Supervisor identity:
+
+1. Read and decrypt the DPAPI credential.
+2. Call `LogonUserW(LOGON32_LOGON_BATCH)`.
+3. Verify Worker user SID, allow-listed groups/logon SID, exact restricting SIDs, privilege allowlist and Medium integrity.
+4. Close the token, zero credential buffers and stop the service.
+
+Do not create a Job Object Worker process, launch Node, enter READY/control relay or execute capture commands during this slice. Separate explicit authorization is required before crossing that boundary.
+
+Do not reset the Worker password; change its account, groups or user rights; change the credential file/parent ACL; or delete the preserved LSA Secret.
+
+### Documentation pointers
+
+- [Worker credential DPAPI migration evidence record](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md)
+- [Feature README — P1-A2 credential status](ui/command-center/tools/mystic-lottery-evidence-capture/README.md)
+- [Node production composition and broker contract — §9.8](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md)
+
+<!-- P1-A2-M1-TOKEN-DIAGNOSTIC-2026-12-27 -->
+## P1-A2 token-only acquisition diagnostic — M1 — 2026-12-27
+
+This checkpoint records diagnostic evidence only; no policy or authorization boundary is relaxed.
+
+### Source and build
+- Worker primary-group validation now explicitly reads TokenPrimaryGroup and requires the local account-domain SID plus RID 513. The .NET SecurityIdentifier constructor was corrected to use the string SID representation.
+- A diagnostic-only source path records TokenUser, TokenPrimaryGroup, TokenSessionId, TokenStatistics.AuthenticationId, and each TokenGroups SID with Attributes. It does not change the allowlist or restricted-token policy.
+- M1 synchronized the exact Git blob, built Release successfully with 0 warnings / 0 errors, and passed synthetic token policy smoke: group allowlist, exact restricting SIDs, privilege allowlist and Medium integrity.
+
+### Actual M1 token-only probe — FAIL, fail-closed
+- Worker SID: S-1-5-21-3186558592-541748550-4220945294-1008.
+- Primary group: same account-domain SID plus RID 513.
+- Token SessionId: 0. AuthenticationId: 0x000000000234959E. TokenGroups count: 12.
+- Notable enabled entries (Attributes 0x00000007): S-1-2-1 Console Logon; S-1-2-0 Local; S-1-5-15 This Organization; S-1-5-64-10 NTLM Authentication.
+- Logon SID S-1-5-5-0-37000605 has Attributes 0xC0000007. Medium integrity SID S-1-16-8192 has Attributes 0x00000060.
+- Security Event 4624 correlation PASS: AuthenticationId matched TargetLogonId 0x234959E; Logon Type 4, Logon Process Advapi, Authentication Package Negotiate, LmPackageName '-'.
+- Seven-day audit found five Worker 4624 events, all Logon Type 4. M1 reports PartOfDomain=False, Domain=WORKGROUP.
+- Acquisition still fails closed with WORKER_TOKEN_UNAPPROVED_GROUP:S-1-2-1. No Worker process, Node launch or capture occurred. Service returned to Stopped.
+
+### Interpretation and next investigation
+- Batch logon is confirmed. The NTLM Authentication SID is consistent with NTLM; the 4624 Negotiate label and empty LmPackageName do not independently identify the negotiated package.
+- Microsoft documents S-1-2-0 as Local and S-1-2-1 as Console Logon. Both are enabled and must not be silently discarded.
+- Microsoft documents S-1-5-15 as This Organization, included only with Active Directory accounts and added by a domain controller. Its presence conflicts with the observed WORKGROUP machine and remains unexplained.
+- Do not add S-1-2-0, S-1-2-1, S-1-5-15 or S-1-5-64-10 to the authorization allowlist merely to make acquisition pass. Classify authorization groups, logon SID, authentication identity and integrity separately. Keep unknown enabled groups fail-closed.
+- Next: investigate why a local WORKGROUP batch logon token contains Console Logon and This Organization, then propose a narrowly justified policy contract. No account, credential, ACL, user-right or service configuration changes are authorized by this checkpoint.
+
+P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Worker launch and live capture require separate explicit authorization.
+
+
+## Mystic Number Lab — M2 XSMB live-data operational checkpoint — 2026-12-28
+
+### Operator read-only evidence (Machine 2)
+
+At local time `2026-12-28T04:40:43.6774815+07:00`, the operator ran the read-only PowerShell audit from the M2 workspace:
+
+`T:\\MysticOs Máy 2\\ui\\command-center`
+
+Observed output:
+- `SNAPSHOT_EXISTS=False` for `%LOCALAPPDATA%\\MysticOS\\mystic-number-lab\\xsmb-latest.json`.
+- The audit did not emit snapshot metadata because the file was absent.
+- `COLLECTOR_PROCESS=NOT_FOUND` for processes whose command line matched `xsmb-live-collector|mystic-number-lab`.
+
+This proves only that the expected snapshot file was absent and no matching process was running at the instant of the audit. It does **not** prove that the collector never ran, that no snapshot exists at another path, or that a scheduled task did not run historically. Task Scheduler history and alternate data paths have not yet been inspected.
+
+### Existing source-level findings on main
+
+- `xsmb-live-collector.ts` contains the XoSoVN live API collection path, structural validation, SHA-256 fingerprinting and snapshot persistence.
+- The Vite plugin exposes `/__mysticos/mystic-number-lab/xsmb-live-data` through Vite dev-server middleware and reads the LocalAppData snapshot path above.
+- `MysticNumberLabLiveResultsPanel` polls that endpoint and distinguishes LIVE / LOCAL / DEMO. LIVE means fresh API data passed structural validation; it is not independent issuer verification.
+- The collector invocation path / scheduler has not been established from the source search so far. No production-server endpoint or verified feed into the P3/P4 Research Runtime has been established.
+
+### Current assessment
+
+**M2 operational real-data ingestion: NOT VERIFIED; expected snapshot absent at audit time.** The current UI/source implementation is not evidence that a live collector is scheduled or that the research runtime consumes real XSMB data.
+
+### Next controlled investigation
+
+Read-only only:
+1. Inspect Windows Task Scheduler registrations and available task history for MysticOS / Mystic Number Lab / XSMB collector.
+2. Search the expected LocalAppData area and configured project paths for existing XSMB snapshots and collector logs, without moving or modifying them.
+3. Compare any discovered task action, working directory, arguments and output path against the collector and Vite plugin contracts on `main`.
+4. Only after this evidence is documented, decide whether a collector trigger or production ingestion adapter is required. Do not start the collector, create/modify scheduled tasks, alter configuration, or manufacture a LIVE status during investigation.
+
+This checkpoint is an operational evidence record, not a code change or production acceptance.
+
+
+## Mystic Number Lab — M2 Task Scheduler registration and last-result checkpoint — 2026-12-28
+
+### Operator read-only evidence (Machine 2)
+
+At local time `2026-12-28T04:43:04.5379975+07:00`, the operator queried Task Scheduler registrations and the Operational event log:
+
+- Exactly one matching registered task: `\\MysticOS-XSMB-Live-Collector`.
+- State: `Ready`.
+- LastRunTime: `2026-12-27T06:47:38+07:00`.
+- LastTaskResult: decimal `267014`, hexadecimal `0x41306`.
+- NextRunTime: `2026-12-28T18:35:00+07:00`.
+- Action: `C:\\Program Files\\nodejs\\node.exe "T:\\MysticOs Máy 2\\ui\\command-center\\tools\\mystic-number-lab\\xsmb-live-collector.ts" T:\\MysticOs Máy 2\\ui\\command-center`.
+- Task Scheduler Operational history was reported as disabled or unavailable by the read-only probe.
+
+### Interpretation
+
+Microsoft's Task Scheduler protocol defines `0x00041306` (`SCHED_S_TASK_TERMINATED`) as: the last run of the task was terminated by the user. It is not the normal successful exit code `0`. The task is currently Ready and has a future scheduled run, but the stored last-run result indicates its previous run did not end as a normal successful completion.
+
+Because Operational history is unavailable, the evidence does not identify who/what terminated the run, whether it was an operator action or another termination path, or what collector work completed before termination. Do not label the 2026-12-27 run as successful. The 2026-12-28 expected snapshot was absent in the separate 04:40 audit.
+
+### Current assessment
+
+- A Windows Scheduled Task registration **does exist**; the earlier source-level absence of an in-repository scheduler trigger did not mean no M2 task was registered externally.
+- The registered action invokes Node directly with `xsmb-live-collector.ts` and passes the command-center root as an argument.
+- Previous run recorded as terminated; successful collection and snapshot production are **not proven**.
+- Next scheduled time is 18:35 on 2026-12-28 (+07:00), but a future schedule is not evidence that execution will succeed.
+- Operational history remains unavailable; no log setting was changed.
+
+### Next controlled investigation
+
+Read-only inspection of the exact task definition:
+1. Export/query task XML and record principal, logon type, run level, triggers, execution time limit, stop-if-running/ battery conditions, and multiple-instance policy.
+2. Inspect task action arguments and working directory as stored in the registered definition.
+3. Inspect the collector source entrypoint contract and its expected CLI arguments against that action.
+4. Keep Task Scheduler Operational logging unchanged. Do not run, stop, re-register, or modify the task, and do not enable history as part of this investigation.
+
+This checkpoint records registration and last-result evidence only; it is not proof of successful live data collection.
+
+
+## Mystic Number Lab — cross-check registered task action against collector source — 2026-12-28
+
+Read-only source review on `main` after the M2 task registration audit:
+
+- `xsmb-live-collector.ts` has a direct-entrypoint guard and invokes `main()` when Node executes that file.
+- `main()` calls `runCollector()` without options. `runCollector()` writes through `defaultSnapshotPath()`, which resolves from the **task process environment's** `LOCALAPPDATA` (fallback: the process user's home directory).
+- Therefore the collector's output path is identity/environment dependent. The interactive M2 audit checked the interactive user's `%LOCALAPPDATA%`; if the scheduled task runs under another principal/profile, its snapshot and status files may be under a different profile. The task principal has not yet been inspected, so this is a hypothesis to test, not a conclusion.
+- The actual snapshot digest property is `contentHash` (format `sha256:<64 lowercase hex>`), not `fingerprint`. The collector also writes `xsmb-collector-status.json` beside the snapshot after an attempt completes or all attempts fail.
+- The task action's trailing command-center path is not read by the current collector entrypoint; output location is not derived from that argument. The registered action still needs comparison with the task's stored WorkingDirectory and principal.
+- `main()` makes up to five collection attempts, waiting five minutes between failed attempts; after the final failure it writes a failed status (best effort) and sets process exit code 1. On success it writes the snapshot and success status.
+
+### Implication for the next audit
+
+Do not change the scheduled task based only on the interactive user's missing snapshot. First inspect the task XML's principal/logon type and action WorkingDirectory. Then inspect the relevant profile's LocalAppData and collector status/snapshot paths, read-only. This will distinguish a different task identity/profile from a collector invocation or API failure.
+
+Source paths:
+- `ui/command-center/tools/mystic-number-lab/xsmb-live-collector.ts`
+- `ui/command-center/tools/mystic-number-lab/xsmb-live-data-vite-plugin.ts`
+
+
+## Mystic Number Lab — M2 task principal and execution settings checkpoint — 2026-12-28
+
+### Operator read-only evidence
+
+At local time approximately `2026-12-28T04:43+07:00`, the operator exported the registered task XML for `\\MysticOS-XSMB-Live-Collector`.
+
+Observed XML values:
+- Principal UserId SID: `S-1-5-21-3057113196-2164262938-3280137893-1001`.
+- LogonType: `InteractiveToken` (task is configured to run using an interactive logon token).
+- RunLevel and GroupId were empty in the extracted XML fields.
+- ExecutionTimeLimit: `PT30M`.
+- MultipleInstancesPolicy: `IgnoreNew`.
+- `StartWhenAvailable=true`.
+- `DisallowStartIfOnBatteries=true`; `StopIfGoingOnBatteries=true`.
+- CalendarTrigger StartBoundary: `2026-12-27T18:35:00+07:00`.
+- Registered action: `C:\\Program Files\\nodejs\\node.exe`.
+- Arguments: `"T:\\MysticOs Máy 2\\ui\\command-center\\tools\\mystic-number-lab\\xsmb-live-collector.ts"`.
+- WorkingDirectory: `T:\\MysticOs Máy 2\\ui\\command-center`.
+- The interactive user's LocalAppData was `C:\\Users\\PC\\AppData\\Local`; neither `xsmb-latest.json` nor `xsmb-collector-status.json` existed there during this audit.
+
+The previous task query showed State `Ready`, LastRun `2026-12-27T06:47:38+07:00`, LastTaskResult `267014 / 0x00041306`, and NextRun `2026-12-28T18:35:00+07:00`. Microsoft defines this code as `SCHED_S_TASK_TERMINATED`: the last run was terminated by the user. This status does not identify the actor or the reason. It is not evidence of successful collection.
+
+### Interpretation and unresolved points
+
+- The task has an interactive-token principal, not a proven service/batch identity. Its configured user SID must be mapped to the Windows account and profile before deciding which LocalAppData path the task uses.
+- Do not assume that the task principal and the operator's current interactive account are the same merely because both are on M2.
+- Task XML output did not include the nested calendar recurrence details, so the recurrence pattern is not established by this output alone. The next-run value is explicitly 2026-12-28 18:35 +07:00.
+- A 30-minute execution limit, battery start/stop conditions, and IgnoreNew multiple-instance policy are recorded as configuration facts, not asserted as the cause of the terminated prior run.
+- The Task Scheduler Operational log remains disabled or unavailable; no logging configuration was changed.
+- Collector status and snapshot were absent from the operator's current LocalAppData. The task may run under another profile; verify SID/profile mapping before checking any alternate path.
+
+### Next read-only check
+
+Map the task's Principal UserId SID to:
+1. `whoami /user` for the current interactive session;
+2. `Win32_UserAccount` for the local/domain account name;
+3. `Win32_UserProfile` for SID-to-LocalPath and Loaded state.
+
+Also inspect the CalendarTrigger's nested recurrence node (`ScheduleByDay`, `ScheduleByWeek`, or repetition) without altering the task. Do not run, stop, re-register, or modify the scheduled task; do not enable Task Scheduler Operational history.
+
+
+## Mystic Number Lab — M2 task identity/profile and daily recurrence confirmed — 2026-12-28
+
+### Operator read-only evidence
+
+The operator completed the follow-up audit of the registered task `\\MysticOS-XSMB-Live-Collector` at approximately `2026-12-28T04:47+07:00`.
+
+- Current interactive identity: `BUSADMIN\\PC`.
+- Current interactive SID: `S-1-5-21-3057113196-2164262938-3280137893-1001`.
+- Task Principal UserId SID: the exact same SID.
+- SID resolved by `Win32_UserAccount` to local account `BUSADMIN\\PC`; `Disabled=False`.
+- SID resolved by `Win32_UserProfile` to `C:\\Users\\PC`; `Loaded=True`, `Special=False`.
+- Snapshot and status files were both absent in that profile:
+  - `C:\\Users\\PC\\AppData\\Local\\MysticOS\\mystic-number-lab\\xsmb-latest.json`
+  - `C:\\Users\\PC\\AppData\\Local\\MysticOS\\mystic-number-lab\\xsmb-collector-status.json`
+- Calendar trigger contains `ScheduleByDay` with `DaysInterval=1`; the task is configured for a daily schedule.
+- Trigger StartBoundary: `2026-12-27T18:35:00+07:00`.
+
+### Updated interpretation
+
+- The earlier hypothesis that the scheduled task may use a different account/profile is now **ruled out for the inspected task**: the configured principal SID matches the current interactive account and its loaded Windows profile.
+- The expected LocalAppData snapshot and status are absent from that exact profile. The absence is not explained by a different task identity.
+- The task is configured for daily execution at its 18:35 calendar schedule (StartBoundary plus ScheduleByDay interval 1).
+- The previous LastTaskResult remains `267014 / 0x41306` (terminated); Task Scheduler Operational history remains disabled or unavailable. No evidence establishes why it was terminated or how far collector execution progressed.
+- Next scheduled execution remains `2026-12-28T18:35:00+07:00` from the earlier task-info query. This is future to the 04:47 audit; it is not a completed run.
+- No task was started/stopped/modified, no logging was enabled, and no snapshot/status file was created or changed during these read-only audits.
+
+### Next controlled step
+
+Before the next scheduled run, inspect the collector's exact CLI/runtime requirements and the Node v24.18.0 invocation compatibility, then capture the task's result and resulting snapshot/status after the scheduled window has passed. Keep the task unchanged until the cause is established. Do not manually run the collector or modify the schedule as part of this diagnostic.
+
+This checkpoint supersedes the previous open question about mapping the task SID to a profile and resolving the daily recurrence. It does not establish successful real-data ingestion; Mystic Number Lab production ingestion remains **NOT VERIFIED**.
+
+## Mystic Number Lab — M2 XSMB historical archive recovered for 2026-12-27 — 2026-12-28
+
+### Operator recovery evidence
+
+The operator queried the XoSoVN history endpoint `https://api.xosovnm.net/api/lottery/region/mien-bac?limit=10` from Machine 2. The API returned ten records dated 2026-12-18 through 2026-12-27; the 2026-12-27 record contained the expected 27 prize values.
+
+The first recovery attempt failed because the PowerShell date parser did not recognize the date string `27/12/2026`; direct string matching located the record. The API response represented at least some prize values as JSON numbers, e.g. `g4=6034`, so the recovery script normalized numeric/string values to five-character strings, restoring leading zeroes where needed.
+
+The operator reported the following successful result:
+
+- `RECOVERY=PASS`
+- `DRAW_DATE=2026-12-27`
+- `RESULT_COUNT=27`
+- `LEADING_ZEROES_RESTORED=17`
+- Reported SHA-256: `17a3d5e5889e753eb2c2937ea63297c67c08b759dd0b0c1e97f771fb3f9c7e5d`
+- Archive path: `C:\Users\PC\AppData\Local\MysticOS\mystic-number-lab\archive\xsmb-2026-12-27.json`
+
+The archive was written separately and the recovery script refused to overwrite an existing archive. It did not replace `xsmb-latest.json`, modify collector status, or execute/modify the Scheduled Task.
+
+### Compatibility and evidence limits
+
+The archive uses the collector snapshot's top-level field names and five-digit string result representation. However, the reported digest was generated by the PowerShell recovery serialization and has not yet been independently recomputed against the Node collector's exact canonical serialization. Treat the recorded digest as the recovery script's reported hash until that comparison is performed.
+
+The current `xsmb-live-collector.ts` implementation's `normalizeTier()` accepts only five-digit **strings**. The history endpoint response observed during recovery included numeric prize values (for example, `6034`), which the collector rejects. This is a concrete compatibility defect for that response shape; do not broaden validation without a focused code change and tests.
+
+The archive is a historical recovery from the XoSoVN history endpoint, not proof that the 2026-12-27 scheduled task completed. Task Scheduler still reports the previous run as terminated (`0x41306`), and Operational history remains unavailable. No task was rerun or changed.
+
+### Current assessment
+
+**2026-12-27 historical XSMB data recovered to M2 as a separate archive: PASS (operator-reported). Production LIVE snapshot and scheduled collection success remain NOT VERIFIED.**
+
+Next: independently read back and validate the archive on M2, compare its content digest using Node's collector canonicalization, and separately decide whether to fix numeric API normalization in the collector. Preserve the recovered archive; do not overwrite the current LIVE snapshot.
+
+
+## Mystic Number Lab — M2 XSMB archive Node integrity verification — 2026-12-28
+
+### Operator verification evidence
+
+The operator independently read the recovered archive on M2 using Node.js and recomputed the digest using the collector's canonical serialization: `JSON.stringify({ drawDate, results })` followed by SHA-256.
+
+- `ARCHIVE_READ=PASS`
+- `DRAW_DATE=2026-12-27`
+- `RESULT_COUNT=27`
+- Stored digest: `sha256:17a3d5e5889e753eb2c2937ea63297c67c08b759dd0b0c1e97f771fb3f9c7e5d`
+- Node-recomputed digest: the exact same value.
+- `HASH_MATCH=true`
+- Source metadata: `LIVE/XoSoVN`; the artifact is a historical archive obtained from the XoSoVN history endpoint, not evidence of a successful scheduled live collection.
+
+### Updated assessment
+
+The 2026-12-27 historical archive's schema, 27 five-digit string results, draw date, and SHA-256 digest are independently validated with Node using the collector's canonical serialization. Archive integrity: **PASS**. The archive was not modified.
+
+The collector compatibility defect remains open: the current TypeScript normalizer accepts only string results, while the observed API history payload includes numeric prize values. The next bounded code change is to normalize valid integer results to five-digit strings (preserving leading zeroes), reject out-of-range/non-integer values, and add targeted regression tests. No code has yet been changed by this checkpoint.
+
+The expected production snapshot and scheduled task success remain **NOT VERIFIED**. No scheduled task was run or changed as part of archive verification.

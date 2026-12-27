@@ -7,6 +7,9 @@ namespace MysticOS.WindowsSupervisor;
 
 internal sealed record WindowsDeploymentManifest(
     string DeploymentId,
+    int CoordinatorSchemaVersion,
+    int ParticipantManifestSchemaVersion,
+    string ParticipantManifestDigest,
     string NodeExecutablePath,
     string NodeExecutableSha256,
     string WorkerBundlePath,
@@ -15,6 +18,11 @@ internal sealed record WindowsDeploymentManifest(
     string ConfigSha256,
     string WorkingDirectory)
 {
+    internal const int SupportedCoordinatorSchemaVersion = 3;
+    internal const int SupportedParticipantManifestSchemaVersion = 3;
+    internal const string SupportedParticipantManifestDigest =
+        "c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb";
+
     private static readonly Regex IdentifierPattern = new(
         "^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$", RegexOptions.CultureInvariant);
     private static readonly Regex DigestPattern = new(
@@ -26,11 +34,21 @@ internal sealed record WindowsDeploymentManifest(
         var root = document.RootElement;
         RequireObjectKeys(root,
             "schemaVersion", "deploymentId",
+            "coordinatorSchemaVersion", "participantManifestSchemaVersion",
+            "participantManifestDigest",
             "nodeExecutablePath", "nodeExecutableSha256",
             "workerBundlePath", "workerBundleSha256",
             "configPath", "configSha256", "workingDirectory");
-        if (root.GetProperty("schemaVersion").GetInt32() != 1)
+        if (root.GetProperty("schemaVersion").GetInt32() != 2)
             throw new InvalidDataException("Unsupported deployment manifest schema.");
+
+        var coordinatorSchemaVersion = root.GetProperty("coordinatorSchemaVersion").GetInt32();
+        var participantManifestSchemaVersion = root.GetProperty("participantManifestSchemaVersion").GetInt32();
+        var participantManifestDigest = RequiredDigest(root, "participantManifestDigest");
+        if (coordinatorSchemaVersion != SupportedCoordinatorSchemaVersion ||
+            participantManifestSchemaVersion != SupportedParticipantManifestSchemaVersion ||
+            !StringComparer.Ordinal.Equals(participantManifestDigest, SupportedParticipantManifestDigest))
+            throw new InvalidDataException("Deployment manifest coordinator readiness contract is unsupported.");
 
         var deploymentId = RequiredString(root, "deploymentId");
         if (!IdentifierPattern.IsMatch(deploymentId))
@@ -38,6 +56,9 @@ internal sealed record WindowsDeploymentManifest(
 
         var manifest = new WindowsDeploymentManifest(
             deploymentId,
+            coordinatorSchemaVersion,
+            participantManifestSchemaVersion,
+            participantManifestDigest,
             CanonicalAbsolutePath(RequiredString(root, "nodeExecutablePath"), "Node executable"),
             RequiredDigest(root, "nodeExecutableSha256"),
             CanonicalAbsolutePath(RequiredString(root, "workerBundlePath"), "Worker bundle"),
@@ -84,8 +105,11 @@ internal sealed record WindowsDeploymentManifest(
             File.WriteAllText(configPath, "{\"schemaVersion\":1}");
             var manifestBytes = JsonSerializer.SerializeToUtf8Bytes(new
             {
-                schemaVersion = 1,
-                deploymentId = "smoke-deployment-v1",
+                schemaVersion = 2,
+                deploymentId = "smoke-deployment-v2",
+                coordinatorSchemaVersion = SupportedCoordinatorSchemaVersion,
+                participantManifestSchemaVersion = SupportedParticipantManifestSchemaVersion,
+                participantManifestDigest = SupportedParticipantManifestDigest,
                 nodeExecutablePath = Path.GetFullPath(nodePath),
                 nodeExecutableSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(nodePath))).ToLowerInvariant(),
                 workerBundlePath = Path.GetFullPath(bundlePath),
@@ -112,7 +136,7 @@ internal sealed record WindowsDeploymentManifest(
             }
 
             var extraField = Encoding.UTF8.GetString(manifestBytes)
-                .Replace("\"schemaVersion\":1", "\"schemaVersion\":1,\"unexpected\":true", StringComparison.Ordinal);
+                .Replace("\"schemaVersion\":2", "\"schemaVersion\":2,\"unexpected\":true", StringComparison.Ordinal);
             try
             {
                 _ = Parse(Encoding.UTF8.GetBytes(extraField));
@@ -121,6 +145,54 @@ internal sealed record WindowsDeploymentManifest(
             catch (InvalidDataException)
             {
                 Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_EXTRA_FIELD_REJECTION=PASS");
+            }
+
+            var unsupportedReadiness = Encoding.UTF8.GetString(manifestBytes)
+                .Replace("\"coordinatorSchemaVersion\":3", "\"coordinatorSchemaVersion\":4", StringComparison.Ordinal);
+            try
+            {
+                _ = Parse(Encoding.UTF8.GetBytes(unsupportedReadiness));
+                throw new InvalidOperationException("Unsupported coordinator readiness schema was accepted.");
+            }
+            catch (InvalidDataException)
+            {
+                Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_READINESS_SCHEMA_REJECTION=PASS");
+            }
+
+            var unsupportedParticipantManifestSchema = Encoding.UTF8.GetString(manifestBytes)
+                .Replace("\"participantManifestSchemaVersion\":3", "\"participantManifestSchemaVersion\":4", StringComparison.Ordinal);
+            try
+            {
+                _ = Parse(Encoding.UTF8.GetBytes(unsupportedParticipantManifestSchema));
+                throw new InvalidOperationException("Unsupported participant manifest schema was accepted.");
+            }
+            catch (InvalidDataException)
+            {
+                Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_PARTICIPANT_SCHEMA_REJECTION=PASS");
+            }
+
+            var unsupportedDigest = Encoding.UTF8.GetString(manifestBytes)
+                .Replace(SupportedParticipantManifestDigest, new string('f', 64), StringComparison.Ordinal);
+            try
+            {
+                _ = Parse(Encoding.UTF8.GetBytes(unsupportedDigest));
+                throw new InvalidOperationException("Unsupported participant manifest digest was accepted.");
+            }
+            catch (InvalidDataException)
+            {
+                Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_READINESS_DIGEST_REJECTION=PASS");
+            }
+
+            var legacyManifest = Encoding.UTF8.GetString(manifestBytes)
+                .Replace("\"schemaVersion\":2", "\"schemaVersion\":1", StringComparison.Ordinal);
+            try
+            {
+                _ = Parse(Encoding.UTF8.GetBytes(legacyManifest));
+                throw new InvalidOperationException("Legacy deployment manifest schema was accepted.");
+            }
+            catch (InvalidDataException)
+            {
+                Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_V1_REJECTION=PASS");
             }
             return 0;
         }

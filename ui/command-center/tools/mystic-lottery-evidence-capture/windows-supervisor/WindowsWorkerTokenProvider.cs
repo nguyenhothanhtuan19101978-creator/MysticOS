@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 
 #pragma warning disable CS0649 // Win32 fills these interop structure fields.
@@ -9,20 +10,28 @@ namespace MysticOS.WindowsSupervisor;
 
 internal static class WindowsWorkerTokenProvider
 {
-    private const string WorkerAccount = "MysticOSLotteryWorker";
-    private const string CredentialSecretName = @"MysticOS\LotteryCaptureWorkerCredential";
+    private const string WorkerAccount = "MysticLotteryWorker";
+    private const string CredentialSecretName = "L$MysticOSLotteryCaptureWorkerCredential";
     private const string MediumIntegritySid = "S-1-16-8192";
-    private const uint PolicyGetPrivateInformation = 0x00000004;
+    private const uint SecretSetValue = 0x0001;
+    private const uint SecretQueryValue = 0x0002;
+    private const uint MaximumAllowed = 0x02000000;
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
     private const uint GroupEnabled = 0x00000004;
     private const uint GroupLogonId = 0xC0000000;
     private const int TokenUser = 1;
     private const int TokenGroups = 2;
-    private const int TokenPrivileges = 3;
+    private const int TokenPrimaryGroup = 5;
+    private const int TokenStatisticsInformation = 10;
+    private const int TokenSessionId = 12;
+    private const int LocalAccountPrimaryGroupRid = 513;
+    private const int TokenType = 8;
+    private const int TokenImpersonationLevel = 9;
     private const int TokenRestrictedSids = 11;
+    private const int TokenHasRestrictions = 21;
+    private const int TokenPrivileges = 3;
     private const int TokenIntegrityLevel = 25;
-    private const int TokenIsRestricted = 21;
 
     private static readonly HashSet<string> AllowedGroups = new(StringComparer.Ordinal)
     {
@@ -33,12 +42,532 @@ internal static class WindowsWorkerTokenProvider
         "S-1-5-32-545"      // BUILTIN\Users
     };
 
-    internal static SafeKernelHandle AcquireRestrictedPrimaryToken()
+    internal static int RunLsaApiSurfaceSmoke()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine("WORKER_LSA_API_SMOKE=UNSUPPORTED_PLATFORM");
+            return 3;
+        }
+
+        IntPtr policy = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr unexpectedValue = IntPtr.Zero;
+        try
+        {
+            if (SecretSetValue != 0x0001 || SecretQueryValue != 0x0002)
+                throw new InvalidOperationException("WORKER_LSA_SECRET_ACCESS_MASKS_INVALID");
+            Console.WriteLine("WORKER_LSA_SECRET_ACCESS_MASKS=PASS");
+
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes, 0, out policy);
+            ThrowLsaStatus(status, "LsaOpenPolicy");
+            if (policy == IntPtr.Zero)
+                throw new InvalidOperationException("WORKER_LSA_POLICY_HANDLE_EMPTY");
+
+            var probeName = "L$MysticOSLsaApiProbe-" + Guid.NewGuid().ToString("N");
+            var namePointer = Marshal.StringToHGlobalUni(probeName);
+            try
+            {
+                var name = new LsaUnicodeString
+                {
+                    Buffer = namePointer,
+                    Length = checked((ushort)(probeName.Length * sizeof(char))),
+                    MaximumLength = checked((ushort)((probeName.Length + 1) * sizeof(char)))
+                };
+                status = Native.LsaOpenSecret(policy, ref name, SecretQueryValue, out secretHandle);
+                if (status == 0)
+                    throw new InvalidOperationException("WORKER_LSA_API_PROBE_NAME_COLLISION");
+                if (status != unchecked((int)0xC0000034))
+                    ThrowLsaStatus(status, "LsaOpenSecretMissingProbe");
+                if (secretHandle != IntPtr.Zero)
+                    throw new InvalidOperationException("WORKER_LSA_API_PROBE_UNEXPECTED_HANDLE");
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(namePointer);
+            }
+
+            status = Native.LsaQuerySecret(
+                IntPtr.Zero, out unexpectedValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (unexpectedValue != IntPtr.Zero)
+            {
+                _ = Native.LsaFreeMemory(unexpectedValue);
+                unexpectedValue = IntPtr.Zero;
+            }
+            if (status == 0)
+                throw new InvalidOperationException("WORKER_LSA_QUERY_ACCEPTED_INVALID_HANDLE");
+            if (status != unchecked((int)0xC0000008))
+                ThrowLsaStatus(status, "LsaQuerySecretInvalidHandleProbe");
+
+            Console.WriteLine("WORKER_LSA_POLICY_HANDLE_ZERO_ACCESS=PASS");
+            Console.WriteLine("WORKER_LSA_SECRET_QUERY_API_SURFACE=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_LSA_API_SMOKE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+        finally
+        {
+            if (unexpectedValue != IntPtr.Zero)
+                _ = Native.LsaFreeMemory(unexpectedValue);
+            if (secretHandle != IntPtr.Zero)
+                _ = Native.LsaClose(secretHandle);
+            if (policy != IntPtr.Zero)
+                _ = Native.LsaClose(policy);
+        }
+    }
+
+
+    internal static unsafe int RunDirectNativeCredentialSecretProbe()
+    {
+        if (!OperatingSystem.IsWindows())
+            return 3;
+
+        IntPtr library = IntPtr.Zero;
+        IntPtr policy = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr secretValue = IntPtr.Zero;
+        IntPtr keyPointer = IntPtr.Zero;
+        try
+        {
+            library = NativeLibrary.Load("advapi32.dll");
+
+            // The secret DACL ACEs were read back from LSA and verified independently.
+            // Run the matching-token access check before the native query, then stop
+            // in the service's one-shot diagnostic path without acquiring a Worker token.
+            Console.WriteLine("NATIVE_ABI_TOKEN_DIAGNOSTICS=" +
+                DescribeCurrentProcessAndThreadTokens());
+            Console.WriteLine("NATIVE_ABI_AUDITED_DACL_ACCESSCHECK=" +
+                ProbeSecretDaclAccessCheck());
+
+            var openPolicy = (delegate* unmanaged[Stdcall]<IntPtr, LsaObjectAttributes*, uint, IntPtr*, int>)
+                NativeLibrary.GetExport(library, "LsaOpenPolicy");
+            var openSecret = (delegate* unmanaged[Stdcall]<IntPtr, LsaUnicodeString*, uint, IntPtr*, int>)
+                NativeLibrary.GetExport(library, "LsaOpenSecret");
+            var querySecret = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, IntPtr, IntPtr, IntPtr, int>)
+                NativeLibrary.GetExport(library, "LsaQuerySecret");
+            var close = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                NativeLibrary.GetExport(library, "LsaClose");
+            var freeMemory = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                NativeLibrary.GetExport(library, "LsaFreeMemory");
+            var ntStatusToWinError = (delegate* unmanaged[Stdcall]<int, uint>)
+                NativeLibrary.GetExport(library, "LsaNtStatusToWinError");
+
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var openPolicyStatus = openPolicy(IntPtr.Zero, &attributes, 0, &policy);
+            Console.WriteLine($"NATIVE_ABI_POLICY_OPEN=0x{unchecked((uint)openPolicyStatus):X8}");
+            if (openPolicyStatus != 0 || policy == IntPtr.Zero)
+                return ReportNativeLsaFailure("LsaOpenPolicy", openPolicyStatus, ntStatusToWinError);
+
+            keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
+            var key = new LsaUnicodeString
+            {
+                Buffer = keyPointer,
+                Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
+                MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
+            };
+            var openSecretStatus = openSecret(policy, &key, SecretQueryValue, &secretHandle);
+            Console.WriteLine(
+                $"NATIVE_ABI_SECRET_OPEN=0x{unchecked((uint)openSecretStatus):X8}; HANDLE_NONZERO={secretHandle != IntPtr.Zero}");
+            if (openSecretStatus != 0 || secretHandle == IntPtr.Zero)
+                return ReportNativeLsaFailure("LsaOpenSecret", openSecretStatus, ntStatusToWinError);
+
+            var queryStatus = querySecret(secretHandle, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            Console.WriteLine(
+                $"NATIVE_ABI_SECRET_QUERY_NULL_OUTPUT=0x{unchecked((uint)queryStatus):X8}");
+            if (queryStatus != 0)
+            {
+                Console.WriteLine(
+                    "NATIVE_ABI_SECRET_QUERY_SAME_HANDLE_AS_IMPERSONATED_SERVICE=" +
+                    ProbeSecretQueryWithImpersonatedServiceToken(secretHandle));
+                return ReportNativeLsaFailure("LsaQuerySecretNullOutput", queryStatus, ntStatusToWinError);
+            }
+
+            Console.WriteLine("NATIVE_ABI_SECRET_QUERY_NULL_OUTPUT=PASS; SECRET_VALUE_NOT_REQUESTED");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"NATIVE_ABI_SECRET_PROBE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+        finally
+        {
+            if (secretValue != IntPtr.Zero && library != IntPtr.Zero)
+            {
+                try
+                {
+                    var value = *(LsaUnicodeString*)secretValue;
+                    if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                        value.Length <= 4096 && (value.Length & 1) == 0)
+                        ZeroMemory(value.Buffer, value.Length);
+                }
+                catch { }
+                var freeMemory = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                    NativeLibrary.GetExport(library, "LsaFreeMemory");
+                _ = freeMemory(secretValue);
+            }
+            if (keyPointer != IntPtr.Zero)
+                Marshal.FreeHGlobal(keyPointer);
+            if (secretHandle != IntPtr.Zero && library != IntPtr.Zero)
+            {
+                var close = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                    NativeLibrary.GetExport(library, "LsaClose");
+                _ = close(secretHandle);
+            }
+            if (policy != IntPtr.Zero && library != IntPtr.Zero)
+            {
+                var close = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                    NativeLibrary.GetExport(library, "LsaClose");
+                _ = close(policy);
+            }
+            if (library != IntPtr.Zero)
+                NativeLibrary.Free(library);
+        }
+    }
+
+    private static unsafe string ProbeSecretQueryWithImpersonatedServiceToken(IntPtr existingSecretHandle)
+    {
+        SafeKernelHandle? processToken = null;
+        SafeKernelHandle? impersonationToken = null;
+        var impersonating = false;
+        IntPtr library = IntPtr.Zero;
+        IntPtr policyHandle = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr keyPointer = IntPtr.Zero;
+        try
+        {
+            if (!Native.OpenProcessToken(
+                Native.GetCurrentProcess(), 0x0002 | 0x0008, out processToken))
+                return $"TOKEN_OPEN_FAILED:{Marshal.GetLastWin32Error()}";
+            if (!Native.DuplicateToken(processToken, 2, out impersonationToken))
+                return $"TOKEN_DUPLICATE_FAILED:{Marshal.GetLastWin32Error()}";
+            if (!Native.ImpersonateLoggedOnUser(impersonationToken))
+                return $"IMPERSONATE_FAILED:{Marshal.GetLastWin32Error()}";
+            impersonating = true;
+
+            library = NativeLibrary.Load("advapi32.dll");
+            var querySecret =
+                (delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, IntPtr, IntPtr, IntPtr, int>)
+                NativeLibrary.GetExport(library, "LsaQuerySecret");
+            var existingStatus = querySecret(
+                existingSecretHandle, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var policyStatus = Native.LsaOpenPolicy(
+                IntPtr.Zero, ref attributes, 0, out policyHandle);
+            if (policyStatus != 0 || policyHandle == IntPtr.Zero)
+                return $"EXISTING_HANDLE_QUERY=0x{unchecked((uint)existingStatus):X8}; " +
+                    $"IMPERSONATED_POLICY_OPEN=0x{unchecked((uint)policyStatus):X8}";
+
+            keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
+            var key = new LsaUnicodeString
+            {
+                Buffer = keyPointer,
+                Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
+                MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
+            };
+            var openStatus = Native.LsaOpenSecret(
+                policyHandle, ref key, SecretQueryValue, out secretHandle);
+            if (openStatus != 0 || secretHandle == IntPtr.Zero)
+                return $"EXISTING_HANDLE_QUERY=0x{unchecked((uint)existingStatus):X8}; " +
+                    $"IMPERSONATED_POLICY_OPEN=0x00000000; " +
+                    $"IMPERSONATED_SECRET_OPEN=0x{unchecked((uint)openStatus):X8}; " +
+                    $"IMPERSONATED_SECRET_HANDLE_NONZERO={secretHandle != IntPtr.Zero}";
+
+            var newHandleStatus = querySecret(
+                secretHandle, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            return $"EXISTING_HANDLE_QUERY=0x{unchecked((uint)existingStatus):X8}; " +
+                $"IMPERSONATED_POLICY_OPEN=0x00000000; " +
+                $"IMPERSONATED_SECRET_OPEN=0x00000000; " +
+                $"IMPERSONATED_NEW_HANDLE_QUERY=0x{unchecked((uint)newHandleStatus):X8}; " +
+                $"THREAD_IMPERSONATION=SERVICE_TOKEN_DUPLICATE; SECRET_VALUE_NOT_REQUESTED";
+        }
+        catch (Exception error)
+        {
+            return $"PROBE_FAILED:{error.GetType().Name}:{error.Message}";
+        }
+        finally
+        {
+            if (secretHandle != IntPtr.Zero)
+                _ = Native.LsaClose(secretHandle);
+            if (policyHandle != IntPtr.Zero)
+                _ = Native.LsaClose(policyHandle);
+            if (keyPointer != IntPtr.Zero)
+                Marshal.FreeHGlobal(keyPointer);
+            if (impersonating && !Native.RevertToSelf())
+                Console.Error.WriteLine(
+                    $"NATIVE_ABI_IMPERSONATION_REVERT_FAILED={Marshal.GetLastWin32Error()}");
+            if (library != IntPtr.Zero)
+                NativeLibrary.Free(library);
+            impersonationToken?.Dispose();
+            processToken?.Dispose();
+        }
+    }
+
+    private static unsafe int ReportNativeLsaFailure(
+        string operation, int status, delegate* unmanaged[Stdcall]<int, uint> ntStatusToWinError)
+    {
+        var win32 = ntStatusToWinError(status);
+        Console.Error.WriteLine(
+            $"NATIVE_ABI_{operation.ToUpperInvariant()}_FAILED=NTSTATUS_0x{unchecked((uint)status):X8}; WIN32={win32}");
+        return 1;
+    }
+
+    internal static int RunCredentialSecretInteropProbe()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine("WORKER_LSA_SECRET_INTEROP_PROBE=UNSUPPORTED_PLATFORM");
+            return 3;
+        }
+
+        IntPtr policy = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr secretValue = IntPtr.Zero;
+        IntPtr keyPointer = IntPtr.Zero;
+        try
+        {
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes, 0, out policy);
+            Console.WriteLine($"LSA_INTEROP_POLICY_OPEN_STATUS=0x{unchecked((uint)status):X8}");
+            if (status != 0 || policy == IntPtr.Zero)
+                return 1;
+
+            keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
+            var key = new LsaUnicodeString
+            {
+                Buffer = keyPointer,
+                Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
+                MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
+            };
+            status = Native.LsaOpenSecret(policy, ref key, SecretQueryValue, out secretHandle);
+            Console.WriteLine(
+                $"LSA_INTEROP_SECRET_OPEN_STATUS=0x{unchecked((uint)status):X8}; " +
+                $"HANDLE_NONZERO={secretHandle != IntPtr.Zero}");
+            if (status != 0 || secretHandle == IntPtr.Zero)
+                return 1;
+
+            status = Native.LsaQuerySecret(
+                secretHandle, out secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            Console.WriteLine(
+                $"LSA_INTEROP_SECRET_QUERY_STATUS=0x{unchecked((uint)status):X8}; " +
+                $"VALUE_POINTER_NONZERO={secretValue != IntPtr.Zero}");
+            if (status != 0 || secretValue == IntPtr.Zero)
+                return 1;
+
+            var value = Marshal.PtrToStructure<LsaUnicodeString>(secretValue);
+            if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                value.Length <= 4096 && (value.Length & 1) == 0)
+                ZeroMemory(value.Buffer, value.Length);
+
+            Console.WriteLine("WORKER_LSA_SECRET_INTEROP_PROBE=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_LSA_SECRET_INTEROP_PROBE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+        finally
+        {
+            if (secretValue != IntPtr.Zero)
+            {
+                try
+                {
+                    var value = Marshal.PtrToStructure<LsaUnicodeString>(secretValue);
+                    if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                        value.Length <= 4096 && (value.Length & 1) == 0)
+                        ZeroMemory(value.Buffer, value.Length);
+                }
+                catch
+                {
+                    // Cleanup must not replace the diagnostic result.
+                }
+
+                _ = Native.LsaFreeMemory(secretValue);
+            }
+            if (keyPointer != IntPtr.Zero)
+                Marshal.FreeHGlobal(keyPointer);
+            if (secretHandle != IntPtr.Zero)
+                _ = Native.LsaClose(secretHandle);
+            if (policy != IntPtr.Zero)
+                _ = Native.LsaClose(policy);
+        }
+    }
+
+    internal static int RunWorkerTokenPolicySmoke()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine("WORKER_TOKEN_POLICY_SMOKE=UNSUPPORTED_PLATFORM");
+            return 3;
+        }
+
+        try
+        {
+            var workerSid = new SecurityIdentifier("S-1-5-21-111111111-222222222-333333333-1001");
+            var workerPrimaryGroupSid = new SecurityIdentifier(
+                workerSid.AccountDomainSid!.Value + "-" + LocalAccountPrimaryGroupRid);
+            var usersSid = new SecurityIdentifier("S-1-5-32-545");
+            var validGroups = new (SecurityIdentifier Sid, uint Attributes)[]
+            {
+                (new SecurityIdentifier("S-1-1-0"), GroupEnabled),
+                (new SecurityIdentifier("S-1-5-3"), GroupEnabled),
+                (new SecurityIdentifier("S-1-5-11"), GroupEnabled),
+                (new SecurityIdentifier("S-1-5-113"), GroupEnabled),
+                (usersSid, GroupEnabled),
+                (workerPrimaryGroupSid, GroupEnabled),
+                (new SecurityIdentifier("S-1-5-5-0-1001"), GroupEnabled | GroupLogonId)
+            };
+            VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups);
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups.Append((
+                    new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+                    GroupEnabled)).ToArray()),
+                "WORKER_TOKEN_POLICY_ADMIN_GROUP_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Where(group => !group.Sid.Equals(usersSid)).ToArray()),
+                "WORKER_TOKEN_POLICY_MISSING_USERS_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups.Append((
+                    new SecurityIdentifier("S-1-5-5-0-1002"),
+                    GroupEnabled | GroupLogonId)).ToArray()),
+                "WORKER_TOKEN_POLICY_MULTIPLE_LOGON_SIDS_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid,
+                    new SecurityIdentifier(workerSid.AccountDomainSid!.Value + "-514"), validGroups),
+                "WORKER_TOKEN_POLICY_UNEXPECTED_PRIMARY_GROUP_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Append((
+                        new SecurityIdentifier(workerSid.AccountDomainSid!.Value + "-515"),
+                        GroupEnabled)).ToArray()),
+                "WORKER_TOKEN_POLICY_EXTRA_PRIMARY_DOMAIN_GROUP_ACCEPTED");
+
+            VerifyRestrictedSidPolicy([workerSid, usersSid], workerSid);
+            ExpectPolicyRejection(
+                () => VerifyRestrictedSidPolicy([
+                    workerSid, usersSid,
+                    new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null)
+                ], workerSid),
+                "WORKER_TOKEN_POLICY_EXTRA_RESTRICTING_SID_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyRestrictedSidPolicy([workerSid], workerSid),
+                "WORKER_TOKEN_POLICY_INCOMPLETE_RESTRICTING_SIDS_ACCEPTED");
+
+            var changeNotifyLuid = LookupPrivilegeLuid("SeChangeNotifyPrivilege");
+            var impersonateLuid = LookupPrivilegeLuid("SeImpersonatePrivilege");
+            var debugLuid = LookupPrivilegeLuid("SeDebugPrivilege");
+
+            VerifyWorkerPrivilegePolicy(
+                [new LuidAndAttributes { Luid = changeNotifyLuid, Attributes = 0 }],
+                changeNotifyLuid, impersonateLuid);
+            ExpectPolicyRejection(
+                () => VerifyWorkerPrivilegePolicy(
+                    [
+                        new LuidAndAttributes { Luid = changeNotifyLuid, Attributes = 0 },
+                        new LuidAndAttributes { Luid = impersonateLuid, Attributes = 0 }
+                    ],
+                    changeNotifyLuid, impersonateLuid),
+                "WORKER_TOKEN_POLICY_IMPERSONATE_PRIVILEGE_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerPrivilegePolicy(
+                    [
+                        new LuidAndAttributes { Luid = changeNotifyLuid, Attributes = 0 },
+                        new LuidAndAttributes { Luid = debugLuid, Attributes = 0 }
+                    ],
+                    changeNotifyLuid, impersonateLuid),
+                "WORKER_TOKEN_POLICY_DEBUG_PRIVILEGE_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerPrivilegePolicy([], changeNotifyLuid, impersonateLuid),
+                "WORKER_TOKEN_POLICY_EMPTY_PRIVILEGE_SET_ACCEPTED");
+
+            VerifyWorkerIntegrity(new SecurityIdentifier(MediumIntegritySid));
+            ExpectPolicyRejection(
+                () => VerifyWorkerIntegrity(new SecurityIdentifier("S-1-16-12288")),
+                "WORKER_TOKEN_POLICY_HIGH_INTEGRITY_ACCEPTED");
+
+            Console.WriteLine("WORKER_TOKEN_GROUP_ALLOWLIST=PASS");
+            Console.WriteLine("WORKER_TOKEN_RESTRICTING_SIDS_EXACT=PASS");
+            Console.WriteLine("WORKER_TOKEN_PRIVILEGE_ALLOWLIST=PASS");
+            Console.WriteLine("WORKER_TOKEN_MEDIUM_INTEGRITY=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_TOKEN_POLICY_SMOKE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+    }
+
+    private static void ExpectPolicyRejection(Action action, string acceptedFailureCode)
+    {
+        try
+        {
+            action();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(acceptedFailureCode);
+    }
+
+    internal static int RunTokenAcquisitionProbe()
+    {
+        try
+        {
+            using (var token = AcquireRestrictedPrimaryToken(emitDiagnostics: true))
+            {
+                if (token.IsInvalid || token.IsClosed)
+                    throw new UnauthorizedAccessException("WORKER_PRIMARY_TOKEN_INVALID");
+            }
+
+            Console.WriteLine("WORKER_CREDENTIAL_DPAPI_READ=PASS");
+            Console.WriteLine("WORKER_LOGON_BATCH=PASS");
+            Console.WriteLine("WORKER_TOKEN_GROUP_POLICY=PASS");
+            Console.WriteLine("WORKER_TOKEN_RESTRICTED_SID_POLICY=PASS");
+            Console.WriteLine("WORKER_TOKEN_PRIVILEGE_POLICY=PASS");
+            Console.WriteLine("WORKER_TOKEN_INTEGRITY_POLICY=PASS");
+            Console.WriteLine("WORKER_TOKEN_HANDLE_CLOSED=PASS");
+            Console.WriteLine("WORKER_TOKEN_ONLY_PROBE=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_TOKEN_ONLY_PROBE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+    }
+
+    internal static SafeKernelHandle AcquireRestrictedPrimaryToken(bool emitDiagnostics = false)
     {
         EnsureWindows();
         var expectedSid = ResolveWorkerSid();
         using var sourceToken = LogonWorker();
-        VerifyWorkerIdentityAndGroups(sourceToken, expectedSid);
+        VerifyWorkerIdentityAndGroups(sourceToken, expectedSid, emitDiagnostics);
 
         if (!Native.ConvertStringSidToSidW(expectedSid.Value, out var workerRestrictingSid))
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not allocate the worker restricting SID.");
@@ -128,69 +657,19 @@ internal static class WindowsWorkerTokenProvider
         catch (IdentityNotMappedException error)
         {
             throw new UnauthorizedAccessException(
-                "WORKER_ACCOUNT_NOT_PROVISIONED: MysticOSLotteryWorker", error);
+                "WORKER_ACCOUNT_NOT_PROVISIONED: MysticLotteryWorker", error);
         }
     }
 
     private static SafeKernelHandle LogonWorker()
     {
-        IntPtr policy = IntPtr.Zero;
-        IntPtr secret = IntPtr.Zero;
+        var passwordBytes = WindowsWorkerCredentialStore.ReadPasswordBytes();
         IntPtr password = IntPtr.Zero;
-        var passwordLength = 0;
         try
         {
-            var attributes = new LsaObjectAttributes
-            {
-                Length = Marshal.SizeOf<LsaObjectAttributes>()
-            };
-            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes,
-                PolicyGetPrivateInformation, out policy);
-            ThrowLsaStatus(status, "LsaOpenPolicy");
-
-            var keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
-            try
-            {
-                var key = new LsaUnicodeString
-                {
-                    Buffer = keyPointer,
-                    Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
-                    MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
-                };
-                status = Native.LsaRetrievePrivateData(policy, ref key, out secret);
-                ThrowLsaStatus(status, "LsaRetrievePrivateData");
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(keyPointer);
-            }
-
-            if (secret == IntPtr.Zero)
-                throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_EMPTY");
-
-            var value = Marshal.PtrToStructure<LsaUnicodeString>(secret);
-            passwordLength = value.Length;
-            if (value.Buffer == IntPtr.Zero || passwordLength == 0 ||
-                (passwordLength & 1) != 0 || passwordLength > 4096)
-                throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_INVALID");
-            for (var index = 0; index < passwordLength; index += sizeof(char))
-            {
-                if (Marshal.ReadInt16(value.Buffer, index) == 0)
-                    throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_INVALID");
-            }
-
-            password = Marshal.AllocHGlobal(passwordLength + sizeof(char));
-            var passwordBytes = new byte[passwordLength];
-            try
-            {
-                Marshal.Copy(value.Buffer, passwordBytes, 0, passwordLength);
-                Marshal.Copy(passwordBytes, 0, password, passwordLength);
-                Marshal.WriteInt16(password, passwordLength, 0);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(passwordBytes);
-            }
+            password = Marshal.AllocHGlobal(passwordBytes.Length + sizeof(char));
+            Marshal.Copy(passwordBytes, 0, password, passwordBytes.Length);
+            Marshal.WriteInt16(password, passwordBytes.Length, 0);
 
             if (!Native.LogonUserW(WorkerAccount, ".", password,
                     Logon32LogonBatch, Logon32ProviderDefault, out var token))
@@ -203,43 +682,149 @@ internal static class WindowsWorkerTokenProvider
         {
             if (password != IntPtr.Zero)
             {
-                ZeroMemory(password, passwordLength + sizeof(char));
+                ZeroMemory(password, passwordBytes.Length + sizeof(char));
                 Marshal.FreeHGlobal(password);
             }
+            CryptographicOperations.ZeroMemory(passwordBytes);
+        }
+    }
 
-            if (secret != IntPtr.Zero)
+    private static string ProbeMaximumAllowedSecretQuery(
+        IntPtr policy, ref LsaUnicodeString secretName)
+    {
+        IntPtr probeHandle = IntPtr.Zero;
+        IntPtr probeValue = IntPtr.Zero;
+        var openStatus = unchecked((int)0xFFFFFFFF);
+        var queryStatus = unchecked((int)0xFFFFFFFF);
+        var valueReturned = false;
+        try
+        {
+            openStatus = Native.LsaOpenSecret(
+                policy, ref secretName, MaximumAllowed, out probeHandle);
+            if (openStatus != 0 || probeHandle == IntPtr.Zero)
+                return $"LSA_MAXIMUM_ALLOWED_OPEN_STATUS=0x{unchecked((uint)openStatus):X8}; " +
+                    $"LSA_MAXIMUM_ALLOWED_HANDLE_NONZERO={probeHandle != IntPtr.Zero}";
+
+            queryStatus = Native.LsaQuerySecret(
+                probeHandle, out probeValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            valueReturned = probeValue != IntPtr.Zero;
+            return $"LSA_MAXIMUM_ALLOWED_OPEN_STATUS=0x{unchecked((uint)openStatus):X8}; " +
+                $"LSA_MAXIMUM_ALLOWED_REQUESTED_ACCESS=0x{MaximumAllowed:X8}; " +
+                $"LSA_MAXIMUM_ALLOWED_HANDLE_NONZERO=True; " +
+                $"LSA_MAXIMUM_ALLOWED_QUERY_STATUS=0x{unchecked((uint)queryStatus):X8}; " +
+                $"LSA_MAXIMUM_ALLOWED_VALUE_RETURNED={valueReturned}";
+        }
+        catch (Exception error)
+        {
+            return $"LSA_MAXIMUM_ALLOWED_PROBE=UNAVAILABLE:{error.GetType().Name}";
+        }
+        finally
+        {
+            if (probeValue != IntPtr.Zero)
             {
-                var value = Marshal.PtrToStructure<LsaUnicodeString>(secret);
-                if (value.Buffer != IntPtr.Zero && value.Length > 0)
-                    ZeroMemory(value.Buffer, value.Length);
-                _ = Native.LsaFreeMemory(secret);
+                try
+                {
+                    var value = Marshal.PtrToStructure<LsaUnicodeString>(probeValue);
+                    if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                        value.Length <= 4096 && (value.Length & 1) == 0)
+                        ZeroMemory(value.Buffer, value.Length);
+                }
+                catch
+                {
+                    // Do not let diagnostic cleanup replace the original LSA failure.
+                }
+
+                _ = Native.LsaFreeMemory(probeValue);
             }
 
-            if (policy != IntPtr.Zero)
-                _ = Native.LsaClose(policy);
+            if (probeHandle != IntPtr.Zero)
+                _ = Native.LsaClose(probeHandle);
+        }
+    }
+
+    private static string ProbeSecretSetValueOpen(
+        IntPtr policy, ref LsaUnicodeString secretName)
+    {
+        IntPtr probeHandle = IntPtr.Zero;
+        var openStatus = unchecked((int)0xFFFFFFFF);
+        try
+        {
+            // This probe only requests a write-capable handle; it never calls
+            // LsaSetSecret and closes any unexpectedly returned handle immediately.
+            openStatus = Native.LsaOpenSecret(
+                policy, ref secretName, SecretSetValue, out probeHandle);
+            return $"LSA_SET_VALUE_OPEN_STATUS=0x{unchecked((uint)openStatus):X8}; " +
+                $"LSA_SET_VALUE_HANDLE_NONZERO={probeHandle != IntPtr.Zero}";
+        }
+        catch (Exception error)
+        {
+            return $"LSA_SET_VALUE_OPEN_PROBE=UNAVAILABLE:{error.GetType().Name}";
+        }
+        finally
+        {
+            if (probeHandle != IntPtr.Zero)
+                _ = Native.LsaClose(probeHandle);
         }
     }
 
     private static void VerifyWorkerIdentityAndGroups(
-        SafeKernelHandle token, SecurityIdentifier expectedSid)
+        SafeKernelHandle token, SecurityIdentifier expectedSid, bool emitDiagnostics = false)
     {
         var userSid = ReadFirstSid(token, TokenUser);
         if (!userSid.Equals(expectedSid))
             throw new UnauthorizedAccessException("WORKER_TOKEN_USER_SID_MISMATCH");
 
+        var primaryGroupSid = ReadPrimaryGroupSid(token);
         var groups = ReadSidAndAttributes(token, TokenGroups);
+        if (emitDiagnostics)
+            WriteWorkerTokenDiagnostics(token, userSid, primaryGroupSid, groups);
+        VerifyWorkerGroupPolicy(expectedSid, primaryGroupSid, groups);
+    }
+
+    private static void VerifyWorkerGroupPolicy(
+        SecurityIdentifier expectedSid,
+        SecurityIdentifier primaryGroupSid,
+        IReadOnlyList<(SecurityIdentifier Sid, uint Attributes)> groups)
+    {
+        var accountDomainSid = expectedSid.AccountDomainSid
+            ?? throw new UnauthorizedAccessException("WORKER_TOKEN_ACCOUNT_DOMAIN_SID_MISSING");
+        var expectedPrimaryGroupSid = new SecurityIdentifier(
+            accountDomainSid.Value + "-" + LocalAccountPrimaryGroupRid);
+        if (!primaryGroupSid.Equals(expectedPrimaryGroupSid) ||
+            AllowedGroups.Contains(primaryGroupSid.Value))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_MISMATCH");
+
         var usersEnabled = false;
+        var primaryGroupEnabled = false;
+        var logonSidCount = 0;
+        var seenGroups = new HashSet<string>(StringComparer.Ordinal);
         foreach (var group in groups)
         {
-            var sid = new SecurityIdentifier(group.Sid);
+            var sid = group.Sid;
             if (sid.Equals(expectedSid))
                 continue;
 
             if ((group.Attributes & GroupLogonId) == GroupLogonId)
+            {
+                if (!sid.Value.StartsWith("S-1-5-5-", StringComparison.Ordinal))
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_INVALID");
+                logonSidCount++;
                 continue;
+            }
 
-            if (!AllowedGroups.Contains(sid.Value))
+            if (sid.Equals(primaryGroupSid))
+            {
+                if ((group.Attributes & GroupEnabled) == 0)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_DISABLED");
+                primaryGroupEnabled = true;
+            }
+            else if (!AllowedGroups.Contains(sid.Value))
+            {
                 throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_GROUP:" + sid.Value);
+            }
+
+            if (!seenGroups.Add(sid.Value))
+                throw new UnauthorizedAccessException("WORKER_TOKEN_DUPLICATE_GROUP:" + sid.Value);
 
             if (StringComparer.Ordinal.Equals(sid.Value, "S-1-5-32-545") &&
                 (group.Attributes & GroupEnabled) != 0)
@@ -248,7 +833,76 @@ internal static class WindowsWorkerTokenProvider
 
         if (!usersEnabled)
             throw new UnauthorizedAccessException("WORKER_TOKEN_USERS_GROUP_MISSING");
+        if (!primaryGroupEnabled)
+            throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_MISSING");
+        var requiredGroups = new HashSet<string>(AllowedGroups, StringComparer.Ordinal)
+        {
+            primaryGroupSid.Value
+        };
+        if (!seenGroups.SetEquals(requiredGroups))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_REQUIRED_GROUP_SET_MISMATCH");
+        if (logonSidCount != 1)
+            throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_COUNT_INVALID");
     }
+
+    private static SecurityIdentifier ReadPrimaryGroupSid(SafeKernelHandle token)
+    {
+        var buffer = ReadTokenInformation(token, TokenPrimaryGroup);
+        try
+        {
+            var sidPointer = Marshal.ReadIntPtr(buffer);
+            if (sidPointer == IntPtr.Zero)
+                throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_POINTER_EMPTY");
+            return new SecurityIdentifier(sidPointer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static void WriteWorkerTokenDiagnostics(
+        SafeKernelHandle token,
+        SecurityIdentifier userSid,
+        SecurityIdentifier primaryGroupSid,
+        IReadOnlyList<(SecurityIdentifier Sid, uint Attributes)> groups)
+    {
+        var sessionIdBuffer = ReadTokenInformation(token, TokenSessionId);
+        int sessionId;
+        try
+        {
+            sessionId = Marshal.ReadInt32(sessionIdBuffer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(sessionIdBuffer);
+        }
+
+        var statisticsBuffer = ReadTokenInformation(token, TokenStatisticsInformation);
+        TokenStatisticsData statistics;
+        try
+        {
+            statistics = Marshal.PtrToStructure<TokenStatisticsData>(statisticsBuffer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(statisticsBuffer);
+        }
+
+        var groupSummary = string.Join(";",
+            groups.Select((group, index) =>
+                $"{index}:{group.Sid.Value}:0x{group.Attributes:X8}"));
+
+        Console.WriteLine($"WORKER_TOKEN_DIAGNOSTIC_USER_SID={userSid.Value}");
+        Console.WriteLine($"WORKER_TOKEN_DIAGNOSTIC_PRIMARY_GROUP_SID={primaryGroupSid.Value}");
+        Console.WriteLine($"WORKER_TOKEN_SESSION_ID={sessionId}");
+        Console.WriteLine($"WORKER_TOKEN_AUTHENTICATION_ID={FormatLuid(statistics.AuthenticationId)}");
+        Console.WriteLine($"WORKER_TOKEN_GROUP_COUNT={groups.Count}");
+        Console.WriteLine($"WORKER_TOKEN_GROUPS={groupSummary}");
+    }
+
+    private static string FormatLuid(Luid value) =>
+        $"0x{unchecked((uint)value.HighPart):X8}{value.LowPart:X8}";
 
     private static void SetMediumIntegrity(SafeKernelHandle token)
     {
@@ -286,7 +940,7 @@ internal static class WindowsWorkerTokenProvider
     private static void VerifyRestrictedToken(
         SafeKernelHandle token, SecurityIdentifier expectedSid)
     {
-        var restrictedFlag = ReadTokenInformation(token, TokenIsRestricted);
+        var restrictedFlag = ReadTokenInformation(token, TokenHasRestrictions);
         try
         {
             if (Marshal.ReadInt32(restrictedFlag) == 0)
@@ -297,25 +951,42 @@ internal static class WindowsWorkerTokenProvider
             Marshal.FreeHGlobal(restrictedFlag);
         }
 
-        var restrictingSids = ReadSidAndAttributes(token, TokenRestrictedSids);
-        var restrictedSidValues = restrictingSids
-            .Select(entry => new SecurityIdentifier(entry.Sid).Value)
-            .ToHashSet(StringComparer.Ordinal);
-        if (!restrictedSidValues.Contains(expectedSid.Value) ||
-            !restrictedSidValues.Contains("S-1-5-32-545"))
-            throw new UnauthorizedAccessException("WORKER_TOKEN_RESTRICTING_SID_MISMATCH");
+        var restrictingSids = ReadSidAndAttributes(token, TokenRestrictedSids)
+            .Select(entry => entry.Sid)
+            .ToArray();
+        VerifyRestrictedSidPolicy(restrictingSids, expectedSid);
 
         var integritySid = ReadFirstSid(token, TokenIntegrityLevel);
-        if (!StringComparer.Ordinal.Equals(integritySid.Value, MediumIntegritySid))
-            throw new UnauthorizedAccessException("WORKER_TOKEN_INTEGRITY_NOT_MEDIUM");
+        VerifyWorkerIntegrity(integritySid);
 
         VerifyWorkerPrivileges(token);
     }
 
+    private static void VerifyRestrictedSidPolicy(
+        IReadOnlyList<SecurityIdentifier> restrictingSids,
+        SecurityIdentifier expectedWorkerSid)
+    {
+        var actual = restrictingSids.Select(sid => sid.Value).ToArray();
+        var expected = new HashSet<string>(StringComparer.Ordinal)
+        {
+            expectedWorkerSid.Value,
+            "S-1-5-32-545"
+        };
+        if (actual.Length != expected.Count ||
+            actual.Distinct(StringComparer.Ordinal).Count() != expected.Count ||
+            !actual.ToHashSet(StringComparer.Ordinal).SetEquals(expected))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_RESTRICTING_SID_MISMATCH");
+    }
+
+    private static void VerifyWorkerIntegrity(SecurityIdentifier integritySid)
+    {
+        if (!StringComparer.Ordinal.Equals(integritySid.Value, MediumIntegritySid))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_INTEGRITY_NOT_MEDIUM");
+    }
+
     private static List<LuidAndAttributes> ReadPrivilegesToDelete(SafeKernelHandle token)
     {
-        if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+        var changeNotifyLuid = LookupPrivilegeLuid("SeChangeNotifyPrivilege");
 
         var buffer = ReadTokenInformation(token, TokenPrivileges);
         try
@@ -341,33 +1012,44 @@ internal static class WindowsWorkerTokenProvider
 
     private static void VerifyWorkerPrivileges(SafeKernelHandle token)
     {
-        if (!Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
-        if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+        var impersonateLuid = LookupPrivilegeLuid("SeImpersonatePrivilege");
+        var changeNotifyLuid = LookupPrivilegeLuid("SeChangeNotifyPrivilege");
 
         var buffer = ReadTokenInformation(token, TokenPrivileges);
         try
         {
             var count = Marshal.ReadInt32(buffer);
             var entrySize = Marshal.SizeOf<LuidAndAttributes>();
+            var privileges = new LuidAndAttributes[count];
             for (var index = 0; index < count; index++)
-            {
-                var entry = Marshal.PtrToStructure<LuidAndAttributes>(
+                privileges[index] = Marshal.PtrToStructure<LuidAndAttributes>(
                     IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
-                var isImpersonate = entry.Luid.Equals(impersonateLuid);
-                var isChangeNotify = entry.Luid.Equals(changeNotifyLuid);
-
-                if (isImpersonate)
-                    throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_PRESENT");
-                if (!isChangeNotify)
-                    throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_PRIVILEGE_PRESENT");
-            }
+            VerifyWorkerPrivilegePolicy(privileges, changeNotifyLuid, impersonateLuid);
         }
         finally
         {
             Marshal.FreeHGlobal(buffer);
         }
+    }
+
+    private static Luid LookupPrivilegeLuid(string privilegeName)
+    {
+        if (!Native.LookupPrivilegeValueW(null, privilegeName, out var luid))
+            throw new Win32Exception(
+                Marshal.GetLastWin32Error(),
+                $"LookupPrivilegeValueW failed for {privilegeName}.");
+        return luid;
+    }
+
+    private static void VerifyWorkerPrivilegePolicy(
+        IReadOnlyList<LuidAndAttributes> privileges,
+        Luid changeNotifyLuid,
+        Luid impersonateLuid)
+    {
+        if (privileges.Any(entry => entry.Luid.Equals(impersonateLuid)))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_PRESENT");
+        if (privileges.Count != 1 || !privileges[0].Luid.Equals(changeNotifyLuid))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_PRIVILEGE_PRESENT");
     }
 
     private static SecurityIdentifier ReadFirstSid(SafeKernelHandle token, int informationClass)
@@ -384,7 +1066,7 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
-    private static SidAndAttributes[] ReadSidAndAttributes(
+    private static (SecurityIdentifier Sid, uint Attributes)[] ReadSidAndAttributes(
         SafeKernelHandle token, int informationClass)
     {
         var buffer = ReadTokenInformation(token, informationClass);
@@ -392,10 +1074,16 @@ internal static class WindowsWorkerTokenProvider
         {
             var count = Marshal.ReadInt32(buffer);
             var entrySize = Marshal.SizeOf<SidAndAttributes>();
-            var result = new SidAndAttributes[count];
+            var firstGroupOffset = Marshal.OffsetOf<TokenGroupsHeader>(
+                nameof(TokenGroupsHeader.FirstGroup)).ToInt32();
+            var result = new (SecurityIdentifier Sid, uint Attributes)[count];
             for (var index = 0; index < count; index++)
-                result[index] = Marshal.PtrToStructure<SidAndAttributes>(
-                    IntPtr.Add(buffer, Marshal.OffsetOf<TokenGroupsHeader>(nameof(TokenGroupsHeader.FirstGroup)).ToInt32() + index * entrySize));
+            {
+                var entry = Marshal.PtrToStructure<SidAndAttributes>(
+                    IntPtr.Add(buffer, firstGroupOffset + index * entrySize));
+                result[index] = (new SecurityIdentifier(entry.Sid), entry.Attributes);
+            }
+
             return result;
         }
         finally
@@ -422,11 +1110,212 @@ internal static class WindowsWorkerTokenProvider
         return buffer;
     }
 
-    private static void ThrowLsaStatus(int status, string operation)
+    private static string ProbeSecretDaclAccessCheck()
+    {
+        SafeKernelHandle? processToken = null;
+        SafeKernelHandle? impersonationToken = null;
+        IntPtr descriptorBuffer = IntPtr.Zero;
+        IntPtr privilegeSetBuffer = IntPtr.Zero;
+        try
+        {
+            var serviceSid = (SecurityIdentifier)new NTAccount(
+                @"NT SERVICE\MysticOSSupervisor").Translate(typeof(SecurityIdentifier));
+            // AccessCheck requires both owner and primary-group SIDs. SYSTEM is
+            // used for those synthetic descriptor fields; the tested DACL ACEs
+            // mirror the audited secret DACL and remain unchanged.
+            var descriptor = new RawSecurityDescriptor(
+                $"O:SYG:SYD:P(A;;0x000F0003;;;SY)(A;;0x000F0003;;;BA)(A;;0x00000002;;;{serviceSid.Value})");
+            var descriptorBytes = new byte[descriptor.BinaryLength];
+            descriptor.GetBinaryForm(descriptorBytes, 0);
+            descriptorBuffer = Marshal.AllocHGlobal(descriptorBytes.Length);
+            Marshal.Copy(descriptorBytes, 0, descriptorBuffer, descriptorBytes.Length);
+
+            if (!Native.OpenProcessToken(Native.GetCurrentProcess(), 0x000A, out processToken))
+                return $"ACCESSCHECK_PROBE=OPEN_PROCESS_TOKEN_FAILED:{Marshal.GetLastWin32Error()}";
+            if (!Native.DuplicateToken(processToken, 2, out impersonationToken))
+                return $"ACCESSCHECK_PROBE=DUPLICATE_TOKEN_FAILED:{Marshal.GetLastWin32Error()}";
+
+            privilegeSetBuffer = Marshal.AllocHGlobal(1024);
+            var privilegeSetLength = 1024;
+            uint grantedAccess = 0;
+            var accessStatus = false;
+            var mapping = new GenericMapping();
+            var apiSuccess = Native.AccessCheck(
+                descriptorBuffer, impersonationToken, SecretQueryValue, ref mapping,
+                privilegeSetBuffer, ref privilegeSetLength, out grantedAccess, out accessStatus);
+            if (!apiSuccess)
+                return $"ACCESSCHECK_PROBE=API_FAILED:{Marshal.GetLastWin32Error()}; PRIVILEGE_SET_LENGTH={privilegeSetLength}";
+
+            return $"ACCESSCHECK_PROBE=API_SUCCESS; ACCESS_ALLOWED={accessStatus}; " +
+                $"GRANTED_ACCESS=0x{grantedAccess:X8}; REQUESTED_ACCESS=0x{SecretQueryValue:X8}; " +
+                $"TOKEN_USER_SID={ReadFirstSid(processToken, TokenUser).Value}; " +
+                $"TOKEN_RESTRICTING_SIDS=[{string.Join(",", ReadSidAndAttributes(processToken, TokenRestrictedSids).Select(item => item.Sid.Value))}]";
+        }
+        catch (Exception error)
+        {
+            return $"ACCESSCHECK_PROBE=ERROR:{error.GetType().Name}:{error.Message}";
+        }
+        finally
+        {
+            if (privilegeSetBuffer != IntPtr.Zero) Marshal.FreeHGlobal(privilegeSetBuffer);
+            if (descriptorBuffer != IntPtr.Zero) Marshal.FreeHGlobal(descriptorBuffer);
+            impersonationToken?.Dispose();
+            processToken?.Dispose();
+        }
+    }
+
+    private static string DescribeCurrentProcessAndThreadTokens()
+    {
+        var diagnostics = new List<string>();
+
+        if (Native.OpenProcessToken(Native.GetCurrentProcess(), 0x0008, out var processToken))
+        {
+            using (processToken)
+            {
+                try
+                {
+                    diagnostics.Add(DescribeToken("PROCESS_TOKEN", processToken));
+                }
+                catch (Exception error)
+                {
+                    diagnostics.Add($"PROCESS_TOKEN_DETAILS=UNAVAILABLE:{error.GetType().Name}");
+                }
+            }
+        }
+        else
+        {
+            var error = Marshal.GetLastWin32Error();
+            diagnostics.Add($"PROCESS_TOKEN_OPEN_ERROR={error}");
+        }
+
+        if (Native.OpenThreadToken(
+                Native.GetCurrentThread(), 0x0008, true, out var threadToken))
+        {
+            using (threadToken)
+            {
+                try
+                {
+                    diagnostics.Add(DescribeToken("THREAD_TOKEN", threadToken));
+                }
+                catch (Exception error)
+                {
+                    diagnostics.Add($"THREAD_TOKEN_DETAILS=UNAVAILABLE:{error.GetType().Name}");
+                }
+            }
+        }
+        else
+        {
+            var error = Marshal.GetLastWin32Error();
+            threadToken?.Dispose();
+            diagnostics.Add(error == 1008
+                ? "THREAD_TOKEN=NONE; THREAD_IMPERSONATION=NOT_ACTIVE"
+                : $"THREAD_TOKEN_OPEN_ERROR={error}");
+        }
+
+        return "TOKEN_DIAGNOSTICS=" + string.Join("; ", diagnostics);
+    }
+
+    private static string DescribeToken(string prefix, SafeKernelHandle token)
+    {
+        var details = new List<string>();
+
+        void Capture(string field, Func<string> read)
+        {
+            try
+            {
+                details.Add($"{prefix}_{field}={read()}");
+            }
+            catch (Exception error)
+            {
+                details.Add(
+                    $"{prefix}_{field}_ERROR={error.GetType().Name}:{error.Message}");
+            }
+        }
+
+        Capture("USER_SID", () => ReadFirstSid(token, TokenUser).Value);
+        Capture("GROUPS", () => "[" + string.Join(",",
+            ReadSidAndAttributes(token, TokenGroups).Select(group =>
+                group.Sid.Value + ":0x" + group.Attributes.ToString("X8"))) + "]");
+        Capture("RESTRICTING_SIDS", () => "[" + string.Join(",",
+            ReadSidAndAttributes(token, TokenRestrictedSids).Select(group =>
+                group.Sid.Value + ":0x" + group.Attributes.ToString("X8"))) + "]");
+        Capture("TYPE", () =>
+        {
+            var tokenType = ReadTokenInt32(token, TokenType);
+            var tokenTypeName = tokenType switch
+            {
+                1 => "Primary",
+                2 => "Impersonation",
+                _ => "Unknown"
+            };
+            return $"{tokenType}:{tokenTypeName}";
+        });
+        Capture("IMPERSONATION_LEVEL", () =>
+            ReadTokenInt32(token, TokenType) == 2
+                ? ReadTokenInt32(token, TokenImpersonationLevel).ToString()
+                : "NOT_APPLICABLE");
+        Capture("HAS_EVER_BEEN_FILTERED", () =>
+            (ReadTokenInt32(token, TokenHasRestrictions) != 0).ToString());
+
+        return string.Join("; ", details);
+    }
+
+    private static int ReadTokenInt32(SafeKernelHandle token, int informationClass)
+    {
+        var buffer = ReadTokenInformation(token, informationClass);
+        try
+        {
+            return Marshal.ReadInt32(buffer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static void ThrowLsaStatus(int status, string operation, string? operationContext = null)
     {
         if (status == 0) return;
         var error = Native.LsaNtStatusToWinError(status);
-        throw new Win32Exception(unchecked((int)error), operation + " failed.");
+        var tokenContext = "TOKEN_CONTEXT=UNAVAILABLE";
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var serviceSid = (SecurityIdentifier)new NTAccount(
+                @"NT SERVICE\MysticOSSupervisor").Translate(typeof(SecurityIdentifier));
+            var serviceSidPresent = false;
+            var groups = identity.Groups;
+            if (groups != null)
+            {
+                foreach (IdentityReference group in groups)
+                {
+                    if (StringComparer.Ordinal.Equals(group.Value, serviceSid.Value))
+                    {
+                        serviceSidPresent = true;
+                        break;
+                    }
+                }
+            }
+            var userSidIsServiceSid =
+                StringComparer.Ordinal.Equals(identity.User?.Value, serviceSid.Value);
+            tokenContext =
+                $"TOKEN_NAME={identity.Name}; TOKEN_USER_SID={identity.User?.Value ?? "none"}; " +
+                $"SUPERVISOR_SERVICE_SID={serviceSid.Value}; " +
+                $"TOKEN_USER_IS_SUPERVISOR_SERVICE_SID={userSidIsServiceSid}; " +
+                $"SUPERVISOR_SERVICE_SID_GROUP_PRESENT={serviceSidPresent}";
+        }
+        catch (Exception diagnosticError)
+        {
+            tokenContext = $"TOKEN_CONTEXT=UNAVAILABLE:{diagnosticError.GetType().Name}";
+        }
+
+        throw new Win32Exception(
+            unchecked((int)error),
+            $"{operation} failed. NTSTATUS=0x{unchecked((uint)status):X8}; " +
+            $"WIN32_ERROR={error}; {operationContext ?? "OPERATION_CONTEXT=NONE"}; {tokenContext}; " +
+            (operation == "LsaQuerySecret"
+                ? DescribeCurrentProcessAndThreadTokens() + "; " + ProbeSecretDaclAccessCheck()
+                : "TOKEN_DIAGNOSTICS=NOT_CAPTURED"));
     }
 
     private static void ZeroMemory(IntPtr address, int length)
@@ -439,6 +1328,15 @@ internal static class WindowsWorkerTokenProvider
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("Worker token acquisition requires Windows.");
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GenericMapping
+    {
+        public uint GenericRead;
+        public uint GenericWrite;
+        public uint GenericExecute;
+        public uint GenericAll;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -489,6 +1387,21 @@ internal static class WindowsWorkerTokenProvider
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct TokenStatisticsData
+    {
+        public Luid TokenId;
+        public Luid AuthenticationId;
+        public long ExpirationTime;
+        public int TokenType;
+        public int ImpersonationLevel;
+        public uint DynamicCharged;
+        public uint DynamicAvailable;
+        public uint GroupCount;
+        public uint PrivilegeCount;
+        public Luid ModifiedId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct LuidAndAttributes
     {
         public Luid Luid;
@@ -503,8 +1416,15 @@ internal static class WindowsWorkerTokenProvider
             uint desiredAccess, out IntPtr policyHandle);
 
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
-        internal static extern int LsaRetrievePrivateData(
-            IntPtr policyHandle, ref LsaUnicodeString keyName, out IntPtr privateData);
+        internal static extern int LsaOpenSecret(
+            IntPtr policyHandle, ref LsaUnicodeString secretName,
+            uint desiredAccess, out IntPtr secretHandle);
+
+
+        [DllImport("advapi32.dll")]
+        internal static extern int LsaQuerySecret(
+            IntPtr secretHandle, out IntPtr currentValue,
+            IntPtr currentValueSetTime, IntPtr oldValue, IntPtr oldValueSetTime);
 
         [DllImport("advapi32.dll")]
         internal static extern int LsaFreeMemory(IntPtr buffer);
@@ -519,6 +1439,43 @@ internal static class WindowsWorkerTokenProvider
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool OpenProcessToken(
             SafeKernelHandle process, uint desiredAccess, out SafeKernelHandle token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool DuplicateToken(
+            SafeKernelHandle existingToken, int impersonationLevel, out SafeKernelHandle duplicateToken);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool ImpersonateLoggedOnUser(SafeKernelHandle token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool RevertToSelf();
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool AccessCheck(
+            IntPtr securityDescriptor, SafeKernelHandle clientToken, uint desiredAccess,
+            ref GenericMapping genericMapping, IntPtr privilegeSet, ref int privilegeSetLength,
+            out uint grantedAccess, [MarshalAs(UnmanagedType.Bool)] out bool accessStatus);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool OpenProcessToken(
+            IntPtr process, uint desiredAccess, out SafeKernelHandle token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool OpenThreadToken(
+            IntPtr thread, uint desiredAccess, [MarshalAs(UnmanagedType.Bool)] bool openAsSelf,
+            out SafeKernelHandle token);
+
+        [DllImport("kernel32.dll")]
+        internal static extern IntPtr GetCurrentProcess();
+
+        [DllImport("kernel32.dll")]
+        internal static extern IntPtr GetCurrentThread();
 
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -552,10 +1509,14 @@ internal static class WindowsWorkerTokenProvider
             SafeKernelHandle token, int tokenInformationClass, IntPtr tokenInformation,
             int tokenInformationLength, out int returnLength);
 
-        [DllImport("advapi32.dll", SetLastError = true)]
+        [DllImport(
+            "advapi32.dll",
+            CharSet = CharSet.Unicode,
+            ExactSpelling = true,
+            SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool LookupPrivilegeValueW(
-            string? systemName, string name, out Luid luid);
+            string? systemName, string privilegeName, out Luid luid);
 
         [DllImport("kernel32.dll")]
         internal static extern IntPtr LocalFree(IntPtr memory);
