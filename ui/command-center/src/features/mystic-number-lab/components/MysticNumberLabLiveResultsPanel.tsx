@@ -1,22 +1,9 @@
 import { useEffect, useState } from "react";
+import type {
+  XSMBLiveResponse,
+  XSMBTierId,
+} from "./XSMBLiveDataContract";
 
-export type XSMBLiveSourceMode = "LIVE" | "LOCAL" | "DEMO";
-export type XSMBTierId = "db" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7";
-export interface XSMBLiveSnapshot {
-  readonly schemaVersion: 1;
-  readonly source: "LIVE";
-  readonly sourceUrl: string;
-  readonly resultCount: 27;
-  readonly drawDate: string;
-  readonly fetchedAt: string;
-  readonly contentHash: string;
-  readonly provider: "XoSoVN";
-  readonly results: Readonly<Record<XSMBTierId, readonly string[]>>;
-}
-export interface XSMBLiveResponse {
-  readonly sourceMode: XSMBLiveSourceMode;
-  readonly snapshot: XSMBLiveSnapshot | null;
-}
 export interface MysticNumberLabLiveResultsPanelProps {
   readonly onDataChange?: (data: XSMBLiveResponse) => void;
 }
