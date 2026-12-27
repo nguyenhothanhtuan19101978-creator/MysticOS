@@ -11,7 +11,9 @@ describe("resolveXSMBSnapshotSourceMode", () => {
   });
 
   it("returns LOCAL for stale, future-dated, or invalid-age snapshots", () => {
-    expect(resolveXSMBSnapshotSourceMode(26 * 60 * 60 * 1000 + 1, false)).toBe("LOCAL");
+    expect(
+      resolveXSMBSnapshotSourceMode(26 * 60 * 60 * 1000 + 1, false),
+    ).toBe("LOCAL");
     expect(resolveXSMBSnapshotSourceMode(-1, false)).toBe("LOCAL");
     expect(resolveXSMBSnapshotSourceMode(Number.NaN, false)).toBe("LOCAL");
   });
