@@ -191,3 +191,29 @@ The next test should isolate credential-to-token acquisition under the actual Su
 This test must not create a Job Object worker process, launch Node, enter READY/control relay, or execute capture commands. Obtain separate authorization before starting any test that proceeds beyond this token-only boundary.
 
 Do not reset the Worker password, modify its local account/group/user-right policy, change the credential file or parent DACL, or delete the retained LSA Secret as part of that next test.
+
+<!-- P1-A2-M1-TOKEN-DIAGNOSTIC-2026-12-27 -->
+## Actual Worker token acquisition diagnostic — M1 — 2026-12-27
+
+This section extends the credential migration record with subsequent token-only acquisition evidence. It does not change the DPAPI credential design or authorize Worker launch.
+
+### Verified source and synthetic policy smoke
+The source reads TokenPrimaryGroup and verifies the local Worker primary group as account-domain SID plus RID 513; the SID constructor uses the string representation. A diagnostic-only path records TokenUser, TokenPrimaryGroup, TokenSessionId, TokenStatistics.AuthenticationId and TokenGroups SID/Attributes.
+
+M1 synchronized the exact GitHub blob, built Release with 0 warnings / 0 errors, and passed synthetic policy smoke for group allowlist, exact restricting SIDs, privilege allowlist and Medium integrity.
+
+### Actual token acquisition evidence
+- Worker SID: S-1-5-21-3186558592-541748550-4220945294-1008; primary group RID 513.
+- Token SessionId 0; AuthenticationId 0x000000000234959E; TokenGroups count 12.
+- Enabled additional identities: Local (S-1-2-0), Console Logon (S-1-2-1), This Organization (S-1-5-15), and NTLM Authentication (S-1-5-64-10), each Attributes 0x00000007.
+- Logon SID S-1-5-5-0-37000605 has Attributes 0xC0000007; Medium integrity S-1-16-8192 has Attributes 0x00000060.
+- Event 4624 correlation matched AuthenticationId to TargetLogonId 0x234959E; Logon Type 4, Logon Process Advapi, Authentication Package Negotiate.
+- Five Worker logon events in the 7-day query were all Type 4. Machine reports WORKGROUP / not domain joined.
+- Acquisition fails closed on WORKER_TOKEN_UNAPPROVED_GROUP:S-1-2-1. Service is Stopped. No Worker process, Node process or capture was started.
+
+### Security disposition
+Microsoft's well-known SID reference identifies S-1-2-0 as Local and S-1-2-1 as Console Logon. It identifies S-1-5-15 as This Organization, included only with Active Directory accounts and added by a domain controller. The latter is unexplained on this WORKGROUP machine. The NTLM Authentication SID is consistent with NTLM, but the 4624 Negotiate label alone is not proof of the selected package.
+
+Do not broaden AllowedGroups to absorb these SIDs. Preserve fail-closed behavior while investigating provenance and access-check impact. Treat authorization groups, primary group, logon SID, authentication identity and integrity SID as distinct policy categories.
+
+P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Credential migration/read-probe PASS does not imply successful restricted-token acquisition or Worker launch.
