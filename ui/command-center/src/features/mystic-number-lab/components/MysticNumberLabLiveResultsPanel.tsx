@@ -1,19 +1,26 @@
 import { useEffect, useState } from "react";
 
-type SourceMode = "LIVE" | "LOCAL" | "DEMO";
-type TierId = "db" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7";
-interface Snapshot {
+export type XSMBLiveSourceMode = "LIVE" | "LOCAL" | "DEMO";
+export type XSMBXSMBTierId = "db" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7";
+export interface XSMBLiveXSMBLiveSnapshot {
+  readonly schemaVersion: 1;
+  readonly source: "LIVE";
+  readonly sourceUrl: string;
+  readonly resultCount: 27;
   readonly drawDate: string;
   readonly fetchedAt: string;
   readonly contentHash: string;
   readonly provider: "XoSoVN";
-  readonly results: Record<TierId, readonly string[]>;
+  readonly results: Readonly<Record<XSMBXSMBTierId, readonly string[]>>;
 }
-interface LiveResponse {
-  readonly sourceMode: SourceMode;
-  readonly snapshot: Snapshot | null;
+export interface XSMBXSMBLiveResponse {
+  readonly sourceMode: XSMBLiveSourceMode;
+  readonly snapshot: XSMBLiveXSMBLiveSnapshot | null;
 }
-const TIER_LABELS: readonly { id: TierId; label: string }[] = [
+export interface MysticNumberLabLiveResultsPanelProps {
+  readonly onDataChange?: (data: XSMBXSMBLiveResponse) => void;
+}
+const TIER_LABELS: readonly { id: XSMBTierId; label: string }[] = [
   { id: "db", label: "Đặc biệt" },
   { id: "g1", label: "Giải nhất" },
   { id: "g2", label: "Giải nhì" },
@@ -40,8 +47,10 @@ function formatDate(value: string): string {
     : value;
 }
 
-export function MysticNumberLabLiveResultsPanel() {
-  const [data, setData] = useState<LiveResponse>({
+export function MysticNumberLabLiveResultsPanel({
+  onDataChange,
+}: MysticNumberLabLiveResultsPanelProps = {}) {
+  const [data, setData] = useState<XSMBLiveResponse>({
     sourceMode: "DEMO",
     snapshot: null,
   });
@@ -58,7 +67,7 @@ export function MysticNumberLabLiveResultsPanel() {
           throw new Error(
             `Local XSMB data endpoint returned HTTP ${response.status}.`,
           );
-        const next = (await response.json()) as LiveResponse;
+        const next = (await response.json()) as XSMBLiveResponse;
         if (!active) return;
         setData(next);
         setLoadError("");
@@ -84,6 +93,10 @@ export function MysticNumberLabLiveResultsPanel() {
       clearInterval(timer);
     };
   }, []);
+  useEffect(() => {
+    onDataChange?.(data);
+  }, [data, onDataChange]);
+
   const snapshot = data.snapshot;
   const sourceMode = snapshot ? data.sourceMode : "DEMO";
   return (
@@ -114,7 +127,7 @@ export function MysticNumberLabLiveResultsPanel() {
           {sourceMode === "LIVE"
             ? "· API mới nhất đã qua kiểm tra cấu trúc"
             : sourceMode === "LOCAL"
-              ? "· Snapshot local gần nhất; collector có thể đã lỗi hoặc dữ liệu đã cũ"
+              ? "· XSMBLiveSnapshot local gần nhất; collector có thể đã lỗi hoặc dữ liệu đã cũ"
               : "· Chưa có snapshot local hợp lệ"}
         </div>
         {snapshot && (
