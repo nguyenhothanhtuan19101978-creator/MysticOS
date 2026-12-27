@@ -1318,3 +1318,21 @@ Keep the task and its configuration unchanged. Do not launch the collector manua
 - Runtime display still depends on the browser receiving the Vite endpoint response. This code change does not establish that a valid production snapshot currently exists or that the scheduled collector has succeeded.
 
 - Follow-up hardening: a browser fetch/transport error now preserves the last endpoint-derived XSMB source classification; the UI no longer invents `LOCAL` merely because a refresh request failed. The latest code commit is `485ceb5b74598b6ab6ddeafdc3799990ab3bfb75`.
+
+
+## Mystic Number Lab — XSMB source classification only after endpoint check — 2026-12-28
+
+### Follow-up hardening on main
+
+- `MysticNumberLabLiveResultsPanel.tsx` now starts with no source classification. It displays a neutral snapshot-checking state until the Vite endpoint responds; it validates the response mode and requires `DEMO` to pair with a null snapshot, while `LIVE`/`LOCAL` must carry a snapshot object. A structured HTTP 404 `{ sourceMode: DEMO, snapshot: null }` is treated as the endpoint's checked no-snapshot result. Transport/parse errors do not manufacture `LOCAL` or `DEMO`; they preserve the last checked result and surface an error.
+- `MysticNumberLabResearchWorkbench.tsx` tracks whether the endpoint has returned a checked result and passes that state to the XSMB forecast panel. The initial placeholder cannot be displayed as an XSMB source label.
+- `XSMB27ForecastPanel.tsx` requires explicit `sourceModeChecked`, displays environment (`LOCAL/DEV` or `PRODUCTION`) separately from XSMB source (`LIVE`/`LOCAL`/`DEMO`), and uses snapshot-derived source mode—not environment—in data-status rows. Before the check completes it displays a pending state, not a source classification.
+- Added regression coverage for independent environment/source labels, pending source status, and endpoint-confirmed DEMO when the plugin returns the structured 404 response. Existing plugin classification tests cover LIVE only within freshness and without a later failed attempt, and LOCAL for stale/future/invalid-age or later-failure cases.
+
+### Boundaries and verification
+
+- `LIVE` continues to require the existing plugin schema/provenance checks plus age 0–26 hours and no later failed collector attempt. Invalid/missing snapshots are classified `DEMO`; valid but stale or post-failure snapshots are `LOCAL`.
+- The Local/Dev 16-draw research fixture remains separate from XSMB source classification and is never used as XSMB fallback data.
+- Historical `archive/xsmb-2026-12-27.json` was not accessed or changed. No collector launch and no Scheduled Task change were made.
+- Latest code commit on `main` at this checkpoint: `afcff618e9f7b98941a184e401b9e8a0da86b9e9`. Relevant source/test files were fetched back from `main` and checked for remaining environment-to-source label coupling.
+- Prettier, ESLint, TypeScript and Vitest were not executed against these remote commits. Do not mark local gates PASS until they are run in the project workspace.
