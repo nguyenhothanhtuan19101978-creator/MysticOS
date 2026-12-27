@@ -36,6 +36,28 @@ describe("XSMB live collector", () => {
     expect(results.g7[3]).toBe("00027");
   });
 
+  it("normalizes integer API results and restores leading zeroes", () => {
+    const numeric = {
+      ...tiers,
+      db: 1,
+      g4: [6034, 12, 13, 14],
+      g7: [0, 25, 26, 27],
+    };
+    const results = validateXSMBRecord(record(numeric), today);
+    expect(results.db).toEqual(["00001"]);
+    expect(results.g4).toEqual(["06034", "00012", "00013", "00014"]);
+    expect(results.g7).toEqual(["00000", "00025", "00026", "00027"]);
+    expect(Object.values(results).flat()).toHaveLength(27);
+  });
+
+  it("rejects negative, oversized, fractional and non-numeric prize values", () => {
+    for (const value of [-1, 100000, 1.5, NaN, null, true]) {
+      expect(() =>
+        validateXSMBRecord(record({ ...tiers, db: value }), today),
+      ).toThrow(/invalid five-digit result/);
+    }
+  });
+
   it("falls back to the history endpoint when live data is null", async () => {
     const fetcher = vi
       .fn<typeof fetch>()

@@ -62,19 +62,23 @@ function normalizeTier(
   tier: XSMBTier,
   expected: number,
 ): readonly string[] {
-  const values = typeof value === "string" ? [value] : value;
-  if (!Array.isArray(values) || values.length !== expected) {
+  const values = Array.isArray(value) ? value : [value];
+  if (values.length !== expected) {
     throw new Error(
       `XSMB tier ${tier} must contain exactly ${expected} result(s).`,
     );
   }
   return values.map((item) => {
-    if (typeof item !== "string" || !/^\d{5}$/.test(item)) {
-      throw new Error(
-        `XSMB tier ${tier} contains an invalid five-digit string result.`,
-      );
+    if (typeof item === "string" && /^\d{5}$/.test(item)) return item;
+    if (
+      typeof item === "number" &&
+      Number.isSafeInteger(item) &&
+      item >= 0 &&
+      item <= 99_999
+    ) {
+      return String(item).padStart(5, "0");
     }
-    return item;
+    throw new Error(`XSMB tier ${tier} contains an invalid five-digit result.`);
   });
 }
 
