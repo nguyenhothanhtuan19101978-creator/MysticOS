@@ -74,7 +74,7 @@ function normalizeTier(
   return values.map((item) => {
     if (
       typeof item === "string" &&
-      /^\\d+$/.test(item) &&
+      /^\d+$/.test(item) &&
       item.length <= width
     ) {
       return item.padStart(width, "0");
