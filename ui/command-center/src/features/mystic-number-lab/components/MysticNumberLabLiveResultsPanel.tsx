@@ -46,13 +46,17 @@ export function MysticNumberLabLiveResultsPanel({
         );
         const next = (await response.json()) as XSMBLiveResponse;
         const sourceModeIsValid =
+          typeof next === "object" &&
           next !== null &&
+          !Array.isArray(next) &&
           (next.sourceMode === "LIVE" ||
             next.sourceMode === "LOCAL" ||
             next.sourceMode === "DEMO") &&
           (next.sourceMode === "DEMO"
             ? next.snapshot === null
-            : next.snapshot !== null);
+            : typeof next.snapshot === "object" &&
+              next.snapshot !== null &&
+              !Array.isArray(next.snapshot));
         if (!sourceModeIsValid) {
           throw new Error("XSMB endpoint returned an invalid source classification.");
         }
