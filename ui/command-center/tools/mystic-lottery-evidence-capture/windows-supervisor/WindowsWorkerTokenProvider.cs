@@ -1142,10 +1142,10 @@ internal static class WindowsWorkerTokenProvider
         Capture("USER_SID", () => ReadFirstSid(token, TokenUser).Value);
         Capture("GROUPS", () => "[" + string.Join(",",
             ReadSidAndAttributes(token, TokenGroups).Select(group =>
-                group.Sid.Value + ":0x" + group.Attributes.ToString("X8")) + "]");
+                group.Sid.Value + ":0x" + group.Attributes.ToString("X8"))) + "]");
         Capture("RESTRICTING_SIDS", () => "[" + string.Join(",",
             ReadSidAndAttributes(token, TokenRestrictedSids).Select(group =>
-                group.Sid.Value + ":0x" + group.Attributes.ToString("X8")) + "]");
+                group.Sid.Value + ":0x" + group.Attributes.ToString("X8"))) + "]");
         Capture("TYPE", () =>
         {
             var tokenType = ReadTokenInt32(token, TokenType);
