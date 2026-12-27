@@ -1158,3 +1158,31 @@ The 2026-12-27 historical archive's schema, 27 five-digit string results, draw d
 The collector compatibility defect remains open: the current TypeScript normalizer accepts only string results, while the observed API history payload includes numeric prize values. The next bounded code change is to normalize valid integer results to five-digit strings (preserving leading zeroes), reject out-of-range/non-integer values, and add targeted regression tests. No code has yet been changed by this checkpoint.
 
 The expected production snapshot and scheduled task success remain **NOT VERIFIED**. No scheduled task was run or changed as part of archive verification.
+
+
+## M2 XSMB numeric prize normalization and main synchronization — 2026-12-28
+
+### Code change and verification
+
+- Updated `ui/command-center/tools/mystic-number-lab/xsmb-live-collector.ts` so prize-tier normalization accepts valid five-digit strings and safe integer JSON values from 0 through 99999; numeric values are converted to five-character strings with leading zeroes preserved.
+- Invalid numeric values (negative, above 99999, fractional, non-finite, null and boolean) remain rejected. Existing tier cardinality, 27-result validation, draw-date checks and non-empty G8 rejection remain in place.
+- Updated `xsmb-live-collector.test.ts` with numeric normalization and invalid-value regression coverage.
+- Operator-provided targeted gate evidence before synchronization: Prettier PASS, ESLint PASS, TypeScript PASS, Vitest PASS (1 file, 7 tests). These gates were run against the XSMB patch before the remote-main merge; no claim is made that the full merged repository was re-gated afterward.
+
+### Main synchronization and publication
+
+- Local XSMB commit: `15f0f0aa94f12f047f512e34d7eb4f86d7d89aae` — `fix: normalize numeric XSMB prize results`.
+- Remote main was fetched at `fbf27fe4e12e0de9c2989b5aa3f2b8041efa1e7a`; common base: `0b9dbf1b9f0372fffa7229bcb0c1fba12c1eb88e`.
+- A clean merge-tree preflight completed with no conflicts and no untracked-path collisions.
+- Merge commit: `2bca98463be699f406e526b9ff5fd94c999d271c` — `Merge remote-tracking branch 'origin/main'`.
+- Merge tree was checked to retain both case-distinct Git paths and their GitHub blob identities: `docs/README.md` = `1b78b07f91029377f2e854dcf9758ae3dadc8787`; `docs/readme.md` = `c41327357660124ee213bfff404d0d381c257d83`. The XSMB collector and test are also present in the merge tree.
+- `git push origin main`: PASS; remote advanced from `fbf27fe4e` to `2bca98463`.
+- Post-push fetch verified local HEAD and `origin/main` both equal `2bca98463be699f406e526b9ff5fd94c999d271c`.
+
+### Local preservation and operational boundary
+
+- The M2 working tree still contains unrelated local modifications and untracked artifacts: `SpatialTempleShellSurface.tsx`, its test, diagnostics component/test, release-backups metadata, reality-proof-vault script, and WindowsSupervisor `bin/` and `obj/` build outputs. They were not staged or included in the push.
+- On the Windows working tree, `docs/readme.md` appears modified because Git tracks both `docs/README.md` and `docs/readme.md` as distinct paths while the filesystem is case-insensitive. GitHub main has both distinct blobs; the merge tree retains both. Do not stage, revert, delete or rename either README as an incidental cleanup.
+- XSMB numeric normalization code is published on main. The recovered 2026-12-27 historical archive remains independently Node-hash verified and unchanged.
+- Production LIVE snapshot creation and successful scheduled collector execution remain **NOT VERIFIED**. Do not infer runtime collection success from source tests or the historical archive.
+- M1 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**; this M2 merge does not authorize worker launch, account/credential/ACL changes, service installation/start, or live capture.
