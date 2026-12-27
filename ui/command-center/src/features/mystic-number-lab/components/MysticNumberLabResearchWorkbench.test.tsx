@@ -306,6 +306,11 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(getByText("Nguồn run nghiên cứu đang chọn")).toBeTruthy();
     expect(getByText("XSMB · 4 hạng mục số tham chiếu")).toBeTruthy();
     expect(
+      getByRole("region", {
+        name: "Kinh Dịch · tham chiếu theo hệ quy chiếu 64 quẻ",
+      }),
+    ).toBeTruthy();
+    expect(
       getAllByRole("columnheader", { name: "Số đề xuất" }).length,
     ).toBeGreaterThan(4);
     expect(
