@@ -785,3 +785,45 @@ This executes the native protocol's synthetic validator/framing/session smoke. I
 The relay and protocol source are present on `main`, but the service lifecycle still does not invoke them. The ready-frame digest and schema expectations still need an independently trusted source: the current signed deployment manifest pins Node, bundle and config hashes but does not pin coordinator schema version or participant-manifest digest. The standard-handle/diagnostic disposition and pre-WorkerCommand startup failure path are also unresolved.
 
 Do not treat this smoke as live broker/relay acceptance. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No service install/start, LSA secret, Trust provisioning, object-shard provisioning or live capture occurred in this verification.
+
+
+
+## P1-A2 readiness trust source and no-stdio transport — source checkpoint — 2026-12-27
+
+Latest source checkpoint is `main` HEAD `e5203283dfc90ed193262eefaaa09d9d2609d03e`. This supersedes earlier notes that the signed manifest did not carry the coordinator readiness expectations, and that the Node process used inherited stdin/stdout as a possible fallback.
+
+### Readiness metadata source
+
+The TypeScript coordinator uses:
+- Coordinator storage schema: `3`.
+- Participant-manifest schema: `3`.
+- Current participant-manifest digest: `c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb`.
+
+Native `WindowsDeploymentManifest` schema v2 now requires and pins all three fields. It rejects any other schema/digest tuple. The detached Ed25519 attestation is now type `mysticos-p1-a2-deployment-manifest-v2` and uses the domain-separated v2 signing context. The independent Ed25519 keyring remains schema v1 and remains separate from P5 signing. No real key, manifest, attestation or keyring was generated or provisioned.
+
+`WindowsSupervisorControlPipeProtocol.RunRelayAsync` now receives the parsed `WindowsDeploymentManifest` object as the source of ready-frame expectations, then rechecks the source-supported constants before comparing the Node ready frame. It no longer accepts a loose nullable digest parameter from the caller. The ServiceMain caller is still not wired.
+
+### Standard-handle disposition
+
+Production Node JSONL is exclusively over the authenticated WorkerCommand named pipe. The Node entrypoint now requires WorkerCommand outside explicit injected test-stream mode. If the connection fails before a socket exists, it emits no JSONL fallback to stdout/stderr and returns exit code 1. After connection, fatal and protocol frames use WorkerCommand.
+
+`WindowsJobSession` leaves `STARTF_USESTDHANDLES` unset and all standard-handle fields zero. Standard handles are not a second command channel and are not part of the production worker protocol. A future ServiceMain integration must record pre-connection child startup failures through the retained process exit status and protected Supervisor diagnostics.
+
+### Changed source/document files and exact blobs
+
+- `WindowsDeploymentManifest.cs`: `6fe353f3c2acfdbca2ac2b65128524a086431cbf`.
+- `WindowsEd25519SignatureVerifier.cs`: `c4891d16432fd384237074a10bb87d1746fee602`.
+- `WindowsSupervisorControlPipeProtocol.cs`: `3056fc1bd5923bacc67e8a932850ed7828adda04`.
+- `LotteryEvidenceCaptureSupervisorEntryPoint.ts`: `c2671a9e286418549dcdd54fcc7105e2b4ab70af`.
+- `LotteryEvidenceCaptureSupervisorEntryPoint.test.ts`: `171a292c8b77454bdf895c9b77f5e0e3e5076d74`.
+- `WindowsJobSession.cs`: `5bb591a95b275d206e92c7c296a8c3a8b6539fa8`.
+- Broker contract: `708924d334ac5468a6dbef035855e8d88a0f6e73`.
+- Feature README: `08fa82d21677ed203e0a679c425fceb2800f13ed`.
+
+### M1 verification still required for this source checkpoint
+
+The prior control-pipe descriptor and protocol-validator smokes remain valid for their respective previous source versions. They do not verify this new manifest v2, Ed25519 v2 context, mandatory WorkerCommand behavior or no-stdio startup path.
+
+Next M1 gate: fast-forward to `e5203283dfc90ed193262eefaaa09d9d2609d03e`, then Release build, `--windows-deployment-manifest-smoke`, `--windows-ed25519-smoke`, targeted Prettier/ESLint/TypeScript/Vitest for the two changed Node entrypoint files, and `build:lottery-capture-worker`. Do not install/start the service or provision Trust material. No live pipe or relay test is claimed.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
