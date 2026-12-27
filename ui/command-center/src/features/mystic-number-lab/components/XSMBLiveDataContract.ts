@@ -24,5 +24,5 @@ export interface XSMBCollectorStatus {
 export interface XSMBLiveResponse {
   readonly sourceMode: XSMBLiveSourceMode;
   readonly snapshot: XSMBLiveSnapshot | null;
-  readonly collectorStatus: XSMBCollectorStatus | null;
+  readonly collectorStatus?: XSMBCollectorStatus | null;
 }
