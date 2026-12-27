@@ -751,8 +751,11 @@ internal static class WindowsWorkerTokenProvider
         {
             var serviceSid = (SecurityIdentifier)new NTAccount(
                 @"NT SERVICE\MysticOSSupervisor").Translate(typeof(SecurityIdentifier));
+            // AccessCheck requires both owner and primary-group SIDs. SYSTEM is
+            // used for those synthetic descriptor fields; the tested DACL ACEs
+            // mirror the audited secret DACL and remain unchanged.
             var descriptor = new RawSecurityDescriptor(
-                $"D:P(A;;0x000F0003;;;SY)(A;;0x000F0003;;;BA)(A;;0x00000002;;;{serviceSid.Value})");
+                $"O:SYG:SYD:P(A;;0x000F0003;;;SY)(A;;0x000F0003;;;BA)(A;;0x00000002;;;{serviceSid.Value})");
             var descriptorBytes = new byte[descriptor.BinaryLength];
             descriptor.GetBinaryForm(descriptorBytes, 0);
             descriptorBuffer = Marshal.AllocHGlobal(descriptorBytes.Length);
