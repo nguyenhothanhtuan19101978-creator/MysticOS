@@ -31,7 +31,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         Stream workerCommand,
         uint admittedNodeProcessId,
         int expectedCoordinatorSchemaVersion,
-        string expectedParticipantManifestDigest,
+        string? expectedParticipantManifestDigest,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(control);
@@ -40,8 +40,9 @@ internal static class WindowsSupervisorControlPipeProtocol
             !control.Client.CanRead || !control.Client.CanWrite ||
             !workerCommand.CanRead || !workerCommand.CanWrite)
             throw new ArgumentException("BROKER_CONTROL_STREAM_NOT_DUPLEX");
+        var expectedDigest = expectedParticipantManifestDigest;
         if (admittedNodeProcessId == 0 || expectedCoordinatorSchemaVersion < 1 ||
-            !DigestPattern.IsMatch(expectedParticipantManifestDigest ?? string.Empty))
+            expectedDigest is null || !DigestPattern.IsMatch(expectedDigest))
             throw new ArgumentException("BROKER_READY_EXPECTATION_INVALID");
 
         var controlReader = new JsonLineFrameReader(
@@ -59,7 +60,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         }
         ValidateReadyFrame(
             readyFrame, admittedNodeProcessId,
-            expectedCoordinatorSchemaVersion, expectedParticipantManifestDigest);
+            expectedCoordinatorSchemaVersion, expectedDigest);
 
         var seenRequestIds = new HashSet<string>(StringComparer.Ordinal);
         while (!cancellationToken.IsCancellationRequested)
