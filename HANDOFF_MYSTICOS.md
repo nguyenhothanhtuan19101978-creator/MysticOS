@@ -1186,3 +1186,43 @@ The expected production snapshot and scheduled task success remain **NOT VERIFIE
 - XSMB numeric normalization code is published on main. The recovered 2026-12-27 historical archive remains independently Node-hash verified and unchanged.
 - Production LIVE snapshot creation and successful scheduled collector execution remain **NOT VERIFIED**. Do not infer runtime collection success from source tests or the historical archive.
 - M1 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**; this M2 merge does not authorize worker launch, account/credential/ACL changes, service installation/start, or live capture.
+
+
+## Mystic Number Lab — M2 XSMB Node 24 entrypoint and scheduled-run readiness review — 2026-12-28
+
+### Source review on GitHub main
+
+Reviewed at repository HEAD after the M2 numeric-normalization merge and handoff update:
+
+- `ui/command-center/package.json` declares `"type": "module"`, Node engine `24.18.x`, and npm `11.16.x`.
+- `tools/mystic-number-lab/xsmb-live-collector.ts` uses Node built-in `node:` modules, ESM imports, top-level await in its direct-entrypoint guard, and no third-party runtime imports. Its entrypoint calls `main()` when Node executes the TypeScript file directly.
+- The registered M2 Task Scheduler action previously inspected invokes `C:\\Program Files\\nodejs\\node.exe` with the collector `.ts` file and the command-center root as a trailing argument. The collector currently does not consume that trailing argument; its output path is derived from the task process `LOCALAPPDATA` (or the home-directory fallback).
+- The collector makes up to five attempts, with four five-minute waits between failed attempts. The previously inspected task has a 30-minute execution limit. The retry waits alone total 20 minutes; actual request/processing time is additional.
+- The Vite dev-server plugin reads the same LocalAppData snapshot path and classifies data as LIVE only when schema/provenance checks pass, the snapshot is no older than 26 hours, and there is no later failed-attempt status.
+
+### Assessment
+
+- Static source review found no additional source change required merely to make the registered Node 24.18 direct-entrypoint invocation structurally compatible.
+- This is a source-level compatibility assessment, not proof that the scheduled task actually launched Node, completed collection, or wrote a snapshot.
+- The 30-minute task execution limit leaves a finite retry window; do not infer that all five attempts will complete if request latency or retries consume the remaining time.
+- No scheduled task was started, stopped, re-registered, or modified. No collector was manually executed. No logging configuration or data file was changed.
+
+### Next controlled action — read-only post-schedule verification
+
+After the scheduled window of 18:35 (+07:00) on 2026-12-28 has passed, inspect only:
+
+1. Task `\\MysticOS-XSMB-Live-Collector` LastRunTime, LastTaskResult, and NextRunTime.
+2. The task principal's LocalAppData files `MysticOS\\mystic-number-lab\\xsmb-latest.json` and `xsmb-collector-status.json`.
+3. Snapshot schema, draw date, all 27 five-digit results, fetchedAt and canonical Node SHA-256 contentHash.
+4. Whether status is success or failed and whether its lastAttemptAt is later than the snapshot fetchedAt.
+
+Keep the task and its configuration unchanged. Do not launch the collector manually or manufacture/overwrite a LIVE snapshot. If the scheduled execution is not successful or evidence is absent, preserve the exact task result and available logs before proposing any change.
+
+### Current status
+
+- XSMB numeric normalization code: published on `main`; targeted Prettier, ESLint, TypeScript and Vitest evidence remains PASS at the pre-merge patch checkpoint.
+- Main merge and push: verified at `2bca98463be699f406e526b9ff5fd94c999d271c`.
+- Handoff documentation: updated and read back from GitHub main.
+- Historical 2026-12-27 archive: independently Node-hash verified; unchanged.
+- Scheduled production snapshot and successful recurring collection: **NOT VERIFIED**.
+- M1 P1-A2: **OPEN — NOT PASS — PRODUCTION BLOCKED**; this M2 review grants no M1 provisioning or runtime authorization.
