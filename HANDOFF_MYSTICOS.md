@@ -730,3 +730,15 @@ This test did not verify reading bytes from an existing object file because no o
 Do not repeat Worker account provisioning, logon-right assignment, Worker ACE remediation or the effective-access test without a specific new failure. Do not request or record the Worker password. Preserve the current Data Root and all existing directories.
 
 **Disposition:** Worker identity, selected logon rights, four scoped Worker ACEs and tested effective Worker access are PASS. Native service/broker, Trust provisioning, LSA secret, object publication tree and production E2E remain OPEN. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 control-pipe source slice — 2026-12-27
+
+Added on `main`:
+- `windows-supervisor/WindowsSupervisorControlPipeServer.cs`: one-use, random-name, versioned Supervisor control pipe endpoint. It derives the canonical service SID from the existing shared service-SID helper, requires the host process user SID to equal `NT SERVICE\MysticOSSupervisor`, applies a protected DACL with only that exact service SID, opens one same-process client connection, and verifies the connecting PID and impersonated user SID before returning the duplex connection.
+- `Program.cs`: adds `--windows-supervisor-control-pipe-smoke`, which checks the canonical service SID and exact protected pipe DACL descriptor.
+- `WindowsTrustAclPolicy.CreateServiceSid` is now internal so control-pipe policy reuses the canonical derivation rather than duplicating it.
+
+This is an isolated endpoint primitive only. It is not wired into `WindowsSupervisorServiceHost`; it does not yet parse/dispatch JSONL control frames, relay Node streams, start the Worker command/publication endpoints, launch Node, or implement readiness/drain/stop. The smoke has not yet been run on M1. Descriptor smoke is not evidence of a successful same-process connection under the actual service token. No service, account, credential, ACL or runtime state was changed by this source commit.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
