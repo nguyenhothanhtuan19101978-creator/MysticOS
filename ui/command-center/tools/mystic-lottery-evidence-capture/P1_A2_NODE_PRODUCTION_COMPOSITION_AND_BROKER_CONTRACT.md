@@ -442,6 +442,9 @@ service-owned control producer
 - If EOF drain or process exit exceeds the bounded timeout, the Supervisor terminates/fences the Job Object, records an incomplete/failed drain outcome and never reports application drain success. Finally dispose both control-loopback endpoints and all remaining pipe/session resources.
 - The `WindowsSupervisorControlPipeProtocol` source now contains strict request/ready/response validation, bounded JSONL framing and a serialized WorkerCommand relay method. Its in-memory protocol smoke is separate from a live pipe handshake. Still unimplemented/unaccepted: a service-internal request producer, trusted source for expected coordinator readiness values, ServiceMain ownership/invocation of the relay, Node launch/stdio disposition, actual WorkerCommand connection/readiness, graceful EOF drain and stop-race tests. This subsection defines the routing contract and identifies the remaining gates; it does not claim a functioning service broker.
 
+
+**M1 protocol validator evidence — 2026-12-27:** after source commit `03cb8a07ca95c2d65dfd1bbc2e4229b6e16a40cd`, the Release build completed with 0 warnings/errors and the operator ran `--windows-supervisor-control-protocol-smoke`. Request shapes, rejections, ready validation, response correlation, JSONL bounds and session limits all reported PASS. This is the synthetic validator/framing smoke in `RunSmoke`; it does not call `RunRelayAsync`, perform live pipe I/O, start Node, or prove EOF/STOP drain. The native service broker remains unintegrated and unaccepted.
+
 ## 6. Acceptance gates
 
 Source-level acceptance:
