@@ -160,7 +160,8 @@ internal static class WindowsWorkerTokenProvider
                 "WORKER_TOKEN_POLICY_INCOMPLETE_RESTRICTING_SIDS_ACCEPTED");
 
             if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid) ||
-                !Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid))
+                !Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid) ||
+                !Native.LookupPrivilegeValueW(null, "SeDebugPrivilege", out var debugLuid))
                 throw new Win32Exception(Marshal.GetLastWin32Error(),
                     "Worker token policy smoke could not resolve required privilege LUIDs.");
 
@@ -175,6 +176,14 @@ internal static class WindowsWorkerTokenProvider
                     ],
                     changeNotifyLuid, impersonateLuid),
                 "WORKER_TOKEN_POLICY_IMPERSONATE_PRIVILEGE_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerPrivilegePolicy(
+                    [
+                        new LuidAndAttributes { Luid = changeNotifyLuid, Attributes = 0 },
+                        new LuidAndAttributes { Luid = debugLuid, Attributes = 0 }
+                    ],
+                    changeNotifyLuid, impersonateLuid),
+                "WORKER_TOKEN_POLICY_DEBUG_PRIVILEGE_ACCEPTED");
             ExpectPolicyRejection(
                 () => VerifyWorkerPrivilegePolicy([], changeNotifyLuid, impersonateLuid),
                 "WORKER_TOKEN_POLICY_EMPTY_PRIVILEGE_SET_ACCEPTED");
