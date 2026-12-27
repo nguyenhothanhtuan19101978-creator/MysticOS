@@ -103,7 +103,7 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
             parsed.source !== "LIVE" ||
             !validSourceUrl ||
             typeof parsed.drawDate !== "string" ||
-            !/^\\d{4}-\\d{2}-\\d{2}$/.test(parsed.drawDate) ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(parsed.drawDate) ||
             !validResults ||
             parsed.resultCount !== 27 ||
             typeof parsed.fetchedAt !== "string" ||
