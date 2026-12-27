@@ -15,6 +15,8 @@ export * from "./TemporalTransitionGraph";
 export * from "./CompositeStructuralIndexV1";
 export * from "./P3MeasurementAdapterContract";
 export * from "./P3MeasurementAdapterRegistry";
+export * from "./PipelineAdapterManifestBinding";
+export * from "./P3MeasurementRunBinding";
 export * from "./RegionalP3ProductionAdapter";
 export * from "./HypothesisEvolutionEngine";
 export * from "./StatisticalValidation";

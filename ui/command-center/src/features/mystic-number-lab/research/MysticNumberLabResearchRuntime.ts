@@ -11,6 +11,7 @@ import {
 } from "./ResearchPipelineRunCoordinator";
 import type { ExperimentRunRecord } from "./ExperimentRunContracts";
 import type { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
+import type { P3MeasurementAdapterRegistry } from "./P3MeasurementAdapterRegistry";
 import {
   hashExperimentSnapshotPayload,
   type ExperimentSnapshot,
@@ -33,7 +34,9 @@ export interface MysticNumberLabResearchRuntimeOptions {
   readonly executionMode?: "production" | "local-dev";
   readonly persistence?: IndexedDbExperimentPersistenceOptions;
   readonly coordinator?: ResearchPipelineRunCoordinatorOptions;
-  /** First-class production binding for preregistered P4 stage implementations. */
+  /** Source-bound regional P3 executor; required only when Production executes a run. */
+  readonly p3MeasurementRegistry?: P3MeasurementAdapterRegistry;
+  /** First-class binding for preregistered P4 stage implementations. */
   readonly p4ValidationRegistry?: P4ValidationAdapterRegistry;
 }
 
@@ -79,6 +82,8 @@ export class MysticNumberLabResearchRuntime {
   private readonly runs: IndexedDbExperimentRunStore;
   private readonly coordinator: ResearchPipelineRunCoordinator;
   private readonly executionMode: "production" | "local-dev";
+  private readonly p3MeasurementRegistry:
+    P3MeasurementAdapterRegistry | undefined;
   private closed = false;
   private activeExecutions = 0;
 
@@ -89,23 +94,43 @@ export class MysticNumberLabResearchRuntime {
         "Local/Dev research execution mode is available only in Vite development builds.",
       );
     }
-    const coordinatorRegistry = options.coordinator?.p4ValidationRegistry;
+    const coordinatorP4Registry = options.coordinator?.p4ValidationRegistry;
     if (
       options.p4ValidationRegistry &&
-      coordinatorRegistry &&
-      options.p4ValidationRegistry !== coordinatorRegistry
+      coordinatorP4Registry &&
+      options.p4ValidationRegistry !== coordinatorP4Registry
     ) {
       throw new Error(
         "Mystic Number Lab runtime and coordinator must use the same P4 validation registry instance.",
       );
     }
     const p4ValidationRegistry =
-      options.p4ValidationRegistry ?? coordinatorRegistry;
+      options.p4ValidationRegistry ?? coordinatorP4Registry;
     if (p4ValidationRegistry)
       assertCompleteP4ValidationRegistry(p4ValidationRegistry);
-    const coordinatorOptions = p4ValidationRegistry
-      ? { ...options.coordinator, p4ValidationRegistry }
-      : options.coordinator;
+
+    const coordinatorP3Registry = options.coordinator?.p3MeasurementRegistry;
+    if (
+      options.p3MeasurementRegistry &&
+      coordinatorP3Registry &&
+      options.p3MeasurementRegistry !== coordinatorP3Registry
+    ) {
+      throw new Error(
+        "Mystic Number Lab runtime and coordinator must use the same P3 measurement registry instance.",
+      );
+    }
+    this.p3MeasurementRegistry =
+      options.p3MeasurementRegistry ?? coordinatorP3Registry;
+    const coordinatorOptions =
+      p4ValidationRegistry || this.p3MeasurementRegistry
+        ? {
+            ...options.coordinator,
+            ...(p4ValidationRegistry ? { p4ValidationRegistry } : {}),
+            ...(this.p3MeasurementRegistry
+              ? { p3MeasurementRegistry: this.p3MeasurementRegistry }
+              : {}),
+          }
+        : options.coordinator;
     this.snapshots = new IndexedDbExperimentPersistence(options.persistence);
     this.runs = new IndexedDbExperimentRunStore(options.persistence);
     this.coordinator = new ResearchPipelineRunCoordinator(
@@ -219,6 +244,14 @@ export class MysticNumberLabResearchRuntime {
             );
           }
         }
+      }
+      if (this.executionMode === "production") {
+        if (!this.p3MeasurementRegistry) {
+          throw new Error(
+            "Production research runs require a source-bound P3 measurement registry.",
+          );
+        }
+        this.p3MeasurementRegistry.assertRegionalProductionExecutor();
       }
       return await this.coordinator.execute(input, dataset, adapters);
     } finally {

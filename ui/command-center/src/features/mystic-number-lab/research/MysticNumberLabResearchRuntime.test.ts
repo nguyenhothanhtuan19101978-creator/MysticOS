@@ -11,6 +11,7 @@ import {
   P4ValidationAdapterRegistry,
   createP4SourceBoundExecutorAttestation,
 } from "./P4ValidationAdapterRegistry";
+import { P3MeasurementAdapterRegistry } from "./P3MeasurementAdapterRegistry";
 
 const indexedDBOpen = vi.fn();
 const datasetHash = "sha256:" + "a".repeat(64);
@@ -53,6 +54,33 @@ async function deterministicProvenance() {
       }),
     })),
   });
+}
+
+function createSourceBoundP3Registry(): P3MeasurementAdapterRegistry {
+  const registry = new P3MeasurementAdapterRegistry();
+  registry.registerRegionalProductionAdapter(
+    {
+      adapterId: "runP3Measurements",
+      adapterVersion: "1",
+      stage: "p3_measurement",
+      implementationHash: "sha256:" + "a".repeat(64),
+      sourceRevision: "git:a",
+    },
+    {
+      adapterId: "runP3Measurements",
+      adapterVersion: "1",
+      hmmParameterSets: [],
+      tirConfiguration: {
+        gate: {
+          gateId: "p3-tir-not-scored",
+          gateVersion: "1.0.0",
+          minimumZScore: 2,
+        },
+        aggregation: { method: "gated-geometric-mean", version: "1.0.0" },
+      },
+    },
+  );
+  return registry;
 }
 
 afterEach(() => {
@@ -197,7 +225,7 @@ describe("MysticNumberLabResearchRuntime", () => {
       {} as never,
     );
     expect(() => runtime.close()).toThrow(/execution\(s\) are active/i);
-    await expect(execution).rejects.toThrow();
+    await expect(execution).rejects.toThrow(/P3 measurement registry/i);
     expect(() => runtime.close()).not.toThrow();
     expect(indexedDBOpen).not.toHaveBeenCalled();
   });
@@ -242,6 +270,7 @@ describe("MysticNumberLabResearchRuntime", () => {
       );
     }
     const runtime = createMysticNumberLabResearchRuntime({
+      p3MeasurementRegistry: createSourceBoundP3Registry(),
       p4ValidationRegistry: registry,
     });
     const deterministic = await deterministicProvenance();

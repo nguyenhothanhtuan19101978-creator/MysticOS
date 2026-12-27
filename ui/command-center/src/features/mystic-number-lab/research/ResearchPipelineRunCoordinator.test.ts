@@ -10,6 +10,7 @@ import { validateExperimentRunRecord } from "./ExperimentRunContracts";
 import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import type { ExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import {
+  REQUIRED_PIPELINE_ADAPTER_ROLES,
   createDeterministicPipelineProvenance,
   createDeterministicSeedSpec,
 } from "./DeterministicResearch";
@@ -26,6 +27,7 @@ import {
 } from "./ResearchPipelineTestFixtures";
 import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
 import { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
+import { P3MeasurementAdapterRegistry } from "./P3MeasurementAdapterRegistry";
 import { buildP4CanonicalSourceProjection } from "./P4SourceProjection";
 import { createP4SourceSequenceExecution } from "./P4SourceSequenceExecution";
 
@@ -283,6 +285,7 @@ function makeCoordinator(
   runStore = new InMemoryExperimentRunStore(),
   snapshotStore = new InMemoryExperimentSnapshotStore(),
   p4ValidationRegistry?: P4ValidationAdapterRegistry,
+  p3MeasurementRegistry?: P3MeasurementAdapterRegistry,
 ) {
   let tick = 0;
   let token = 0;
@@ -295,9 +298,29 @@ function makeCoordinator(
       leaseMilliseconds: 60_000,
       createLeaseToken: () => `lease-${++token}`,
       p4ValidationRegistry,
+      p3MeasurementRegistry,
     },
   );
   return { coordinator, runStore, snapshotStore };
+}
+
+async function createP4PipelineManifest(registry: P4ValidationAdapterRegistry) {
+  const registeredById = new Map(
+    registry.list().map((entry) => [entry.adapterId, entry] as const),
+  );
+  const adapters = REQUIRED_PIPELINE_ADAPTER_ROLES.map((adapterId) => {
+    const registered = registeredById.get(adapterId);
+    return {
+      adapterId,
+      adapterVersion: registered?.adapterVersion ?? "1.0.0",
+      implementationHash: registered?.implementationHash ?? hash,
+      sourceRevision: registered?.sourceRevision ?? "git:pipeline-fixture",
+    };
+  });
+  return {
+    adapters,
+    adapterManifestHash: await hashExperimentSnapshotPayload(adapters),
+  };
 }
 
 describe("ResearchPipelineRunCoordinator", () => {
@@ -431,12 +454,7 @@ describe("ResearchPipelineRunCoordinator", () => {
       registry,
     );
     const base = runInput();
-    const manifest = registry.list().map((item) => ({
-      adapterId: item.adapterId,
-      adapterVersion: item.adapterVersion,
-      implementationHash: item.implementationHash,
-      sourceRevision: item.sourceRevision,
-    }));
+    const pipelineManifest = await createP4PipelineManifest(registry);
     const input = {
       ...base,
       configuration: {
@@ -446,8 +464,8 @@ describe("ResearchPipelineRunCoordinator", () => {
           { methodId: "walk-forward-v1", methodVersion: "1.0.0" },
           { methodId: "conformal-v1", methodVersion: "1.0.0" },
         ],
-        adapterManifestHash: await registry.manifestHash(),
-        adapters: manifest,
+        adapterManifestHash: pipelineManifest.adapterManifestHash,
+        adapters: pipelineManifest.adapters,
       },
     };
     const untrustedCallerAdapters: ResearchPipelineAdapters = {
@@ -480,6 +498,103 @@ describe("ResearchPipelineRunCoordinator", () => {
       "conformal_validation",
     ]);
     expect(await snapshotStore.listByRun(result.run.runId)).toHaveLength(4);
+  });
+
+  it("replaces the caller P3 callback with the source-bound registry executor", async () => {
+    const registry = new P3MeasurementAdapterRegistry();
+    const implementationHash = hash;
+
+    registry.registerRegionalProductionAdapter(
+      {
+        adapterId: "runP3Measurements",
+        adapterVersion: "1.0.0",
+        stage: "p3_measurement",
+        implementationHash,
+        sourceRevision: "git:p3-verified",
+      },
+      {
+        adapterId: "runP3Measurements",
+        adapterVersion: "1.0.0",
+        hmmParameterSets: [],
+        tirConfiguration: {
+          gate: {
+            gateId: "p3-tir-not-scored",
+            gateVersion: "1.0.0",
+            minimumZScore: 2,
+          },
+          aggregation: { method: "gated-geometric-mean", version: "1.0.0" },
+        },
+      },
+    );
+
+    const pipelineAdapters = REQUIRED_PIPELINE_ADAPTER_ROLES.map(
+      (adapterId) => ({
+        adapterId,
+        adapterVersion: "1.0.0",
+        implementationHash,
+        sourceRevision:
+          adapterId === "runP3Measurements"
+            ? "git:p3-verified"
+            : "git:pipeline",
+      }),
+    );
+
+    const deterministicProvenance = await createDeterministicPipelineProvenance(
+      {
+        pipelineVersion: "p5.8.3",
+        datasetConsensusHash: hash,
+        adapters: REQUIRED_PIPELINE_ADAPTER_ROLES.map((roleId) => ({
+          adapterId: roleId,
+          roleId,
+          algorithmId: roleId + ".algorithm",
+          algorithmVersion: "1.0.0",
+          implementationHash,
+          datasetConsensusHash: hash,
+          configHash: hash,
+          seedSpec: createDeterministicSeedSpec({
+            rootSeed: "coordinator-p3-binding",
+            roleStreamKey: "role:" + roleId,
+          }),
+        })),
+      },
+    );
+
+    const base = runInput();
+    const input = {
+      ...base,
+      configuration: {
+        ...base.configuration,
+        pipelineVersion: "p5.8.3",
+        adapters: pipelineAdapters,
+        adapterManifestHash:
+          await hashExperimentSnapshotPayload(pipelineAdapters),
+        deterministicProvenance,
+      },
+    };
+
+    const { coordinator } = makeCoordinator(
+      new InMemoryExperimentRunStore(),
+      new InMemoryExperimentSnapshotStore(),
+      undefined,
+      registry,
+    );
+
+    let callerCallbackInvoked = false;
+    const supplied = adapters();
+
+    const result = await coordinator.execute(input, dataset(), {
+      ...supplied,
+      runP3Measurements: async () => {
+        callerCallbackInvoked = true;
+        throw new Error("untrusted caller P3 callback was invoked");
+      },
+    });
+
+    expect(callerCallbackInvoked).toBe(false);
+    expect(result.run.status).toBe("failed");
+    expect(result.error).toMatch(
+      /Regional P3 dataset hash does not match the complete consensus batch/i,
+    );
   });
 
   it("fails the run when a registered P4 executor returns an artifact for another stage", async () => {
@@ -549,17 +664,13 @@ describe("ResearchPipelineRunCoordinator", () => {
     const snapshotStore = new InMemoryExperimentSnapshotStore();
     const { coordinator } = makeCoordinator(runStore, snapshotStore, registry);
     const base = { ...runInput(), runId: "run-p4-stage-mismatch" };
+    const pipelineManifest = await createP4PipelineManifest(registry);
     const input = {
       ...base,
       configuration: {
         ...base.configuration,
-        adapterManifestHash: await registry.manifestHash(),
-        adapters: registry.list().map((item) => ({
-          adapterId: item.adapterId,
-          adapterVersion: item.adapterVersion,
-          implementationHash: item.implementationHash,
-          sourceRevision: item.sourceRevision,
-        })),
+        adapterManifestHash: pipelineManifest.adapterManifestHash,
+        adapters: pipelineManifest.adapters,
       },
     };
     const result = await coordinator.execute(input, dataset(), adapters());
@@ -651,12 +762,7 @@ describe("ResearchPipelineRunCoordinator", () => {
     );
 
     const base = runInput();
-    const manifest = registry.list().map((item) => ({
-      adapterId: item.adapterId,
-      adapterVersion: item.adapterVersion,
-      implementationHash: item.implementationHash,
-      sourceRevision: item.sourceRevision,
-    }));
+    const pipelineManifest = await createP4PipelineManifest(registry);
     const input = {
       ...base,
       configuration: {
@@ -666,8 +772,8 @@ describe("ResearchPipelineRunCoordinator", () => {
           { methodId: "walk-forward-v1", methodVersion: "1.0.0" },
           { methodId: "conformal-v1", methodVersion: "1.0.0" },
         ],
-        adapterManifestHash: await registry.manifestHash(),
-        adapters: manifest,
+        adapterManifestHash: pipelineManifest.adapterManifestHash,
+        adapters: pipelineManifest.adapters,
       },
     };
     const { coordinator, snapshotStore } = makeCoordinator(
@@ -779,6 +885,7 @@ describe("ResearchPipelineRunCoordinator", () => {
     );
 
     const base = runInput();
+    const pipelineManifest = await createP4PipelineManifest(registry);
     const input = {
       ...base,
       configuration: {
@@ -788,13 +895,8 @@ describe("ResearchPipelineRunCoordinator", () => {
           { methodId: "walk-forward-v1", methodVersion: "1.0.0" },
           { methodId: "conformal-v1", methodVersion: "1.0.0" },
         ],
-        adapterManifestHash: await registry.manifestHash(),
-        adapters: registry.list().map((item) => ({
-          adapterId: item.adapterId,
-          adapterVersion: item.adapterVersion,
-          implementationHash: item.implementationHash,
-          sourceRevision: item.sourceRevision,
-        })),
+        adapterManifestHash: pipelineManifest.adapterManifestHash,
+        adapters: pipelineManifest.adapters,
       },
     };
     const { coordinator } = makeCoordinator(
@@ -918,6 +1020,7 @@ describe("ResearchPipelineRunCoordinator", () => {
     );
 
     const base = runInput();
+    const pipelineManifest = await createP4PipelineManifest(registry);
     const input = {
       ...base,
       configuration: {
@@ -927,13 +1030,8 @@ describe("ResearchPipelineRunCoordinator", () => {
           { methodId: "walk-forward-v1", methodVersion: "1.0.0" },
           { methodId: "conformal-v1", methodVersion: "1.0.0" },
         ],
-        adapterManifestHash: await registry.manifestHash(),
-        adapters: registry.list().map((item) => ({
-          adapterId: item.adapterId,
-          adapterVersion: item.adapterVersion,
-          implementationHash: item.implementationHash,
-          sourceRevision: item.sourceRevision,
-        })),
+        adapterManifestHash: pipelineManifest.adapterManifestHash,
+        adapters: pipelineManifest.adapters,
       },
     };
     const { coordinator } = makeCoordinator(
@@ -1032,17 +1130,13 @@ describe("ResearchPipelineRunCoordinator", () => {
     const snapshotStore = new InMemoryExperimentSnapshotStore();
     const { coordinator } = makeCoordinator(runStore, snapshotStore, registry);
     const base = runInput();
+    const pipelineManifest = await createP4PipelineManifest(registry);
     const input = {
       ...base,
       configuration: {
         ...base.configuration,
-        adapterManifestHash: await registry.manifestHash(),
-        adapters: registry.list().map((item) => ({
-          adapterId: item.adapterId,
-          adapterVersion: item.adapterVersion,
-          implementationHash: item.implementationHash,
-          sourceRevision: item.sourceRevision,
-        })),
+        adapterManifestHash: pipelineManifest.adapterManifestHash,
+        adapters: pipelineManifest.adapters,
       },
     };
     const result = await coordinator.execute(input, dataset(), adapters());
@@ -1088,18 +1182,13 @@ describe("ResearchPipelineRunCoordinator", () => {
       registry,
     );
     const base = runInput();
-    const manifest = registry.list().map((item) => ({
-      adapterId: item.adapterId,
-      adapterVersion: item.adapterVersion,
-      implementationHash: item.implementationHash,
-      sourceRevision: item.sourceRevision,
-    }));
+    const pipelineManifest = await createP4PipelineManifest(registry);
     const input = {
       ...base,
       configuration: {
         ...base.configuration,
-        adapterManifestHash: await registry.manifestHash(),
-        adapters: manifest,
+        adapterManifestHash: pipelineManifest.adapterManifestHash,
+        adapters: pipelineManifest.adapters,
       },
     };
     await expect(
