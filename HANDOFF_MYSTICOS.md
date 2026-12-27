@@ -201,7 +201,7 @@ Token evidence:
 ### P1-A2 — quyết định và chính sách
 
 ID-01 đến ID-03, ID-05 đến ID-07 đã được người dùng chốt; provisioning trên M1 vẫn chưa được cho phép:
-- ID-01: dedicated local worker account `MysticOSLotteryWorker`, khác `NT SERVICE\\MysticOSSupervisor`; tài khoản chưa được tạo và SID thật chưa được xác minh.
+- ID-01: dedicated local worker account `MysticLotteryWorker`, khác `NT SERVICE\\MysticOSSupervisor`; tài khoản chưa được tạo và SID thật chưa được xác minh.
 - ID-02: local standard user, chỉ thuộc nhóm `Users`; không thuộc Administrators, không interactive/RDP/console.
 - ID-03: worker token và supervisor identity tách biệt; worker không được đọc journal/signing key hoặc điều khiển service. ACL tương ứng chưa được provision.
 - ID-04: broker client SID allowlist vẫn CHƯA CHỐT; không được suy đoán từ token ADMIN, supervisor SID hoặc service SID.
@@ -220,7 +220,7 @@ Source hiện có trên `main`:
 - `WindowsSupervisorServiceHost.cs`: lấy worker token trước journal open và trước trạng thái RUNNING; mọi lỗi acquisition dừng service fail-closed.
 
 Runtime/provisioning chưa hoàn tất:
-- `MysticOSLotteryWorker` chưa được tạo; SID chưa có.
+- `MysticLotteryWorker` chưa được tạo; SID chưa có.
 - `SeBatchLogonRight`, LSA Private Data secret và worker filesystem ACL chưa được provision.
 - Service chưa thể vượt `worker-token-acquisition` cho đến khi các mục trên được cấp phép và cấu hình đúng.
 - Named pipe, client token authentication, pipe DACL, signed deployment manifest/hash verification, fixed environment-block builder, child stdio relay và broker end-to-end vẫn chưa được triển khai.
@@ -347,7 +347,7 @@ Không mặc định tương thích byte-for-byte với release-provenance envel
 
 Đã được duyệt về mặt thiết kế nhưng chưa được phép provision:
 
-- Worker account: `MysticOSLotteryWorker`, dedicated local account.
+- Worker account: `MysticLotteryWorker`, dedicated local account.
 - Logon type: `LOGON32_LOGON_BATCH`; `SeBatchLogonRight` chưa cấp.
 - Group: chỉ local `Users`.
 - Restricted primary token, Medium integrity `S-1-16-8192`; chỉ giữ `SeChangeNotifyPrivilege`.
@@ -421,7 +421,7 @@ Các thao tác tạo Worker account, cấp batch right, tạo LSA secret, cấp 
 - Không tạo request/publisher/source identity giả. Lottery capture chỉ chạy khi có request và source/manifest facts hợp lệ, được xác định từ dữ liệu đã phê duyệt.
 - XOSOMB capture còn cần authorization hợp lệ cùng permission evidence/registry/evidence records khớp; không dùng dữ liệu synthetic thay cho authorization production.
 - Chưa chạy `lottery.capture` hoặc `xosomb.capture`; chưa có live capture evidence.
-- Không start `MysticOSSupervisor` cho production test. Không provision `MysticOSLotteryWorker`, batch logon right, LSA secret, worker filesystem/Data Root ACL; không cấp thêm Supervisor privilege. Không thay đổi hoặc xóa dữ liệu M1.
+- Không start `MysticOSSupervisor` cho production test. Không provision `MysticLotteryWorker`, batch logon right, LSA secret, worker filesystem/Data Root ACL; không cấp thêm Supervisor privilege. Không thay đổi hoặc xóa dữ liệu M1.
 
 ### Việc tiếp theo khi trở lại M1
 
@@ -579,7 +579,7 @@ Latest main HEAD at checkpoint: `cc7ca6d8e42dec759a9fea22da01b8e7d8a52e8f`.
 
 ### Current Worker identity decisions
 
-- **ID-01:** dedicated local standard Worker account `MysticOSLotteryWorker`, distinct from `NT SERVICE\\MysticOSSupervisor`; no AD/domain or gMSA. Account and SID remain unprovisioned.
+- **ID-01:** dedicated local standard Worker account `MysticLotteryWorker`, distinct from `NT SERVICE\\MysticOSSupervisor`; no AD/domain or gMSA. Account and SID remain unprovisioned.
 - **ID-02:** Worker is a local standard user, its only ordinary local group membership is BUILTIN\\Users, not Administrators; no local interactive/console or Remote Desktop logon.
 - **ID-03:** Worker and Supervisor identities remain separate. Worker may Modify only `control`, `state`, `audit`, and Read & Execute `objects`; it cannot read Supervisor journal, Trust/deployment signing-key material or control the service. Supervisor has no SQLite-zone access.
 - **ID-04:** approved broker control client is the exact `NT SERVICE\\MysticOSSupervisor` SID using same-process named-pipe loopback. Worker is the sole client identity for the separate publication pipe. No broad group allowlist. Publication endpoint source exists; control pipe and broker integration remain incomplete.
@@ -630,7 +630,7 @@ Owner-supplied output reports:
 - `C:\ProgramData\MysticOS\LotteryEvidenceCapture` exists, owner `BUILTIN\Administrators`, unprotected DACL, no reparse point, five ACEs.
 - Inherited ACEs include `CREATOR OWNER` (mask `268435456`), `BUILTIN\Users: ReadAndExecute, Synchronize`, and `BUILTIN\Users: Write`.
 - `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are absent.
-- Object shards are `0/256`; local Worker account `MysticOSLotteryWorker` is absent.
+- Object shards are `0/256`; local Worker account `MysticLotteryWorker` is absent.
 
 This latest observation supersedes earlier contract/handoff text that stated the four child zones existed. The audit is read-only and did not mutate ACLs or create resources. The inherited Users Write ACE remains a hard blocker because the approved Worker token includes BUILTIN\Users; do not create the zones, provision the account, assign batch-logon rights, create the Local LSA secret, or start either pipe until the root DACL is remediated under separate explicit authorization and effective access is verified. Trust absence separately blocks service startup because trust loading fails closed.
 
