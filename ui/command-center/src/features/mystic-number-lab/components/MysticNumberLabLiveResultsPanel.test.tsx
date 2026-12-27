@@ -44,6 +44,36 @@ describe("MysticNumberLabLiveResultsPanel", () => {
     vi.unstubAllGlobals();
   });
 
+  it("uses the endpoint snapshot-check result for DEMO when no snapshot exists", async () => {
+    const noSnapshot: XSMBLiveResponse = {
+      sourceMode: "DEMO",
+      snapshot: null,
+    };
+    const onDataChange = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 404,
+        json: async () => noSnapshot,
+      }),
+    );
+
+    const { getByRole, queryByRole, unmount } = render(
+      createElement(MysticNumberLabLiveResultsPanel, { onDataChange }),
+    );
+
+    expect(
+      getByRole("status", { name: "Kiểm tra nguồn dữ liệu XSMB" }),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(onDataChange).toHaveBeenLastCalledWith(noSnapshot),
+    );
+    expect(getByRole("status", { name: "DEMO" })).toBeTruthy();
+    expect(queryByRole("status", { name: "Kiểm tra nguồn dữ liệu XSMB" })).toBeNull();
+    unmount();
+  });
+
   it("forwards the validated endpoint response to its Workbench consumer", async () => {
     const response = createLiveResponse();
     const onDataChange = vi.fn();
