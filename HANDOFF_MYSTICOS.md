@@ -1,3 +1,69 @@
+# CONTINUITY BRIEF — READ FIRST (2026-12-28)
+
+## Mục đích của tài liệu
+Đây là handoff vận hành, không phải nhật ký để người tiếp nhận tự suy luận. Khi mở tài liệu trên bất kỳ máy nào, đọc phần này trước rồi đến checkpoint mới nhất của đúng máy/workstream. Không hỏi người dùng phải làm gì, không yêu cầu nhắc lại bối cảnh. Tự đọc GitHub `main`, đối chiếu log/config/evidence đã có, rồi thực hiện bước tiếp theo trong phạm vi đã được duyệt. Nếu thiếu bằng chứng, thực hiện phép kiểm tra chỉ đọc để lấy bằng chứng; không biến thiếu dữ liệu thành câu hỏi cho người dùng.
+
+## Quy tắc xác định sự thật
+1. Mã nguồn và cấu hình hiện tại trên GitHub `main` xác định hành vi dự kiến; log/output thực tế của đúng máy xác định điều đã xảy ra.
+2. Mỗi kết luận phải gắn với máy (M1/M2), thời điểm, nguồn và mức độ: **PASS**, **FAIL**, **NOT VERIFIED**, hoặc **HYPOTHESIS**.
+3. Không chuyển bằng chứng giữa M1 và M2. Không dùng kết quả test/source review để khẳng định runtime/production đã chạy.
+4. Trước khi sửa tài liệu hoặc source, fetch phiên bản mới nhất trên `main`; khi cập nhật file, dùng blob SHA vừa fetch và đọc lại sau commit.
+5. Làm trực tiếp trên `main`; không branch/PR, không GitHub Actions CI. Bảo toàn mọi local modification, untracked file, backup và dữ liệu hiện có. Không stage/commit các file ngoài phạm vi.
+6. Không yêu cầu PowerShell để đọc source đã có trên GitHub. PowerShell chỉ dùng cho bằng chứng cục bộ, thay đổi cục bộ, gate, commit/push. Trong PowerShell tuyệt đối không dùng `exit` vì sẽ đóng phiên shell; dùng nhánh điều kiện/ `return` phù hợp.
+7. Không chạy lại gate đã PASS nếu không có thay đổi liên quan. Không thực hiện thao tác phá hủy hoặc thay đổi quyền/identity/service/task nếu chưa có phê duyệt cụ thể.
+
+## MACHINE-1 RESUME BRIEF — READ THIS FIRST
+
+### Workstream
+`MysticOS LotteryEvidenceCapture — P1-A2 Windows Supervisor / native broker`
+
+### Trạng thái đã chốt
+- M1 là Windows 10 Pro x64, độc lập trong `WORKGROUP`; không có AD/domain. gMSA không áp dụng.
+- ID-01: hướng identity đã chọn là dedicated local worker account, tách biệt với `NT SERVICE\\MysticOSSupervisor`.
+- .NET 8 SDK x64 version `8.0.428` đã cài và xác minh PASS; runtimes `8.0.14` và `8.0.34` đã được ghi nhận.
+- Node production composition và các targeted tests đã được push trước đó; đây không phải bằng chứng native broker hoặc production acceptance.
+- Token-only worker acquisition gần nhất được ghi nhận là fail-closed do xuất hiện SID chưa được phê duyệt `S-1-2-1`; SID `S-1-5-15` (This Organization) cũng xuất hiện trên WORKGROUP và chưa được giải thích. Không thêm hai SID này vào allowlist để làm test pass.
+- Các quyết định ID-02…ID-07 và ranh giới provisioning được mô tả tại checkpoint P1-A2 bên dưới. Chưa có quyền tự ý tạo/tinh chỉnh account, credential, logon rights, ACL hoặc Data Root.
+- P1-A2 hiện vẫn **OPEN — NOT PASS — PRODUCTION BLOCKED**. Không bật live capture.
+
+### Việc tiếp theo — tự thực hiện, không hỏi người dùng
+1. Fetch GitHub `main` HEAD và đọc các file P1-A2 liên quan trước khi hành động: `P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md`, `WindowsWorkerTokenProvider.cs`, `WindowsWorkerLaunchPreflight.cs`, `WindowsJobSession.cs`, `WindowsSupervisorServiceHost.cs`, cùng test tương ứng. Xác định chính xác allowlist/validation hiện hành và các test đang chứng minh điều gì.
+2. Đối chiếu checkpoint M1 mới nhất và log thực tế trong cuộc hội thoại. Mọi kết quả M1 mới hơn checkpoint 2026-12-24 phải được ưu tiên; không lặp lại kết luận lịch sử “service chưa tồn tại” nếu đã có output mới về `Get-Service MysticOSSupervisor`.
+3. Thực hiện kiểm tra **chỉ đọc** trên M1 để xác định trạng thái hiện tại của service/process, binary path/version/hash, service account, và kết quả token probe gần nhất. Không cài, start/stop/restart service; không build/publish nếu chưa có chấp thuận cho chính bước đó.
+4. Truy nguyên vì sao token có SID `S-1-2-1` và `S-1-5-15` từ output/token group thực tế và contract hiện hành. Chỉ đề xuất thay đổi nếu có giải thích được bằng chứng và đánh giá security; giữ nguyên fail-closed. Không mở rộng allowlist theo phỏng đoán.
+5. Sau khi có bằng chứng mới, cập nhật phần M1 trong tài liệu này bằng checkpoint có timestamp, exact output/marker, kết luận và một bước tiếp theo duy nhất. Đọc lại file trên GitHub để xác minh commit.
+6. Chỉ tiến tới provisioning hoặc thay đổi ACL/credential/logon rights sau khi có phê duyệt riêng, rõ đối tượng và phạm vi. Sau mọi thay đổi được duyệt, kiểm tra targeted gates và runtime evidence tương ứng; chỉ chốt DONE khi điều kiện acceptance liên quan PASS và push `origin/main` thành công.
+
+### Các thao tác bị khóa nếu chưa được duyệt riêng
+- Tạo/xóa/đổi mật khẩu worker account hoặc service account.
+- Cấp `SeBatchLogonRight`, deny-logon rights, user rights hoặc thay membership nhóm.
+- Tạo/đọc/đổi LSA Private Data secret hoặc DPAPI/credential material.
+- Sửa filesystem/pipe/service ACL, SID allowlist hoặc integrity level.
+- Install/start/stop/restart/reconfigure service; publish/copy binary vào deployment location.
+- Thay Data Root, mở route/scheduler hoặc chạy live capture.
+- Bất kỳ thao tác nào làm suy yếu fail-closed để vượt qua token test.
+
+### Điều kiện đóng P1-A2
+Không đánh dấu PASS chỉ vì build thành công hoặc service ở trạng thái Running. Cần bằng chứng cho toàn bộ đường đi đã phê duyệt: worker identity/token đúng SID và group/privilege/integrity; credential acquisition fail-closed; broker client authentication và pipe ACL; executable/manifest integrity; suspended launch → Job Object assignment → token/process verification → resume; stdio/protocol relay; recovery/shutdown behavior; targeted tests và M1 runtime evidence. Các tiêu chí chính xác phải theo contract P1-A2 hiện hành, không tự bổ sung hoặc bỏ qua.
+
+## MACHINE-2 RESUME BRIEF — XSMB
+
+- Workstream: `Mystic Number Lab / XSMB live collector`.
+- Numeric JSON prize normalization đã được sửa, targeted Prettier/ESLint/TypeScript/Vitest PASS trước merge; merge và push đã xác minh tại commit `2bca98463be699f406e526b9ff5fd94c999d271c`.
+- Historical archive ngày 2026-12-27 đã được Node đọc lại và SHA-256 đối chiếu PASS; archive không phải bằng chứng scheduled live collection.
+- Task `\\MysticOS-XSMB-Live-Collector` đã được kiểm tra principal/profile và daily schedule; lần chạy cũ có result `0x41306` (terminated), không phải success.
+- Source compatibility review với Node 24.18.x không phát hiện lý do cần sửa entrypoint, nhưng không chứng minh task đã chạy thành công.
+- Scheduled production snapshot và recurring collection vẫn **NOT VERIFIED**.
+- Next action: sau lịch 18:35 +07:00 ngày 2026-12-28, thực hiện read-only kiểm tra LastRunTime/LastTaskResult/NextRunTime, status và snapshot tại LocalAppData đúng principal; xác minh schema, ngày, 27 kết quả, fetchedAt và canonical Node contentHash. Không chạy collector thủ công, không sửa task, không ghi đè snapshot.
+
+## Cách tiếp tục khi mở tài liệu
+- Chọn đúng workstream theo máy đang làm; không trộn M1 P1-A2 với M2 XSMB.
+- Đọc checkpoint mới nhất của workstream đó ở cuối tài liệu; checkpoint mới hơn supersedes kết luận cũ khi nêu rõ điều gì được thay thế.
+- Tự thực hiện bước tiếp theo đã ghi. Nếu bước đó là read-only, làm ngay bằng nguồn/công cụ đã kết nối. Nếu bước tiếp theo cần quyền chưa được cấp, dừng ở ranh giới đó và tiếp tục phân tích source/evidence trong phạm vi an toàn; không hỏi người dùng phải chọn việc kế tiếp.
+- Kết thúc mỗi phiên bằng một checkpoint cập nhật: trạng thái, bằng chứng mới, việc đã/không làm, rủi ro còn mở, và next action cụ thể có điều kiện hoàn tất.
+
+---
+
 # MysticOS — Handoff / Chuyển máy
 
 > Checkpoint được lập ngày 2026-12-13 (UTC). Nguồn đối chiếu: nhánh `main` trên GitHub.
