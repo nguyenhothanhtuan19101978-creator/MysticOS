@@ -550,6 +550,7 @@ export function MysticNumberLabResearchWorkbench() {
   const [liveData, setLiveData] = useState<XSMBLiveResponse>({
     sourceMode: "DEMO",
     snapshot: null,
+    collectorStatus: null,
   });
   const [liveDataChecked, setLiveDataChecked] = useState(false);
   const handleLiveDataChange = useCallback((data: XSMBLiveResponse) => {
