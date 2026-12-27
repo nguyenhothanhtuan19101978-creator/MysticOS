@@ -68,7 +68,11 @@ The lifecycle integration is now present on `main`:
 - `--windows-supervisor-control-pipe-smoke`: PASS.
 - `--windows-supervisor-control-protocol-smoke`: PASS.
 - `--windows-supervisor-control-client-smoke`: PASS, including active-request drain and admission-close rejection.
-- The smoke batch stopped at the Control Client failure before running Object Publication, Worker Environment and Job Object smokes. Those three are not claimed as passed by this evidence.
+- `--windows-object-publication-smoke`: PASS.
+- `--windows-worker-environment-smoke`: PASS.
+- `--windows-job-smoke`: PASS.
+- All six targeted native smokes are now confirmed PASS across the M1 runs: Control Pipe, Control Protocol, Control Client (active-request drain and closed-admission rejection), Object Publication, Worker Environment and Job Object.
+- No service was installed or started. These results establish compilation and targeted native smoke behavior, not live service acceptance.
 - No service was installed or started. These results establish compilation and targeted control-channel behavior, not live service acceptance.
 
 ## Acceptance evidence still required
