@@ -135,11 +135,13 @@ internal sealed class WindowsSupervisorControlPipeServer : IDisposable
             throw new InvalidOperationException("SUPERVISOR_CONTROL_PIPE_DACL_NOT_PROTECTED");
 
         var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier));
+        // PipeAccessRule automatically adds Synchronize to an Allow ACE.
+        var expectedRights = PipeAccessRights.ReadWrite | PipeAccessRights.Synchronize;
         if (rules.Count != 1 ||
             rules[0] is not PipeAccessRule rule ||
             rule.AccessControlType != AccessControlType.Allow ||
             rule.IsInherited ||
-            rule.PipeAccessRights != PipeAccessRights.ReadWrite ||
+            rule.PipeAccessRights != expectedRights ||
             rule.IdentityReference is not SecurityIdentifier sid ||
             !sid.Equals(SupervisorSid))
             throw new InvalidOperationException("SUPERVISOR_CONTROL_PIPE_DACL_NOT_EXACT");
