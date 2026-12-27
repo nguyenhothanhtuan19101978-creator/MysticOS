@@ -654,3 +654,19 @@ Owner supplied successful output for a separate read-only verifier:
 The verifier checked protected DACL, canonical order, Administrators owner, exact rule count (two ACEs on Data/audit/control/state; three on objects), Allow-only explicit ACEs, no inheritance, exact inheritance and propagation flags, exact expected access masks, and the allowed SID set. The expected principal set is SYSTEM and BUILTIN\\Administrators on Data and SQLite zones; objects additionally has only the exact Supervisor service SID with Traverse, Read Attributes, Read Permissions and Synchronize.
 
 This is exact descriptor readback, not a Windows AccessCheck/effective-access test under the future Worker token. Worker ACEs remain pending the actual local Worker SID. The publisher's directory validator still requires the four-principal DACL on objects, sha256 and each shard; those entries are not yet provisioned. No Worker account, user right, LSA secret, Trust material or pipe was created by this step.
+
+### 9.5 M1 execution evidence delta — 2026-12-27
+
+This subsection supersedes the stale M1 provisioning statements in Sections 9.3–9.4 where they conflict with the owner-supplied execution evidence. It does not relax any publication-tree or production acceptance requirement.
+
+- The local standard Worker account `MysticLotteryWorker` now exists on M1 with observed SID `S-1-5-21-3186558592-541748550-4220945294-1008`; its only ordinary local group membership is `BUILTIN\Users`.
+- M1 readback confirms `SeBatchLogonRight` assigned, `SeDenyInteractiveLogonRight` and `SeDenyRemoteInteractiveLogonRight` assigned, and `SeServiceLogonRight` not assigned.
+- Worker ACEs now exist on exactly `Data\audit`, `Data\control`, and `Data\state` (Modify), and `Data\objects` (Read & Execute). No Worker ACE exists on the Data Root. The five existing target DACLs remain protected; SYSTEM and Administrators Full Control ACEs remain; the restricted Supervisor ACE on `objects` remains.
+- A real batch-logon Worker token test verified create/write/rename/delete in the three SQLite zones, listing `objects`, denial of object writes, and denial of Data Root listing/writes. It did not test reading an existing object file.
+- These results do not provision the LSA secret, `objects\sha256`, the 256 shards, Trust material, or the Supervisor service. No actual Supervisor service token or effective Supervisor access has been verified.
+- The publication server must remain stopped until the complete object tree and its exact DACLs are provisioned and validated, object-file read access is tested, Supervisor publish access is tested under the actual service token, and the signed deployment trust inputs are provisioned.
+- The service still has no integrated Node launch, separate command/publication/control channel lifecycle, JSONL relay, ready-frame admission, or graceful drain/stop protocol.
+
+Owner-supplied markers: `P1_A2_ID02_ID05_PROVISIONING=PASS`, `P1_A2_WORKER_ACL_READBACK=COMPLETE`, and `P1_A2_ID04_WORKER_EFFECTIVE_ACCESS=PASS`.
+
+Do not repeat successful Worker provisioning, ACL remediation or effective-access tests. Do not store or request the Worker password. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
