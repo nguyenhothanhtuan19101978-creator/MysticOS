@@ -443,3 +443,15 @@ The one-shot credential read diagnostic stops the service before it reaches Runn
 Do not reset the Worker password, change Worker account/group/user-right policy, change credential or parent ACLs, or remove the retained LSA Secret. Do not launch Node or capture until a separate token-only validation and subsequent service lifecycle acceptance have been authorized.
 
 See [P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md](./P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md) for the complete evidence, implementation details, source blob SHAs and resume instructions.
+
+<!-- P1-A2-M1-TOKEN-DIAGNOSTIC-2026-12-27 -->
+## P1-A2 M1 token acquisition status — 2026-12-27
+
+- Release build and synthetic token-policy smoke: PASS.
+- Actual Supervisor-context token-only acquisition: FAIL — fail-closed on enabled SID S-1-2-1 (Console Logon).
+- Diagnostic captured TokenUser, primary group RID 513, SessionId 0, AuthenticationId 0x000000000234959E, and all 12 TokenGroups SID/Attributes.
+- Event 4624 correlation confirms Batch logon (Type 4) and matches the token AuthenticationId. Five Worker logon events in the 7-day audit were all Type 4.
+- M1 is WORKGROUP / not domain joined, yet the token contains enabled S-1-5-15 (This Organization), which remains unexplained. Enabled Local (S-1-2-0), Console Logon (S-1-2-1) and NTLM Authentication (S-1-5-64-10) require explicit classification.
+- No allowlist expansion, account/credential/ACL/user-right change, Worker process, Node launch or capture occurred. Service is Stopped.
+
+Next: investigate special SID provenance and define a least-privilege token policy without silently accepting unknown enabled groups. P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
