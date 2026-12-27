@@ -73,6 +73,9 @@ if (args.Length == 2 && args[0] == "--job-descendant-probe")
 if (args.Length == 1 && args[0] == "--windows-worker-lsa-api-smoke")
     return WindowsWorkerTokenProvider.RunLsaApiSurfaceSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-worker-lsa-secret-interop-probe")
+    return WindowsWorkerTokenProvider.RunCredentialSecretInteropProbe();
+
 if (args.Length == 1 && args[0] == "--windows-worker-token-policy-smoke")
     return WindowsWorkerTokenProvider.RunWorkerTokenPolicySmoke();
 
