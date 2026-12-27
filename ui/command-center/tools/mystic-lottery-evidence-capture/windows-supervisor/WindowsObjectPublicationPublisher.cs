@@ -1,5 +1,10 @@
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
 
 namespace MysticOS.WindowsSupervisor;
 
@@ -10,13 +15,31 @@ namespace MysticOS.WindowsSupervisor;
 internal sealed class WindowsObjectPublicationPublisher
 {
     private const int DefaultMaximumObjectBytes = 64 * 1024 * 1024;
+    private const uint GenericWrite = 0x40000000;
+    private const uint DeleteAccess = 0x00010000;
+    private const uint CreateNew = 1;
+    private const uint FileAttributeNormal = 0x00000080;
+    private const uint FileShareAll = 0x00000007;
+    private const uint FileRenameInfo = 3;
+    private const uint FileDispositionInfo = 4;
+    private const string SupervisorServiceSid =
+        "S-1-5-80-1981394911-4285399649-182206739-3858481678-1332187504";
     private static readonly Regex KeyPattern = new(
         "^sha256/([a-f0-9]{2})/([a-f0-9]{64})$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly SecurityIdentifier LocalSystem =
+        new(WellKnownSidType.LocalSystemSid, null);
+    private static readonly SecurityIdentifier Administrators =
+        new(WellKnownSidType.BuiltinAdministratorsSid, null);
+    private static readonly SecurityIdentifier OwnerRights = new("S-1-3-4");
     private readonly string objectRoot;
     private readonly int maximumObjectBytes;
+    private readonly SecurityIdentifier workerSid;
 
-    internal WindowsObjectPublicationPublisher(string objectRoot, int maximumObjectBytes = DefaultMaximumObjectBytes)
+    internal WindowsObjectPublicationPublisher(
+        string objectRoot,
+        int maximumObjectBytes = DefaultMaximumObjectBytes,
+        SecurityIdentifier? workerSid = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(objectRoot);
         if (maximumObjectBytes < 1 || maximumObjectBytes > DefaultMaximumObjectBytes)
@@ -24,6 +47,7 @@ internal sealed class WindowsObjectPublicationPublisher
 
         this.objectRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(objectRoot));
         this.maximumObjectBytes = maximumObjectBytes;
+        this.workerSid = workerSid ?? WindowsWorkerTokenProvider.ResolveWorkerSidForPublication();
         EnsureExistingDirectoryChain(this.objectRoot);
     }
 
@@ -55,52 +79,56 @@ internal sealed class WindowsObjectPublicationPublisher
         if (File.Exists(targetPath))
         {
             VerifyExistingObject(targetPath, digest, bytes);
+            ValidatePublishedObjectAcl(targetPath);
             return publicationKey;
         }
 
         var temporaryPath = Path.Combine(shardDirectory, ".pending-" + Guid.NewGuid().ToString("N"));
-        try
+        using var handle = CreateFileW(
+            temporaryPath,
+            GenericWrite | DeleteAccess,
+            FileShareAll,
+            IntPtr.Zero,
+            CreateNew,
+            FileAttributeNormal,
+            IntPtr.Zero);
+        if (handle.IsInvalid)
+            throw new IOException("PUBLICATION_STAGING_CREATE_FAILED", Marshal.GetExceptionForHR(
+                Marshal.GetHRForLastWin32Error()));
+
+        using (var stream = new FileStream(handle, FileAccess.Write, 64 * 1024, isAsync: false))
         {
-            using (var stream = new FileStream(
-                temporaryPath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                64 * 1024,
-                FileOptions.WriteThrough))
+            var published = false;
+            try
             {
                 stream.Write(bytes);
                 stream.Flush(true);
-            }
 
-            File.SetAttributes(temporaryPath, FileAttributes.ReadOnly);
-            try
-            {
-                // Same-directory rename is atomic on the target volume and does not replace.
-                File.Move(temporaryPath, targetPath, false);
-            }
-            catch (IOException) when (File.Exists(targetPath))
-            {
-                VerifyExistingObject(targetPath, digest, bytes);
-            }
+                // The retained handle already has DELETE access. Applying the protected
+                // final DACL now removes path-based publisher write/delete access without
+                // revoking the access already granted to this handle.
+                FileSystemAclExtensions.SetAccessControl(
+                    new FileInfo(temporaryPath), CreatePublishedObjectSecurity());
 
-            return publicationKey;
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
                 try
                 {
-                    File.SetAttributes(temporaryPath, FileAttributes.Normal);
-                    File.Delete(temporaryPath);
+                    RenameByHandle(stream.SafeFileHandle, targetPath);
+                    published = true;
                 }
-                catch
+                catch (IOException) when (File.Exists(targetPath))
                 {
-                    // Preserve the original publication failure; orphan inventory detects leftovers.
+                    VerifyExistingObject(targetPath, digest, bytes);
+                    ValidatePublishedObjectAcl(targetPath);
                 }
             }
+            finally
+            {
+                if (!published)
+                    MarkForDeletion(stream.SafeFileHandle);
+            }
         }
+
+        return publicationKey;
     }
 
     internal static int RunSmoke()
@@ -110,11 +138,12 @@ internal sealed class WindowsObjectPublicationPublisher
         Directory.CreateDirectory(root);
         try
         {
-            var payload = System.Text.Encoding.UTF8.GetBytes("MysticOS immutable publication smoke");
+            var testWorkerSid = new SecurityIdentifier("S-1-5-21-111111111-222222222-333333333-1001");
+            var payload = Encoding.UTF8.GetBytes("MysticOS immutable publication smoke");
             var digest = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
             var key = "sha256/" + digest[..2] + "/" + digest;
             var contentHash = "sha256:" + digest;
-            var publisher = new WindowsObjectPublicationPublisher(root, 1024);
+            var publisher = new WindowsObjectPublicationPublisher(root, 1024, testWorkerSid);
 
             if (!StringComparer.Ordinal.Equals(publisher.Publish(key, contentHash, payload), key) ||
                 !StringComparer.Ordinal.Equals(publisher.Publish(key, contentHash, payload), key))
@@ -123,6 +152,7 @@ internal sealed class WindowsObjectPublicationPublisher
             var target = Path.Combine(root, "sha256", digest[..2], digest);
             if (!File.ReadAllBytes(target).AsSpan().SequenceEqual(payload))
                 throw new InvalidOperationException("PUBLICATION_BYTE_PRESERVATION_SMOKE_FAILED");
+            ValidatePublishedObjectAcl(target, testWorkerSid);
 
             try
             {
@@ -148,6 +178,8 @@ internal sealed class WindowsObjectPublicationPublisher
             Console.WriteLine("OBJECT_PUBLICATION_HASH_AND_KEY=PASS");
             Console.WriteLine("OBJECT_PUBLICATION_NO_OVERWRITE=PASS");
             Console.WriteLine("OBJECT_PUBLICATION_COLLISION_VERIFICATION=PASS");
+            Console.WriteLine("OBJECT_PUBLICATION_FINAL_DACL=PASS");
+            Console.WriteLine("OBJECT_PUBLICATION_HANDLE_RENAME=PASS");
             return 0;
         }
         finally
@@ -158,6 +190,121 @@ internal sealed class WindowsObjectPublicationPublisher
                 catch { }
             }
             Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private FileSecurity CreatePublishedObjectSecurity()
+    {
+        var security = new FileSecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.AddAccessRule(new FileSystemAccessRule(
+            LocalSystem, FileSystemRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(
+            Administrators, FileSystemRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(
+            workerSid, FileSystemRights.ReadAndExecute, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(
+            new SecurityIdentifier(SupervisorServiceSid), FileSystemRights.Read, AccessControlType.Allow));
+        // OWNER RIGHTS suppresses the owner's implicit WRITE_DAC/READ_CONTROL grant.
+        security.AddAccessRule(new FileSystemAccessRule(
+            OwnerRights, FileSystemRights.ReadPermissions, AccessControlType.Allow));
+        return security;
+    }
+
+    private void ValidatePublishedObjectAcl(string path) =>
+        ValidatePublishedObjectAcl(path, workerSid);
+
+    private static void ValidatePublishedObjectAcl(string path, SecurityIdentifier expectedWorkerSid)
+    {
+        var security = FileSystemAclExtensions.GetAccessControl(
+            new FileInfo(path), AccessControlSections.Owner | AccessControlSections.Access);
+        if (!security.AreAccessRulesProtected)
+            throw new UnauthorizedAccessException("PUBLICATION_FINAL_DACL_NOT_PROTECTED");
+
+        var owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+        if (owner is null)
+            throw new UnauthorizedAccessException("PUBLICATION_FINAL_OWNER_INVALID");
+
+        var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier));
+        if (rules.Count != 5)
+            throw new UnauthorizedAccessException("PUBLICATION_FINAL_DACL_RULE_COUNT_INVALID");
+
+        var seenSystem = false;
+        var seenAdministrators = false;
+        var seenWorker = false;
+        var seenSupervisor = false;
+        var seenOwnerRights = false;
+        foreach (AuthorizationRule rule in rules)
+        {
+            if (rule is not FileSystemAccessRule access ||
+                access.AccessControlType != AccessControlType.Allow ||
+                access.IsInherited ||
+                access.InheritanceFlags != InheritanceFlags.None ||
+                access.PropagationFlags != PropagationFlags.None)
+                throw new UnauthorizedAccessException("PUBLICATION_FINAL_DACL_RULE_INVALID");
+
+            var sid = access.IdentityReference as SecurityIdentifier
+                ?? throw new UnauthorizedAccessException("PUBLICATION_FINAL_DACL_SID_INVALID");
+            var expected = sid.Equals(LocalSystem) || sid.Equals(Administrators)
+                ? FileSystemRights.FullControl | FileSystemRights.Synchronize
+                : sid.Equals(expectedWorkerSid)
+                    ? FileSystemRights.ReadAndExecute | FileSystemRights.Synchronize
+                    : sid.Equals(new SecurityIdentifier(SupervisorServiceSid))
+                        ? FileSystemRights.Read | FileSystemRights.Synchronize
+                        : sid.Equals(OwnerRights)
+                            ? FileSystemRights.ReadPermissions | FileSystemRights.Synchronize
+                            : (FileSystemRights)(-1);
+            if (access.FileSystemRights != expected)
+                throw new UnauthorizedAccessException("PUBLICATION_FINAL_DACL_RIGHTS_INVALID");
+
+            if (sid.Equals(LocalSystem) && !seenSystem) seenSystem = true;
+            else if (sid.Equals(Administrators) && !seenAdministrators) seenAdministrators = true;
+            else if (sid.Equals(expectedWorkerSid) && !seenWorker) seenWorker = true;
+            else if (sid.Equals(new SecurityIdentifier(SupervisorServiceSid)) && !seenSupervisor) seenSupervisor = true;
+            else if (sid.Equals(OwnerRights) && !seenOwnerRights) seenOwnerRights = true;
+            else throw new UnauthorizedAccessException("PUBLICATION_FINAL_DACL_PRINCIPAL_INVALID");
+        }
+
+        if (!seenSystem || !seenAdministrators || !seenWorker || !seenSupervisor || !seenOwnerRights)
+            throw new UnauthorizedAccessException("PUBLICATION_FINAL_DACL_PRINCIPAL_MISSING");
+    }
+
+    private static void RenameByHandle(SafeFileHandle handle, string targetPath)
+    {
+        var name = Encoding.Unicode.GetBytes(Path.GetFullPath(targetPath));
+        var bufferLength = checked(20 + name.Length);
+        var buffer = Marshal.AllocHGlobal(bufferLength);
+        try
+        {
+            for (var index = 0; index < bufferLength; index++)
+                Marshal.WriteByte(buffer, index, 0);
+            Marshal.WriteByte(buffer, 0, 0); // ReplaceIfExists = false.
+            Marshal.WriteIntPtr(buffer, 8, IntPtr.Zero); // Fully-qualified target path.
+            Marshal.WriteInt32(buffer, 16, name.Length);
+            Marshal.Copy(name, 0, IntPtr.Add(buffer, 20), name.Length);
+            if (!SetFileInformationByHandle(handle, FileRenameInfo, buffer, (uint)bufferLength))
+                throw new IOException("PUBLICATION_HANDLE_RENAME_FAILED", Marshal.GetExceptionForHR(
+                    Marshal.GetHRForLastWin32Error()));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static void MarkForDeletion(SafeFileHandle handle)
+    {
+        var buffer = Marshal.AllocHGlobal(1);
+        try
+        {
+            Marshal.WriteByte(buffer, 0, 1);
+            if (!SetFileInformationByHandle(handle, FileDispositionInfo, buffer, 1))
+                throw new IOException("PUBLICATION_STAGING_CLEANUP_FAILED", Marshal.GetExceptionForHR(
+                    Marshal.GetHRForLastWin32Error()));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
         }
     }
 
@@ -198,4 +345,22 @@ internal sealed class WindowsObjectPublicationPublisher
                 throw new InvalidDataException("PUBLICATION_REPARSE_POINT_REJECTED");
         }
     }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CreateFileW")]
+    private static extern SafeFileHandle CreateFileW(
+        string fileName,
+        uint desiredAccess,
+        uint shareMode,
+        IntPtr securityAttributes,
+        uint creationDisposition,
+        uint flagsAndAttributes,
+        IntPtr templateFile);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetFileInformationByHandle(
+        SafeFileHandle file,
+        uint fileInformationClass,
+        IntPtr fileInformation,
+        uint bufferSize);
 }
