@@ -614,27 +614,6 @@ internal sealed class WindowsObjectPublicationPublisher
             throw new InvalidDataException("PUBLICATION_EXISTING_OBJECT_CONFLICT");
     }
 
-    private static void EnsureExistingDirectoryChain(string path)
-    {
-        var fullPath = Path.GetFullPath(path);
-        var root = Path.GetPathRoot(fullPath)
-            ?? throw new InvalidDataException("PUBLICATION_ROOT_INVALID");
-        var current = root;
-        var relative = fullPath[root.Length..];
-        foreach (var segment in relative.Split(
-                     [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
-                     StringSplitOptions.RemoveEmptyEntries))
-        {
-            current = Path.Combine(current, segment);
-            if (!Directory.Exists(current))
-                throw new DirectoryNotFoundException("PUBLICATION_DIRECTORY_MISSING");
-            var attributes = File.GetAttributes(current);
-            if ((attributes & FileAttributes.ReparsePoint) != 0 ||
-                (attributes & FileAttributes.Directory) == 0)
-                throw new InvalidDataException("PUBLICATION_REPARSE_POINT_REJECTED");
-        }
-    }
-
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CreateFileW")]
     private static extern SafeFileHandle CreateFileW(
         string fileName,
