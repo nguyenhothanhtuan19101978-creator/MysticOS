@@ -111,6 +111,107 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
+    internal static int RunWorkerTokenPolicySmoke()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine("WORKER_TOKEN_POLICY_SMOKE=UNSUPPORTED_PLATFORM");
+            return 3;
+        }
+
+        try
+        {
+            var workerSid = new SecurityIdentifier("S-1-5-21-111111111-222222222-333333333-1001");
+            var usersSid = new SecurityIdentifier("S-1-5-32-545");
+            var validGroups = new (SecurityIdentifier Sid, uint Attributes)[]
+            {
+                (new SecurityIdentifier("S-1-1-0"), GroupEnabled),
+                (new SecurityIdentifier("S-1-5-3"), GroupEnabled),
+                (new SecurityIdentifier("S-1-5-11"), GroupEnabled),
+                (new SecurityIdentifier("S-1-5-113"), GroupEnabled),
+                (usersSid, GroupEnabled),
+                (new SecurityIdentifier("S-1-5-5-0-1001"), GroupEnabled | GroupLogonId)
+            };
+            VerifyWorkerGroupPolicy(workerSid, validGroups);
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, validGroups.Append((
+                    new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+                    GroupEnabled)).ToArray()),
+                "WORKER_TOKEN_POLICY_ADMIN_GROUP_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid,
+                    validGroups.Where(group => !group.Sid.Equals(usersSid)).ToArray()),
+                "WORKER_TOKEN_POLICY_MISSING_USERS_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, validGroups.Append((
+                    new SecurityIdentifier("S-1-5-5-0-1002"),
+                    GroupEnabled | GroupLogonId)).ToArray()),
+                "WORKER_TOKEN_POLICY_MULTIPLE_LOGON_SIDS_ACCEPTED");
+
+            VerifyRestrictedSidPolicy([workerSid, usersSid], workerSid);
+            ExpectPolicyRejection(
+                () => VerifyRestrictedSidPolicy([
+                    workerSid, usersSid,
+                    new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null)
+                ], workerSid),
+                "WORKER_TOKEN_POLICY_EXTRA_RESTRICTING_SID_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyRestrictedSidPolicy([workerSid], workerSid),
+                "WORKER_TOKEN_POLICY_INCOMPLETE_RESTRICTING_SIDS_ACCEPTED");
+
+            if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid) ||
+                !Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid))
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "Worker token policy smoke could not resolve required privilege LUIDs.");
+
+            VerifyWorkerPrivilegePolicy(
+                [new LuidAndAttributes { Luid = changeNotifyLuid, Attributes = 0 }],
+                changeNotifyLuid, impersonateLuid);
+            ExpectPolicyRejection(
+                () => VerifyWorkerPrivilegePolicy(
+                    [
+                        new LuidAndAttributes { Luid = changeNotifyLuid, Attributes = 0 },
+                        new LuidAndAttributes { Luid = impersonateLuid, Attributes = 0 }
+                    ],
+                    changeNotifyLuid, impersonateLuid),
+                "WORKER_TOKEN_POLICY_IMPERSONATE_PRIVILEGE_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerPrivilegePolicy([], changeNotifyLuid, impersonateLuid),
+                "WORKER_TOKEN_POLICY_EMPTY_PRIVILEGE_SET_ACCEPTED");
+
+            VerifyWorkerIntegrity(new SecurityIdentifier(MediumIntegritySid));
+            ExpectPolicyRejection(
+                () => VerifyWorkerIntegrity(new SecurityIdentifier("S-1-16-12288")),
+                "WORKER_TOKEN_POLICY_HIGH_INTEGRITY_ACCEPTED");
+
+            Console.WriteLine("WORKER_TOKEN_GROUP_ALLOWLIST=PASS");
+            Console.WriteLine("WORKER_TOKEN_RESTRICTING_SIDS_EXACT=PASS");
+            Console.WriteLine("WORKER_TOKEN_PRIVILEGE_ALLOWLIST=PASS");
+            Console.WriteLine("WORKER_TOKEN_MEDIUM_INTEGRITY=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_TOKEN_POLICY_SMOKE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+    }
+
+    private static void ExpectPolicyRejection(Action action, string acceptedFailureCode)
+    {
+        try
+        {
+            action();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(acceptedFailureCode);
+    }
+
     internal static SafeKernelHandle AcquireRestrictedPrimaryToken()
     {
         EnsureWindows();
@@ -313,19 +414,39 @@ internal static class WindowsWorkerTokenProvider
         if (!userSid.Equals(expectedSid))
             throw new UnauthorizedAccessException("WORKER_TOKEN_USER_SID_MISMATCH");
 
-        var groups = ReadSidAndAttributes(token, TokenGroups);
+        var groups = ReadSidAndAttributes(token, TokenGroups)
+            .Select(group => (
+                Sid: new SecurityIdentifier(group.Sid),
+                Attributes: group.Attributes))
+            .ToArray();
+        VerifyWorkerGroupPolicy(expectedSid, groups);
+    }
+
+    private static void VerifyWorkerGroupPolicy(
+        SecurityIdentifier expectedSid,
+        IReadOnlyList<(SecurityIdentifier Sid, uint Attributes)> groups)
+    {
         var usersEnabled = false;
+        var logonSidCount = 0;
+        var seenGroups = new HashSet<string>(StringComparer.Ordinal);
         foreach (var group in groups)
         {
-            var sid = new SecurityIdentifier(group.Sid);
+            var sid = group.Sid;
             if (sid.Equals(expectedSid))
                 continue;
 
             if ((group.Attributes & GroupLogonId) == GroupLogonId)
+            {
+                if (!sid.Value.StartsWith("S-1-5-5-", StringComparison.Ordinal))
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_INVALID");
+                logonSidCount++;
                 continue;
+            }
 
             if (!AllowedGroups.Contains(sid.Value))
                 throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_GROUP:" + sid.Value);
+            if (!seenGroups.Add(sid.Value))
+                throw new UnauthorizedAccessException("WORKER_TOKEN_DUPLICATE_GROUP:" + sid.Value);
 
             if (StringComparer.Ordinal.Equals(sid.Value, "S-1-5-32-545") &&
                 (group.Attributes & GroupEnabled) != 0)
@@ -334,6 +455,8 @@ internal static class WindowsWorkerTokenProvider
 
         if (!usersEnabled)
             throw new UnauthorizedAccessException("WORKER_TOKEN_USERS_GROUP_MISSING");
+        if (logonSidCount != 1)
+            throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_COUNT_INVALID");
     }
 
     private static void SetMediumIntegrity(SafeKernelHandle token)
@@ -383,19 +506,37 @@ internal static class WindowsWorkerTokenProvider
             Marshal.FreeHGlobal(restrictedFlag);
         }
 
-        var restrictingSids = ReadSidAndAttributes(token, TokenRestrictedSids);
-        var restrictedSidValues = restrictingSids
-            .Select(entry => new SecurityIdentifier(entry.Sid).Value)
-            .ToHashSet(StringComparer.Ordinal);
-        if (!restrictedSidValues.Contains(expectedSid.Value) ||
-            !restrictedSidValues.Contains("S-1-5-32-545"))
-            throw new UnauthorizedAccessException("WORKER_TOKEN_RESTRICTING_SID_MISMATCH");
+        var restrictingSids = ReadSidAndAttributes(token, TokenRestrictedSids)
+            .Select(entry => new SecurityIdentifier(entry.Sid))
+            .ToArray();
+        VerifyRestrictedSidPolicy(restrictingSids, expectedSid);
 
         var integritySid = ReadFirstSid(token, TokenIntegrityLevel);
-        if (!StringComparer.Ordinal.Equals(integritySid.Value, MediumIntegritySid))
-            throw new UnauthorizedAccessException("WORKER_TOKEN_INTEGRITY_NOT_MEDIUM");
+        VerifyWorkerIntegrity(integritySid);
 
         VerifyWorkerPrivileges(token);
+    }
+
+    private static void VerifyRestrictedSidPolicy(
+        IReadOnlyList<SecurityIdentifier> restrictingSids,
+        SecurityIdentifier expectedWorkerSid)
+    {
+        var actual = restrictingSids.Select(sid => sid.Value).ToArray();
+        var expected = new HashSet<string>(StringComparer.Ordinal)
+        {
+            expectedWorkerSid.Value,
+            "S-1-5-32-545"
+        };
+        if (actual.Length != expected.Count ||
+            actual.Distinct(StringComparer.Ordinal).Count() != expected.Count ||
+            !actual.ToHashSet(StringComparer.Ordinal).SetEquals(expected))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_RESTRICTING_SID_MISMATCH");
+    }
+
+    private static void VerifyWorkerIntegrity(SecurityIdentifier integritySid)
+    {
+        if (!StringComparer.Ordinal.Equals(integritySid.Value, MediumIntegritySid))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_INTEGRITY_NOT_MEDIUM");
     }
 
     private static List<LuidAndAttributes> ReadPrivilegesToDelete(SafeKernelHandle token)
@@ -437,23 +578,27 @@ internal static class WindowsWorkerTokenProvider
         {
             var count = Marshal.ReadInt32(buffer);
             var entrySize = Marshal.SizeOf<LuidAndAttributes>();
+            var privileges = new LuidAndAttributes[count];
             for (var index = 0; index < count; index++)
-            {
-                var entry = Marshal.PtrToStructure<LuidAndAttributes>(
+                privileges[index] = Marshal.PtrToStructure<LuidAndAttributes>(
                     IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
-                var isImpersonate = entry.Luid.Equals(impersonateLuid);
-                var isChangeNotify = entry.Luid.Equals(changeNotifyLuid);
-
-                if (isImpersonate)
-                    throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_PRESENT");
-                if (!isChangeNotify)
-                    throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_PRIVILEGE_PRESENT");
-            }
+            VerifyWorkerPrivilegePolicy(privileges, changeNotifyLuid, impersonateLuid);
         }
         finally
         {
             Marshal.FreeHGlobal(buffer);
         }
+    }
+
+    private static void VerifyWorkerPrivilegePolicy(
+        IReadOnlyList<LuidAndAttributes> privileges,
+        Luid changeNotifyLuid,
+        Luid impersonateLuid)
+    {
+        if (privileges.Any(entry => entry.Luid.Equals(impersonateLuid)))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_PRESENT");
+        if (privileges.Count != 1 || !privileges[0].Luid.Equals(changeNotifyLuid))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_PRIVILEGE_PRESENT");
     }
 
     private static SecurityIdentifier ReadFirstSid(SafeKernelHandle token, int informationClass)
