@@ -59,6 +59,7 @@ The lifecycle integration is now present on `main`:
 - `RunRelayAsync` signals readiness only after validating the Node Ready frame against the signed deployment manifest.
 - `ServiceMain` now creates the Worker-only Publication and WorkerCommand endpoints before launch, launches the verified Node executable and bundle with the restricted Worker token and allowlisted environment, authenticates WorkerCommand, creates the same-process Control loopback, and marks RUNNING only after Ready validation.
 - Runtime monitoring observes the retained Node process handle. STOP closes control admission, drains the active exchange, closes WorkerCommand to deliver EOF, waits for Node exit, and stops Publication after Node exit. Timeout paths fence the Job Object and report an incomplete drain.
+- A STOP signal already pending during synchronous startup preflight is now checked immediately before Node launch; startup is cancelled cleanly rather than starting a new Worker. STOP arriving during launch/connect/readiness continues through the registered startup cancellation and Job Object cleanup path.
 - `--windows-supervisor-control-client-smoke` exercises active-request drain and rejection after admission closes.
 
 **Verification evidence from M1:**
