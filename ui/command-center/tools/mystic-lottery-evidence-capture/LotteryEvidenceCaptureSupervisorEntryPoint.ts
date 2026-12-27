@@ -259,8 +259,9 @@ async function handleCommand(
 /**
  * Supervisor-owned JSON-lines worker protocol.
  *
- * stdin/stdout are intended to be anonymous inherited pipes from the native
- * supervisor. This process does not create a listener, HTTP route or named pipe.
+ * Production JSONL uses the authenticated WorkerCommand socket exclusively.
+ * Stream injection without a WorkerCommand path is supported only by tests.
+ * This process does not create a listener, HTTP route or named pipe.
  */
 export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
   options: LotteryEvidenceCaptureSupervisorEntryPointOptions = {},
@@ -276,12 +277,16 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
   try {
     const commandPipePath =
       options.workerCommandPipePath ?? process.env.MYSTICOS_WORKER_COMMAND_PIPE;
-    commandPipeRequested = Boolean(commandPipePath);
+    const hasInjectedTestStreams =
+      options.input !== undefined && options.output !== undefined;
+    commandPipeRequested = Boolean(commandPipePath) || !hasInjectedTestStreams;
     if (commandPipePath) {
       commandPipe = await (options.connectWorkerCommandPipe ??
         connectWindowsWorkerCommandPipe)(commandPipePath);
       input = commandPipe;
       output = commandPipe;
+    } else if (!hasInjectedTestStreams) {
+      throw new Error("BROKER_WORKER_COMMAND_PIPE_NOT_CONFIGURED");
     }
     if (
       args.length !== 2 ||
