@@ -57,10 +57,13 @@ function normalizeDrawDate(value: unknown): string | null {
   return null;
 }
 
+const XSMB_TIER_WIDTHS = [5, 5, 5, 5, 4, 4, 3, 2] as const;
+
 function normalizeTier(
   value: unknown,
   tier: XSMBTier,
   expected: number,
+  width: number,
 ): readonly string[] {
   const values = Array.isArray(value) ? value : [value];
   if (values.length !== expected) {
@@ -69,16 +72,24 @@ function normalizeTier(
     );
   }
   return values.map((item) => {
-    if (typeof item === "string" && /^\d{5}$/.test(item)) return item;
+    if (
+      typeof item === "string" &&
+      /^\\d+$/.test(item) &&
+      item.length <= width
+    ) {
+      return item.padStart(width, "0");
+    }
     if (
       typeof item === "number" &&
       Number.isSafeInteger(item) &&
       item >= 0 &&
-      item <= 99_999
+      item < 10 ** width
     ) {
-      return String(item).padStart(5, "0");
+      return String(item).padStart(width, "0");
     }
-    throw new Error(`XSMB tier ${tier} contains an invalid five-digit result.`);
+    throw new Error(
+      `XSMB tier ${tier} contains an invalid ${width}-digit result.`,
+    );
   });
 }
 
@@ -98,7 +109,12 @@ export function validateXSMBRecord(
   const results = {} as Record<XSMBTier, readonly string[]>;
   for (let index = 0; index < XSMB_TIERS.length; index += 1) {
     const tier = XSMB_TIERS[index]!;
-    results[tier] = normalizeTier(data[tier], tier, XSMB_TIER_COUNTS[index]!);
+    results[tier] = normalizeTier(
+      data[tier],
+      tier,
+      XSMB_TIER_COUNTS[index]!,
+      XSMB_TIER_WIDTHS[index]!,
+    );
   }
   if (
     data.g8 !== undefined &&
