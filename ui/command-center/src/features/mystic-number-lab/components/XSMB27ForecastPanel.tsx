@@ -1,4 +1,9 @@
 import { useState } from "react";
+import type { XSMBLiveResponse } from "./MysticNumberLabLiveResultsPanel";
+import {
+  generateXSMB27ReferenceProposals,
+  type XSMB27ProposalGeneration,
+} from "./XSMB27ReferenceProposalGenerator";
 
 export type XSMB27MethodId =
   | "shannon-entropy"
@@ -9,7 +14,8 @@ export type XSMB27MethodId =
   | "mssa"
   | "null-model"
   | "walk-forward"
-  | "conformal";
+  | "conformal"
+  | "uniform-reference";
 
 export interface XSMB27ResearchEvidenceRow {
   readonly methodId: XSMB27MethodId;
@@ -27,6 +33,7 @@ export interface XSMB27SelectedRun {
 }
 
 export interface XSMB27ForecastPanelProps {
+  readonly liveData: XSMBLiveResponse;
   readonly selectedRun: XSMB27SelectedRun | null;
   readonly sourceMode: "DEMO" | "LOCAL" | "PRODUCTION";
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
@@ -35,7 +42,7 @@ export interface XSMB27ForecastPanelProps {
 const METHODS: readonly {
   readonly id: XSMB27MethodId;
   readonly label: string;
-  readonly family: "tier" | "context" | "validation";
+  readonly family: "tier" | "context" | "validation" | "baseline";
 }[] = [
   {
     id: "shannon-entropy",
@@ -81,6 +88,11 @@ const METHODS: readonly {
     id: "conformal",
     label: "Kiểm định Conformal",
     family: "validation",
+  },
+  {
+    id: "uniform-reference",
+    label: "Bộ sinh tham chiếu Uniform Reference v1",
+    family: "baseline",
   },
 ];
 
@@ -155,7 +167,7 @@ const THREE_DIGIT_TARGET: ForecastTarget = {
 const SINGLE_LO_TARGET: ForecastTarget = {
   id: "single-lo",
   title: "3. Bạch thủ lô",
-  description: "1 số duy nhất trong tập 27 lô",
+  description: "1 số 2 chữ số trong không gian ứng viên 00–99",
   supportsTwoDigitEvidence: false,
   missingDataReason:
     "CHƯA ĐỦ DỮ LIỆU: schema XSMB mô tả 27 kết quả thuộc 8 giải, nhưng candidate parser còn pending_review; chưa có chuỗi 27 lô đã xác thực và phân phối dự báo theo từng ứng viên.",
@@ -164,7 +176,7 @@ const SINGLE_LO_TARGET: ForecastTarget = {
 const DOUBLE_LO_TARGET: ForecastTarget = {
   id: "double-lo",
   title: "4. Song thủ lô",
-  description: "1 cặp số trong tập 27 lô",
+  description: "1 cặp số khác nhau trong không gian ứng viên 00–99",
   supportsTwoDigitEvidence: false,
   missingDataReason:
     "CHƯA ĐỦ DỮ LIỆU: chưa có tập 27 lô từ các kỳ XSMB đã xác thực và phân phối dự báo theo từng cặp ứng viên.",
@@ -231,25 +243,44 @@ function formatDetail(
     .join(" ");
 }
 
+function formatProposal(
+  generation: XSMB27ProposalGeneration,
+  targetId: string,
+): string {
+  if (generation.status !== "ready") return "CHỜ XSMB LIVE";
+  const values = generation.proposals.values;
+  switch (targetId) {
+    case "special-two-digit":
+      return values.de;
+    case "special-three-digit":
+      return values.threeCang;
+    case "single-lo":
+      return values.bachThu;
+    case "double-lo":
+      return values.songThu.join(" · ");
+    default:
+      return "KHÔNG ÁP DỤNG";
+  }
+}
+
 function ResultTable({
   target,
   selectedRun,
   sourceMode,
   researchRows,
+  proposalGeneration,
 }: {
   readonly target: ForecastTarget;
   readonly selectedRun: XSMB27SelectedRun | null;
   readonly sourceMode: "DEMO" | "LOCAL" | "PRODUCTION";
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
+  readonly proposalGeneration: XSMB27ProposalGeneration;
 }) {
   const scopeIsXSMB =
     selectedRun !== null &&
     isXSMBScope(selectedRun.lotteryTypeId, selectedRun.regionId);
-  const canPublishTarget =
+  const canDisplayP3Metric =
     selectedRun !== null && scopeIsXSMB && target.supportsTwoDigitEvidence;
-  const proposalText = canPublishTarget
-    ? "Chưa phát hành dự báo"
-    : "CHƯA ĐỦ DỮ LIỆU";
 
   return (
     <section
@@ -284,28 +315,38 @@ function ResultTable({
                 method.id,
                 target.tierId,
               );
-              const metric = formatMetric(
-                matches,
-                target,
-                selectedRun,
-                scopeIsXSMB,
-              );
-              const detail = formatDetail(
-                matches,
-                target,
-                selectedRun,
-                scopeIsXSMB,
-              );
-              const status = !selectedRun
-                ? "CHƯA ĐỦ DỮ LIỆU"
-                : !scopeIsXSMB
-                  ? sourceMode + " · scope không phải XSMB"
-                  : canPublishTarget
-                    ? sourceMode + " · Chưa phát hành dự báo"
-                    : sourceMode + " · CHƯA ĐỦ DỮ LIỆU";
+              const isReferenceGenerator = method.id === "uniform-reference";
+              const proposalText = isReferenceGenerator
+                ? formatProposal(proposalGeneration, target.id)
+                : "—";
+              const metric = isReferenceGenerator
+                ? proposalGeneration.status === "ready"
+                  ? "Uniform Reference v1 · xorshift32"
+                  : "Chưa có snapshot LIVE hợp lệ"
+                : formatMetric(matches, target, selectedRun, scopeIsXSMB);
+              const detail = isReferenceGenerator
+                ? proposalGeneration.status === "ready"
+                  ? [
+                      "Seed " + proposalGeneration.proposals.seed,
+                      "Snapshot " + proposalGeneration.proposals.source.drawDate,
+                      ...proposalGeneration.proposals.limitations,
+                    ].join(" · ")
+                  : proposalGeneration.reason
+                : formatDetail(matches, target, selectedRun, scopeIsXSMB);
+              const status = isReferenceGenerator
+                ? proposalGeneration.status === "ready"
+                  ? "LIVE · mẫu tham chiếu, không phải dự báo"
+                  : "CHỜ LIVE · " + proposalGeneration.reason
+                : !selectedRun
+                  ? "CHƯA ĐỦ DỮ LIỆU"
+                  : !scopeIsXSMB
+                    ? sourceMode + " · scope không phải XSMB"
+                    : canDisplayP3Metric
+                      ? sourceMode + " · P3 mô tả, không sinh số"
+                      : sourceMode + " · CHƯA ĐỦ DỮ LIỆU";
 
               return (
-                <tr key={method.id}>
+                <tr key={method.id} data-method-id={method.id}>
                   <td style={{ ...cellStyle, fontWeight: 650 }}>
                     {method.label}
                   </td>
@@ -347,26 +388,33 @@ function ResultTable({
 }
 
 export function XSMB27ForecastPanel({
+  liveData,
   selectedRun,
   sourceMode,
   researchRows,
 }: XSMB27ForecastPanelProps) {
   const [includeFirstPrize, setIncludeFirstPrize] = useState(false);
+  const proposalGeneration = generateXSMB27ReferenceProposals(liveData);
   const scopeIsXSMB =
     selectedRun !== null &&
     isXSMBScope(selectedRun.lotteryTypeId, selectedRun.regionId);
 
   return (
-    <section aria-label="Khung kết quả dự đoán XSMB 27 lô" style={panelStyle}>
+    <section aria-label="Khung số tham chiếu XSMB · 4 hạng mục" style={panelStyle}>
       <header>
         <div style={{ fontSize: 16, fontWeight: 800 }}>
-          Kết quả dự đoán XSMB · 27 lô
+          XSMB · 4 hạng mục số tham chiếu
         </div>
         <p style={{ ...mutedStyle, marginTop: 5 }}>
           Mỗi hạng mục hiển thị riêng Số đề xuất, Chỉ số phân tích và Trạng thái
           dữ liệu. Chỉ nhận số liệu khi run khai báo lotteryTypeId=xsmb và
           regionId=north. Tập 27 lô tương ứng 27 kết quả thuộc 8 giải; dữ liệu
           parser phải qua review trước khi thành kết quả đã xác thực.
+        </p>
+        <p style={{ ...mutedStyle, marginTop: 5 }}>
+          Uniform Reference v1 chỉ sinh mẫu giả ngẫu nhiên có seed gắn với
+          snapshot LIVE hiện tại. Đây không phải dự báo, phân phối xác suất hay
+          khuyến nghị đặt cược; các chỉ số P3 không tham gia sinh số.
         </p>
         {selectedRun ? (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
@@ -392,6 +440,7 @@ export function XSMB27ForecastPanel({
         selectedRun={selectedRun}
         sourceMode={sourceMode}
         researchRows={researchRows}
+        proposalGeneration={proposalGeneration}
       />
 
       <section style={cardStyle}>
@@ -421,6 +470,7 @@ export function XSMB27ForecastPanel({
               selectedRun={selectedRun}
               sourceMode={sourceMode}
               researchRows={researchRows}
+              proposalGeneration={proposalGeneration}
             />
           </div>
         )}
@@ -431,6 +481,7 @@ export function XSMB27ForecastPanel({
         selectedRun={selectedRun}
         sourceMode={sourceMode}
         researchRows={researchRows}
+        proposalGeneration={proposalGeneration}
       />
 
       <ResultTable
@@ -438,6 +489,7 @@ export function XSMB27ForecastPanel({
         selectedRun={selectedRun}
         sourceMode={sourceMode}
         researchRows={researchRows}
+        proposalGeneration={proposalGeneration}
       />
 
       <ResultTable
@@ -445,6 +497,7 @@ export function XSMB27ForecastPanel({
         selectedRun={selectedRun}
         sourceMode={sourceMode}
         researchRows={researchRows}
+        proposalGeneration={proposalGeneration}
       />
     </section>
   );
