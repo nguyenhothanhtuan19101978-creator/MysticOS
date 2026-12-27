@@ -3,6 +3,7 @@ import type { XSMBLiveResponse, XSMBTierId } from "./XSMBLiveDataContract";
 
 export interface MysticNumberLabLiveResultsPanelProps {
   readonly onDataChange?: (data: XSMBLiveResponse) => void;
+  readonly compact?: boolean;
 }
 const TIER_LABELS: readonly { id: XSMBTierId; label: string }[] = [
   { id: "db", label: "Đặc biệt" },
@@ -33,6 +34,7 @@ function formatDate(value: string): string {
 
 export function MysticNumberLabLiveResultsPanel({
   onDataChange,
+  compact = false,
 }: MysticNumberLabLiveResultsPanelProps = {}) {
   const [data, setData] = useState<XSMBLiveResponse | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -56,7 +58,12 @@ export function MysticNumberLabLiveResultsPanel({
             ? next.snapshot === null
             : typeof next.snapshot === "object" &&
               next.snapshot !== null &&
-              !Array.isArray(next.snapshot));
+              !Array.isArray(next.snapshot)) &&
+          (next.collectorStatus === null ||
+            (typeof next.collectorStatus === "object" &&
+              ["running", "retrying", "success", "failed"].includes(
+                next.collectorStatus.status,
+              )));
         if (!sourceModeIsValid) {
           throw new Error(
             "XSMB endpoint returned an invalid source classification.",
@@ -98,6 +105,7 @@ export function MysticNumberLabLiveResultsPanel({
 
   const snapshot = data?.snapshot ?? null;
   const xsmbSourceMode = data?.sourceMode;
+  if (compact) return null;
   return (
     <section
       aria-label="Kết quả XSMB thực tế từ bộ thu local"
