@@ -255,12 +255,26 @@ public static class WindowsSupervisorServiceHost
                 controlServer?.Dispose();
                 workerCommand?.Dispose();
                 stopRegistration.Unregister(null);
+                if (relayTask is not null)
+                {
+                    try
+                    {
+                        await relayTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                    }
+                    catch (Exception relayError)
+                    {
+                        Console.Error.WriteLine($"WINDOWS_CONTROL_RELAY_CLEANUP={relayError.GetType().Name}");
+                    }
+                }
                 publicationStop.Cancel();
                 try
                 {
                     await publicationTask.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
                 }
-                catch (OperationCanceledException) { }
+                catch (Exception publicationError)
+                {
+                    Console.Error.WriteLine($"WINDOWS_PUBLICATION_CLEANUP={publicationError.GetType().Name}");
+                }
                 if (!session.WaitForProcessExit(worker, TimeSpan.Zero))
                 {
                     session.CloseLaunchGate();
