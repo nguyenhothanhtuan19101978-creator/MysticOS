@@ -159,11 +159,9 @@ internal static class WindowsWorkerTokenProvider
                 () => VerifyRestrictedSidPolicy([workerSid], workerSid),
                 "WORKER_TOKEN_POLICY_INCOMPLETE_RESTRICTING_SIDS_ACCEPTED");
 
-            if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid) ||
-                !Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid) ||
-                !Native.LookupPrivilegeValueW(null, "SeDebugPrivilege", out var debugLuid))
-                throw new Win32Exception(Marshal.GetLastWin32Error(),
-                    "Worker token policy smoke could not resolve required privilege LUIDs.");
+            var changeNotifyLuid = LookupPrivilegeLuid("SeChangeNotifyPrivilege");
+            var impersonateLuid = LookupPrivilegeLuid("SeImpersonatePrivilege");
+            var debugLuid = LookupPrivilegeLuid("SeDebugPrivilege");
 
             VerifyWorkerPrivilegePolicy(
                 [new LuidAndAttributes { Luid = changeNotifyLuid, Attributes = 0 }],
@@ -552,8 +550,7 @@ internal static class WindowsWorkerTokenProvider
 
     private static List<LuidAndAttributes> ReadPrivilegesToDelete(SafeKernelHandle token)
     {
-        if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+        var changeNotifyLuid = LookupPrivilegeLuid("SeChangeNotifyPrivilege");
 
         var buffer = ReadTokenInformation(token, TokenPrivileges);
         try
@@ -579,10 +576,8 @@ internal static class WindowsWorkerTokenProvider
 
     private static void VerifyWorkerPrivileges(SafeKernelHandle token)
     {
-        if (!Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
-        if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+        var impersonateLuid = LookupPrivilegeLuid("SeImpersonatePrivilege");
+        var changeNotifyLuid = LookupPrivilegeLuid("SeChangeNotifyPrivilege");
 
         var buffer = ReadTokenInformation(token, TokenPrivileges);
         try
@@ -599,6 +594,15 @@ internal static class WindowsWorkerTokenProvider
         {
             Marshal.FreeHGlobal(buffer);
         }
+    }
+
+    private static Luid LookupPrivilegeLuid(string privilegeName)
+    {
+        if (!Native.LookupPrivilegeValueW(null, privilegeName, out var luid))
+            throw new Win32Exception(
+                Marshal.GetLastWin32Error(),
+                $"LookupPrivilegeValueW failed for {privilegeName}.");
+        return luid;
     }
 
     private static void VerifyWorkerPrivilegePolicy(
@@ -800,10 +804,14 @@ internal static class WindowsWorkerTokenProvider
             SafeKernelHandle token, int tokenInformationClass, IntPtr tokenInformation,
             int tokenInformationLength, out int returnLength);
 
-        [DllImport("advapi32.dll", SetLastError = true)]
+        [DllImport(
+            "advapi32.dll",
+            CharSet = CharSet.Unicode,
+            ExactSpelling = true,
+            SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool LookupPrivilegeValueW(
-            string? systemName, string name, out Luid luid);
+            string? systemName, string privilegeName, out Luid luid);
 
         [DllImport("kernel32.dll")]
         internal static extern IntPtr LocalFree(IntPtr memory);
