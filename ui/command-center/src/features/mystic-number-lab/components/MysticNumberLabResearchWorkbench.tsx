@@ -15,7 +15,6 @@ import { createMysticNumberLabLocalDevRun } from "../research/LocalDevResearchCo
 import {
   evaluateResearchPreflight,
   UNCONFIGURED_RESEARCH_PREFLIGHT,
-  type ResearchPreflightVerificationFacts,
 } from "../research/ResearchPreflight";
 import type { P3MeasurementAdapterBundle } from "../research/P3MeasurementAdapterContract";
 import { generateXSMB27ReferenceProposals } from "./XSMB27ReferenceProposalGenerator";
@@ -36,15 +35,6 @@ export interface MysticNumberLabResearchExecutionPort {
     dataset: ResearchPipelineDataset,
     adapters: ResearchPipelineAdapters,
   ): Promise<ResearchPipelineRunExecution>;
-}
-
-export interface MysticNumberLabResearchWorkbenchProps {
-  /** Host-provided verifier facts for displaying Production readiness; not a security boundary. */
-  readonly preflightEvidence?: ResearchPreflightVerificationFacts;
-  /** Application-owned Production composition; the runtime still enforces production provenance. */
-  readonly onRunProduction?: (
-    runtime: MysticNumberLabResearchExecutionPort,
-  ) => Promise<ResearchPipelineRunExecution>;
 }
 
 interface RuntimeSession extends MysticNumberLabResearchExecutionPort {
@@ -535,10 +525,7 @@ function buildAlgorithmSignalRows(
   return rows;
 }
 
-export function MysticNumberLabResearchWorkbench({
-  preflightEvidence,
-  onRunProduction,
-}: MysticNumberLabResearchWorkbenchProps = {}) {
+export function MysticNumberLabResearchWorkbench() {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<WorkbenchTab>("setup");
   const [runs, setRuns] = useState<readonly ExperimentRunRecord[]>([]);
@@ -566,9 +553,7 @@ export function MysticNumberLabResearchWorkbench({
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const preflight = evaluateResearchPreflight(
-    preflightEvidence ?? UNCONFIGURED_RESEARCH_PREFLIGHT,
-  );
+  const preflight = evaluateResearchPreflight(UNCONFIGURED_RESEARCH_PREFLIGHT);
   const selectedRun = runs.find((run) => run.runId === selectedRunId);
   const algorithmRows = buildAlgorithmSignalRows(
     pipeline?.measurements ?? readPersistedMeasurements(snapshots),
@@ -849,24 +834,6 @@ export function MysticNumberLabResearchWorkbench({
         cause instanceof Error
           ? cause.message
           : "Local/Dev research execution failed.",
-      );
-    } finally {
-      setRunning(false);
-    }
-  }
-
-  async function runProduction() {
-    const session = sessionRef.current;
-    if (!session || !preflight.ready || !onRunProduction || running) return;
-    setRunning(true);
-    setError("");
-    try {
-      applyExecution(await onRunProduction(session));
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Production research execution failed.",
       );
     } finally {
       setRunning(false);
@@ -1190,11 +1157,9 @@ export function MysticNumberLabResearchWorkbench({
                       style={actionStyle}
                       disabled={
                         !preflight.ready ||
-                        !onRunProduction ||
                         running ||
                         !runtimeInitialization.runtime
                       }
-                      onClick={() => void runProduction()}
                     >
                       {running ? "Đang chạy…" : "Run production"}
                     </button>
@@ -1202,7 +1167,7 @@ export function MysticNumberLabResearchWorkbench({
                   <span style={mutedStyle}>
                     {runtimeInitialization.localDev
                       ? "Local/Dev không phụ thuộc Production preflight; dữ liệu demo được lưu trong kho riêng."
-                      : "Production cần preflight facts và application-owned execution callback."}
+                      : "Production Run đang khóa: cần verifier/composition do ứng dụng sở hữu và bằng chứng phê duyệt được xác minh."}
                   </span>
                 </div>
               </div>
