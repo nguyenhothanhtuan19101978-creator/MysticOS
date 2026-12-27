@@ -176,15 +176,10 @@ export class P3MeasurementAdapterRegistry {
 
     this.entries.set(key, entry);
     this.executors.set(key, adapter.run);
-    this.sourceBoundExecutors.set(
-      key,
-      createSourceBoundAttestation(entry),
-    );
+    this.sourceBoundExecutors.set(key, createSourceBoundAttestation(entry));
   }
 
-  resolveExecutor(
-    request: P3MeasurementAdapterRequest,
-  ): P3MeasurementExecutor {
+  resolveExecutor(request: P3MeasurementAdapterRequest): P3MeasurementExecutor {
     const descriptor = this.resolve(request);
     const executor = this.executors.get(registryKey(descriptor));
     if (!executor) {
@@ -234,10 +229,7 @@ export class P3MeasurementAdapterRegistry {
       throw new Error("P3 measurement adapter registry is empty.");
     }
     const key = registryKey(descriptor);
-    if (
-      !this.executors.has(key) ||
-      !this.sourceBoundExecutors.has(key)
-    ) {
+    if (!this.executors.has(key) || !this.sourceBoundExecutors.has(key)) {
       throw new Error(
         "Production P3 adapter must be registered through registerRegionalProductionAdapter.",
       );

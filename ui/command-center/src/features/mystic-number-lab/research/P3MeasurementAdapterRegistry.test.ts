@@ -42,9 +42,7 @@ describe("P3MeasurementAdapterRegistry", () => {
       "regional-p3",
       "regional-p3-secondary",
     ]);
-    expect(await registry.manifestHash()).toMatch(
-      /^sha256:[a-f0-9]{64}$/,
-    );
+    expect(await registry.manifestHash()).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(Object.isFrozen(registry.list())).toBe(true);
   });
 
@@ -66,9 +64,7 @@ describe("P3MeasurementAdapterRegistry", () => {
     registry.register(descriptor());
 
     expect(() =>
-      registry.register(
-        descriptor({ implementationHash: HASH_B }),
-      ),
+      registry.register(descriptor({ implementationHash: HASH_B })),
     ).toThrow(/cannot be replaced/i);
     expect(
       registry.resolve({
@@ -83,9 +79,7 @@ describe("P3MeasurementAdapterRegistry", () => {
     const registry = new P3MeasurementAdapterRegistry();
 
     expect(() =>
-      registry.register(
-        descriptor({ implementationHash: "not-a-hash" }),
-      ),
+      registry.register(descriptor({ implementationHash: "not-a-hash" })),
     ).toThrow(/SHA-256/i);
   });
 
@@ -105,13 +99,11 @@ describe("P3MeasurementAdapterRegistry", () => {
       executor,
     );
 
-    expect(
-      registry.resolveExecutorForStage().execute,
-    ).toBe(executor);
+    expect(registry.resolveExecutorForStage().execute).toBe(executor);
     expect(registry.isSourceBoundExecutor(entry)).toBe(false);
-    expect(() =>
-      registry.assertRegionalProductionExecutor(),
-    ).toThrow(/registerRegionalProductionAdapter/i);
+    expect(() => registry.assertRegionalProductionExecutor()).toThrow(
+      /registerRegionalProductionAdapter/i,
+    );
   });
 
   it("rejects replacement of a registered executor", () => {
@@ -123,21 +115,21 @@ describe("P3MeasurementAdapterRegistry", () => {
     };
     registry.registerExecutor(entry, executor);
 
-    expect(() =>
-      registry.registerExecutor(entry, executor),
-    ).toThrow(/cannot be replaced/i);
+    expect(() => registry.registerExecutor(entry, executor)).toThrow(
+      /cannot be replaced/i,
+    );
   });
 
   it("fails closed when a descriptor has no executable handler", () => {
     const registry = new P3MeasurementAdapterRegistry();
     registry.register(descriptor());
 
-    expect(() =>
-      registry.resolveExecutorForStage(),
-    ).toThrow(/no executable handler/i);
-    expect(() =>
-      registry.assertRegionalProductionExecutor(),
-    ).toThrow(/registerRegionalProductionAdapter/i);
+    expect(() => registry.resolveExecutorForStage()).toThrow(
+      /no executable handler/i,
+    );
+    expect(() => registry.assertRegionalProductionExecutor()).toThrow(
+      /registerRegionalProductionAdapter/i,
+    );
   });
 
   it("constructs source-bound executors only through the regional production factory", () => {
@@ -169,9 +161,7 @@ describe("P3MeasurementAdapterRegistry", () => {
       implementationHash: HASH_A,
       entrypointId: "regional-p3-consensus-verified-v1",
     });
-    expect(() =>
-      registry.assertRegionalProductionExecutor(),
-    ).not.toThrow();
+    expect(() => registry.assertRegionalProductionExecutor()).not.toThrow();
   });
 
   it("rejects a factory configuration whose adapter identity differs from the descriptor", () => {
