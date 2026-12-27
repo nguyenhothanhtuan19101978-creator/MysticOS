@@ -16,7 +16,7 @@ internal static class WindowsSupervisorControlPipeProtocol
     internal const int MaximumResponseFrameBytes = 65 * 1024 * 1024;
     internal const int MaximumSessionRequests = 65_536;
 
-    private static readonly byte[] LineFeed = [(byte)'\n'];
+    private static readonly byte[] LineFeed = new byte[] { (byte)'\n' };
     private static readonly Regex RequestIdPattern = new(
         "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", RegexOptions.CultureInvariant);
     private static readonly Regex AttemptIdPattern = new(
@@ -309,7 +309,7 @@ internal static class WindowsSupervisorControlPipeProtocol
                 "{\"protocolVersion\":1,\"requestId\":\"bad-1\",\"type\":\"health\",\"extra\":true}"),
                 seen));
         ExpectProtocolError("BROKER_REQUEST_JSON_INVALID",
-            () => ValidateRequestFrame([0xff], seen));
+            () => ValidateRequestFrame(new byte[] { 0xff }, seen));
 
         var digest = new string('a', 64);
         var ready = Encoding.UTF8.GetBytes(
@@ -345,8 +345,8 @@ internal static class WindowsSupervisorControlPipeProtocol
             var first = await reader.ReadFrameAsync(CancellationToken.None).ConfigureAwait(false);
             var second = await reader.ReadFrameAsync(CancellationToken.None).ConfigureAwait(false);
             var eof = await reader.ReadFrameAsync(CancellationToken.None).ConfigureAwait(false);
-            if (Encoding.UTF8.GetString(first ?? []) != "{\"one\":1}" ||
-                Encoding.UTF8.GetString(second ?? []) != "{\"two\":2}" || eof is not null)
+            if (Encoding.UTF8.GetString(first ?? Array.Empty<byte>()) != "{\"one\":1}" ||
+                Encoding.UTF8.GetString(second ?? Array.Empty<byte>()) != "{\"two\":2}" || eof is not null)
                 throw new InvalidOperationException("SUPERVISOR_CONTROL_PROTOCOL_JSONL_SPLIT_INVALID");
         }
 
