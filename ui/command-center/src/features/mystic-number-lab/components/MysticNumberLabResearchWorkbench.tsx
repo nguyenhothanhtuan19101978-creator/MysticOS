@@ -1237,8 +1237,8 @@ export function MysticNumberLabResearchWorkbench() {
                   <div style={mutedStyle}>
                     Lần chạy gần nhất:{" "}
                     {formatDate(liveData.collectorStatus?.lastAttemptAt)}
-                    {liveData.collectorStatus?.attempt !== null &&
-                    liveData.collectorStatus?.attempt !== undefined &&
+                    {liveData.collectorStatus &&
+                    liveData.collectorStatus.attempt !== null &&
                     liveData.collectorStatus.maxAttempts !== null
                       ? ` · Lần ${liveData.collectorStatus.attempt}/${liveData.collectorStatus.maxAttempts}`
                       : liveData.collectorStatus
