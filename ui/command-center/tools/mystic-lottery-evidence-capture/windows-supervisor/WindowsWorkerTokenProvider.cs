@@ -10,9 +10,9 @@ namespace MysticOS.WindowsSupervisor;
 internal static class WindowsWorkerTokenProvider
 {
     private const string WorkerAccount = "MysticOSLotteryWorker";
-    private const string CredentialSecretName = @"MysticOS\LotteryCaptureWorkerCredential";
+    private const string CredentialSecretName = "L$MysticOSLotteryCaptureWorkerCredential";
     private const string MediumIntegritySid = "S-1-16-8192";
-    private const uint PolicyGetPrivateInformation = 0x00000004;
+    private const uint SecretQueryValue = 0x0001;
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
     private const uint GroupEnabled = 0x00000004;
@@ -135,7 +135,8 @@ internal static class WindowsWorkerTokenProvider
     private static SafeKernelHandle LogonWorker()
     {
         IntPtr policy = IntPtr.Zero;
-        IntPtr secret = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr secretValue = IntPtr.Zero;
         IntPtr password = IntPtr.Zero;
         var passwordLength = 0;
         try
@@ -144,8 +145,9 @@ internal static class WindowsWorkerTokenProvider
             {
                 Length = Marshal.SizeOf<LsaObjectAttributes>()
             };
-            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes,
-                PolicyGetPrivateInformation, out policy);
+            // The policy handle is only an RPC context. LsaOpenSecret performs the
+            // access check against the secret object's DACL, so request no policy rights.
+            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes, 0, out policy);
             ThrowLsaStatus(status, "LsaOpenPolicy");
 
             var keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
@@ -157,18 +159,21 @@ internal static class WindowsWorkerTokenProvider
                     Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
                     MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
                 };
-                status = Native.LsaRetrievePrivateData(policy, ref key, out secret);
-                ThrowLsaStatus(status, "LsaRetrievePrivateData");
+                status = Native.LsaOpenSecret(policy, ref key, SecretQueryValue, out secretHandle);
+                ThrowLsaStatus(status, "LsaOpenSecret");
+                status = Native.LsaQuerySecret(
+                    secretHandle, out secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                ThrowLsaStatus(status, "LsaQuerySecret");
             }
             finally
             {
                 Marshal.FreeHGlobal(keyPointer);
             }
 
-            if (secret == IntPtr.Zero)
+            if (secretValue == IntPtr.Zero)
                 throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_EMPTY");
 
-            var value = Marshal.PtrToStructure<LsaUnicodeString>(secret);
+            var value = Marshal.PtrToStructure<LsaUnicodeString>(secretValue);
             passwordLength = value.Length;
             if (value.Buffer == IntPtr.Zero || passwordLength == 0 ||
                 (passwordLength & 1) != 0 || passwordLength > 4096)
@@ -207,14 +212,17 @@ internal static class WindowsWorkerTokenProvider
                 Marshal.FreeHGlobal(password);
             }
 
-            if (secret != IntPtr.Zero)
+            if (secretValue != IntPtr.Zero)
             {
-                var value = Marshal.PtrToStructure<LsaUnicodeString>(secret);
-                if (value.Buffer != IntPtr.Zero && value.Length > 0)
+                var value = Marshal.PtrToStructure<LsaUnicodeString>(secretValue);
+                if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                    value.Length <= 4096 && (value.Length & 1) == 0)
                     ZeroMemory(value.Buffer, value.Length);
-                _ = Native.LsaFreeMemory(secret);
+                _ = Native.LsaFreeMemory(secretValue);
             }
 
+            if (secretHandle != IntPtr.Zero)
+                _ = Native.LsaClose(secretHandle);
             if (policy != IntPtr.Zero)
                 _ = Native.LsaClose(policy);
         }
@@ -503,8 +511,14 @@ internal static class WindowsWorkerTokenProvider
             uint desiredAccess, out IntPtr policyHandle);
 
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
-        internal static extern int LsaRetrievePrivateData(
-            IntPtr policyHandle, ref LsaUnicodeString keyName, out IntPtr privateData);
+        internal static extern int LsaOpenSecret(
+            IntPtr policyHandle, ref LsaUnicodeString secretName,
+            uint desiredAccess, out IntPtr secretHandle);
+
+        [DllImport("advapi32.dll")]
+        internal static extern int LsaQuerySecret(
+            IntPtr secretHandle, out IntPtr currentValue,
+            IntPtr currentValueSetTime, IntPtr oldValue, IntPtr oldValueSetTime);
 
         [DllImport("advapi32.dll")]
         internal static extern int LsaFreeMemory(IntPtr buffer);
