@@ -58,7 +58,7 @@ public static class WindowsSupervisorServiceHost
         try
         {
             var identity = WindowsIdentity.GetCurrent().Name;
-            if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\\{ServiceName}"))
+            if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
             stage = "deployment-trust-verification";
@@ -164,9 +164,11 @@ public static class WindowsSupervisorServiceHost
                 var firstCompletion = await Task.WhenAny(readyValidated.Task, relayTask)
                     .WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token).ConfigureAwait(false);
                 if (firstCompletion != readyValidated.Task)
+                {
                     await relayTask.ConfigureAwait(false);
-                await readyValidated.Task.WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token)
-                    .ConfigureAwait(false);
+                    throw new InvalidOperationException("WORKER_RELAY_ENDED_BEFORE_READY");
+                }
+                await readyValidated.Task.ConfigureAwait(false);
                 Console.WriteLine("WINDOWS_WORKER_READY_VALIDATION=PASS");
 
                 controlClient = new WindowsSupervisorControlClient(controlConnection);
