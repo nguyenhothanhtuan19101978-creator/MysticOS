@@ -679,3 +679,54 @@ After baseline remediation, owner supplied a separate read-only exact descriptor
 The verifier checked exact access masks and flags in addition to protected DACL, canonical order, owner, ACE counts, explicit Allow-only entries, no inheritance and allowed SID set. This closes exact baseline DACL descriptor readback on all five targets.
 
 Still outstanding: Windows AccessCheck/effective-access tests under the actual Worker and Supervisor tokens; Worker SID ACEs; `objects\\sha256` and 256 shards; Trust; account/user rights/LSA secret; native broker integration and E2E. No account, right, secret, directory, pipe or live capture was provisioned by this step. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+## P1-A2 M1 execution checkpoint — 2026-12-27 (supersedes earlier provisioning status)
+
+This checkpoint records later owner-supplied execution evidence. Earlier sections above are historical snapshots and must not be used as the current M1 provisioning state where they conflict with this section.
+
+### Worker identity and logon policy — PASS
+
+- Local standard account: `MysticLotteryWorker`.
+- Actual M1 SID: `S-1-5-21-3186558592-541748550-4220945294-1008`.
+- Membership: `BUILTIN\Users` only; not Administrators.
+- `SeBatchLogonRight`: assigned and read back.
+- `SeDenyInteractiveLogonRight` and `SeDenyRemoteInteractiveLogonRight`: assigned and read back.
+- `SeServiceLogonRight`: not assigned.
+- LSA private secret `L$MysticOSLotteryCaptureWorkerCredential`: not created. The password remains in the operator's password manager and is not recorded here.
+- Owner-supplied marker: `P1_A2_ID02_ID05_PROVISIONING=PASS`.
+
+### Data Root DACL and effective Worker access — PASS
+
+Official Data Root remains `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Data`. The five existing directories retain protected DACLs and Administrators ownership. Parent `C:\ProgramData` and outer `LotteryEvidenceCapture` DACLs were not changed.
+
+Worker ACEs were applied only to:
+- `Data\audit`: Worker Modify.
+- `Data\control`: Worker Modify.
+- `Data\state`: Worker Modify.
+- `Data\objects`: Worker Read & Execute.
+
+No Worker ACE exists on the Data Root itself. SYSTEM and Administrators Full Control ACEs remain. The existing Supervisor restricted directory ACE on `objects` remains. No ACL change was made to `objects\sha256` or shard directories; those paths remain unprovisioned.
+
+Owner-supplied exact readback confirms protected DACLs and the expected explicit ACEs on all five directories. A real batch-logon Worker token impersonation test reports:
+- create/write/rename/delete in audit/control/state: PASS;
+- list objects: PASS;
+- write objects denied: PASS;
+- list/write Data Root denied: PASS.
+Marker: `P1_A2_ID04_WORKER_EFFECTIVE_ACCESS=PASS`.
+
+This test did not verify reading bytes from an existing object file because no object files/shards exist. It also did not establish the actual Supervisor service token or its effective access.
+
+### Remaining production blockers
+
+- `MysticOSSupervisor` is not installed; no actual Supervisor service process/token is available.
+- LSA Worker credential secret is absent.
+- Fixed Trust directory, independent public keyring, signed manifest and attestation are absent/unprovisioned.
+- `objects\sha256` and 256 shards are absent; no publication-tree DACL acceptance exists.
+- Native publication and command pipe components are not integrated into the service lifecycle.
+- Dedicated Supervisor control pipe is not implemented.
+- Node process launch, JSONL relay, ready-frame validation, graceful stop/drain and end-to-end broker tests are not integrated/accepted.
+- No live capture has been authorized or run.
+
+Do not repeat Worker account provisioning, logon-right assignment, Worker ACE remediation or the effective-access test without a specific new failure. Do not request or record the Worker password. Preserve the current Data Root and all existing directories.
+
+**Disposition:** Worker identity, selected logon rights, four scoped Worker ACEs and tested effective Worker access are PASS. Native service/broker, Trust provisioning, LSA secret, object publication tree and production E2E remain OPEN. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
