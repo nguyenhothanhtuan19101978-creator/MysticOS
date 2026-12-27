@@ -1386,3 +1386,25 @@ Keep the task and its configuration unchanged. Do not launch the collector manua
 - Public XSMB listings checked at 05:38 (+07:00) on 28/12/2026 showed today's draw scheduled for 18:15 and no 28/12 result yet; the latest complete listed draw was 27/12/2026. This makes `LOCAL` the truthful expected label for the current pre-draw hydration.
 - Newer-draw-date plugin change and regression test are committed on `main`; M2 still needs to fast-forward, run targeted Prettier/ESLint/TypeScript/Vitest, hydrate the snapshot from XoSoVN and verify the Vite endpoint hash/mode.
 - M1 P1-A2 is independent and remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+## M2 XSMB — tier-width validation and endpoint checkpoint — 2026-12-28
+
+### Prize digit-width rule published on main
+
+- Canonical widths: ĐB/G1–G3 = 5 digits; G4–G5 = 4 digits; G6 = 3 digits; G7 = 2 digits.
+- Collector normalization and Vite endpoint validation/tests now enforce the tier-specific widths.
+- Latest related code commit on `main`: `9e3c8b97b717365a29a61dae3830ef3a4ae5cb92` (`Format XSMB tier width assertions`); implementation commit: `3dc03c69d9c9c16514994012765ec6ba550f9aab`, test commit: `8ffef3385987e9aabe07e77a35bbfe749a905817`.
+
+### M2 runtime evidence supplied by operator
+
+- Endpoint checked through Caddy `5173` → Vite `5174`:
+  `https://localhost:5173/__mysticos/mystic-number-lab/xsmb-live-data`.
+- Result: HTTP 200; `XSMB_ENDPOINT=PASS`; `SOURCE=LOCAL`; `DATE=2026-12-27`; `COUNT=27/27`.
+- Endpoint snapshot hash matches `xsmb-latest.json`.
+- This verifies the local 27/12 snapshot and endpoint path; it does not establish a 28/12 LIVE draw or successful scheduled collection.
+
+### Remaining operational status
+
+- Scheduled Task automatic execution remains **NOT VERIFIED**. The actual `LIVE` check is pending the scheduled window at 18:35 (+07:00) on 2026-12-28.
+- M1 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+- The sole next action: after 18:35 (+07:00) today, re-check the endpoint and confirm `SOURCE=LIVE`, `DATE=2026-12-28`, `COUNT=27`. If those exact conditions are not met, preserve the observed result and do not mark LIVE/PASS.
