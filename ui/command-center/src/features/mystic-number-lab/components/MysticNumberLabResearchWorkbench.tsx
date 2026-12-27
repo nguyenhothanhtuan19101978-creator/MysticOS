@@ -860,9 +860,7 @@ export function MysticNumberLabResearchWorkbench() {
         onClick={() => (open ? setOpen(false) : openWorkbench())}
       >
         Mystic Number Lab
-        {runtimeInitialization.localDev
-          ? " · DEMO / 16 kỳ dữ liệu tổng hợp"
-          : " · Research"}
+        {runtimeInitialization.localDev ? " · LOCAL/DEV" : " · PRODUCTION"}
       </button>
       {open && (
         <section
@@ -900,22 +898,9 @@ export function MysticNumberLabResearchWorkbench() {
                   : "Research workflow · Production"}
               </div>
               {runtimeInitialization.localDev && (
-                <div
-                  role="status"
-                  aria-label="DEMO / 16 kỳ dữ liệu tổng hợp"
-                  style={{
-                    marginTop: 9,
-                    padding: "7px 10px",
-                    border: "1px solid rgba(251, 191, 36, 0.65)",
-                    borderRadius: 8,
-                    color: "#fef3c7",
-                    background: "rgba(120, 53, 15, 0.42)",
-                    fontSize: 12,
-                    fontWeight: 800,
-                    letterSpacing: 0.35,
-                  }}
-                >
-                  DEMO / 16 KỲ DỮ LIỆU TỔNG HỢP — KHÔNG PHẢI DỮ LIỆU THỰC
+                <div style={{ ...mutedStyle, marginTop: 9 }}>
+                  Research fixture: 16 kỳ tổng hợp chỉ phục vụ Local/Dev
+                  workflow; không phải nguồn dữ liệu XSMB.
                 </div>
               )}
             </div>
@@ -1274,8 +1259,8 @@ export function MysticNumberLabResearchWorkbench() {
                 <XSMB27ForecastPanel
                   liveData={liveData}
                   selectedRun={xsmbSelectedRun}
-                  sourceMode={
-                    runtimeInitialization.localDev ? "DEMO" : "PRODUCTION"
+                  environmentMode={
+                    runtimeInitialization.localDev ? "LOCAL/DEV" : "PRODUCTION"
                   }
                   researchRows={xsmbResearchRows}
                 />
