@@ -6,6 +6,33 @@ import type { Plugin, ViteDevServer } from "vite";
 const ENDPOINT = "/__mysticos/mystic-number-lab/xsmb-live-data";
 const MAX_SNAPSHOT_AGE_MS = 26 * 60 * 60 * 1000;
 
+export interface XSMBCollectorStatus {
+  readonly status: "running" | "retrying" | "success" | "failed";
+  readonly attempt: number;
+  readonly maxAttempts: 5;
+  readonly lastAttemptAt: string;
+  readonly error: string | null;
+}
+
+function normalizeCollectorStatus(value: unknown): XSMBCollectorStatus | null {
+  if (
+    !isRecord(value) ||
+    !["running", "retrying", "success", "failed"].includes(
+      String(value.status),
+    ) ||
+    !Number.isInteger(value.attempt) ||
+    (value.attempt as number) < 1 ||
+    (value.attempt as number) > 5 ||
+    value.maxAttempts !== 5 ||
+    typeof value.lastAttemptAt !== "string" ||
+    !Number.isFinite(Date.parse(value.lastAttemptAt)) ||
+    (value.error !== null && typeof value.error !== "string")
+  ) {
+    return null;
+  }
+  return value as unknown as XSMBCollectorStatus;
+}
+
 function vietnamDate(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Ho_Chi_Minh",
@@ -88,6 +115,18 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
           response.end(JSON.stringify({ error: "Method Not Allowed" }));
           return;
         }
+        let collectorStatus: XSMBCollectorStatus | null = null;
+        try {
+          const statusValue: unknown = JSON.parse(
+            await readFile(
+              join(dirname(snapshotPath()), "xsmb-collector-status.json"),
+              "utf8",
+            ),
+          );
+          collectorStatus = normalizeCollectorStatus(statusValue);
+        } catch {
+          // A missing status file is reported as unknown, never inferred.
+        }
         try {
           const parsed: unknown = JSON.parse(
             await readFile(snapshotPath(), "utf8"),
@@ -125,32 +164,29 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
             );
           }
           const age = Date.now() - Date.parse(parsed.fetchedAt);
-          let latestAttemptFailed = false;
-          try {
-            const status: unknown = JSON.parse(
-              await readFile(
-                join(dirname(snapshotPath()), "xsmb-collector-status.json"),
-                "utf8",
-              ),
-            );
-            latestAttemptFailed =
-              isRecord(status) &&
-              status.status === "failed" &&
-              typeof status.lastAttemptAt === "string" &&
-              Date.parse(status.lastAttemptAt) >= Date.parse(parsed.fetchedAt);
-          } catch {
-            // No status file means the snapshot age remains the fallback freshness signal.
-          }
+          const latestAttemptFailed =
+            collectorStatus !== null &&
+            collectorStatus.status !== "success" &&
+            Date.parse(collectorStatus.lastAttemptAt) >=
+              Date.parse(parsed.fetchedAt);
           const sourceMode = resolveXSMBSnapshotSourceMode(
             age,
             latestAttemptFailed,
             parsed.drawDate === vietnamDate(),
           );
           response.statusCode = 200;
-          response.end(JSON.stringify({ sourceMode, snapshot: parsed }));
+          response.end(
+            JSON.stringify({ sourceMode, snapshot: parsed, collectorStatus }),
+          );
         } catch {
           response.statusCode = 404;
-          response.end(JSON.stringify({ sourceMode: "DEMO", snapshot: null }));
+          response.end(
+            JSON.stringify({
+              sourceMode: "DEMO",
+              snapshot: null,
+              collectorStatus,
+            }),
+          );
         }
       });
     },
