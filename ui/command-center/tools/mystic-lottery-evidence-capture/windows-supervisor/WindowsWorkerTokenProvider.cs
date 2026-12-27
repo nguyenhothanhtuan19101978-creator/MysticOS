@@ -33,6 +33,78 @@ internal static class WindowsWorkerTokenProvider
         "S-1-5-32-545"      // BUILTIN\Users
     };
 
+    internal static int RunLsaApiSurfaceSmoke()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine("WORKER_LSA_API_SMOKE=UNSUPPORTED_PLATFORM");
+            return 3;
+        }
+
+        IntPtr policy = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr unexpectedValue = IntPtr.Zero;
+        try
+        {
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes, 0, out policy);
+            ThrowLsaStatus(status, "LsaOpenPolicy");
+            if (policy == IntPtr.Zero)
+                throw new InvalidOperationException("WORKER_LSA_POLICY_HANDLE_EMPTY");
+
+            var probeName = "L$MysticOSLsaApiProbe-" + Guid.NewGuid().ToString("N");
+            var namePointer = Marshal.StringToHGlobalUni(probeName);
+            try
+            {
+                var name = new LsaUnicodeString
+                {
+                    Buffer = namePointer,
+                    Length = checked((ushort)(probeName.Length * sizeof(char))),
+                    MaximumLength = checked((ushort)((probeName.Length + 1) * sizeof(char)))
+                };
+                status = Native.LsaOpenSecret(policy, ref name, SecretQueryValue, out secretHandle);
+                if (status != unchecked((int)0xC0000034))
+                    ThrowLsaStatus(status, "LsaOpenSecretMissingProbe");
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(namePointer);
+            }
+
+            status = Native.LsaQuerySecret(
+                IntPtr.Zero, out unexpectedValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (unexpectedValue != IntPtr.Zero)
+            {
+                _ = Native.LsaFreeMemory(unexpectedValue);
+                unexpectedValue = IntPtr.Zero;
+            }
+            if (status != unchecked((int)0xC0000008))
+                ThrowLsaStatus(status, "LsaQuerySecretInvalidHandleProbe");
+
+            Console.WriteLine("WORKER_LSA_POLICY_HANDLE_ZERO_ACCESS=PASS");
+            Console.WriteLine("WORKER_LSA_SECRET_QUERY_API_SURFACE=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_LSA_API_SMOKE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+        finally
+        {
+            if (unexpectedValue != IntPtr.Zero)
+                _ = Native.LsaFreeMemory(unexpectedValue);
+            if (secretHandle != IntPtr.Zero)
+                _ = Native.LsaClose(secretHandle);
+            if (policy != IntPtr.Zero)
+                _ = Native.LsaClose(policy);
+        }
+    }
+
     internal static SafeKernelHandle AcquireRestrictedPrimaryToken()
     {
         EnsureWindows();
