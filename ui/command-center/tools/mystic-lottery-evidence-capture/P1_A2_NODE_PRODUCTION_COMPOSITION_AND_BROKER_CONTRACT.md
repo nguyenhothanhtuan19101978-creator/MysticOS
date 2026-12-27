@@ -39,14 +39,17 @@ ui/command-center/dist/lottery-capture-worker/worker.mjs
 
 The native runtime must use the installed x64 Node 24.18.x executable and this fixed bundle. The bundle path, Node executable path, release SHA-256 values and protected config path must come from a separately approved deployment manifest; none are inferred or embedded as M1 absolute paths in the source.
 
-## 2.1 Signed deployment manifest v1
+## 2.1 Signed deployment manifest v2
 
 The approved deployment manifest is a strict JSON object with exactly these fields; unknown, missing or duplicate fields are rejected:
 
 ```json
 {
-  "schemaVersion": 1,
-  "deploymentId": "capture-release-2026-12-26",
+  "schemaVersion": 2,
+  "deploymentId": "capture-release-2026-12-27",
+  "coordinatorSchemaVersion": 3,
+  "participantManifestSchemaVersion": 3,
+  "participantManifestDigest": "c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb",
   "nodeExecutablePath": "C:\\Program Files\\nodejs\\node.exe",
   "nodeExecutableSha256": "<64 lowercase hexadecimal characters>",
   "workerBundlePath": "D:\\MysticOS\\dist\\lottery-capture-worker\\worker.mjs",
@@ -57,9 +60,12 @@ The approved deployment manifest is a strict JSON object with exactly these fiel
 }
 ```
 
-All four paths must be canonical absolute paths. The three artifact paths must be distinct. The three SHA-256 values are mandatory lowercase 64-character hexadecimal digests over the exact file bytes. Before launch, the native verifier must reject missing files, reparse-point artifact files/directories, and digest mismatches. The workingDirectory must already exist and must not be a reparse point. These example paths are illustrative only; M1 values must come from its separately signed and approved manifest. No path or digest is inferred or hardcoded into the service.
+The four path fields must be canonical absolute paths. The three artifact paths must be distinct. The three artifact SHA-256 values are mandatory lowercase 64-character hexadecimal digests over exact file bytes. The coordinator readiness tuple is fixed for this native source release: coordinator storage schema `3`, participant-manifest schema `3`, and participant-manifest digest `c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb`. The parser rejects any other tuple; an updated participant manifest requires a corresponding reviewed native source update and newly signed deployment manifest.
 
-The manifest bytes are authenticated by the existing Ed25519 attestation and trusted keyring contract. Signature verification includes strict schema validation; artifact-file digest verification is a separate mandatory pre-launch step. A valid signature alone does not prove that the referenced files still match their signed digests.
+Before launch, the native verifier must reject missing files, reparse-point artifact files/directories, digest mismatches, unsupported readiness metadata and invalid working directories. The working directory must already exist and must not be a reparse point. Example paths are illustrative only; M1 values must come from its separately signed and approved manifest. No path or artifact digest is inferred or hardcoded into the service.
+
+The manifest bytes are authenticated by the P1-A2 Ed25519 v2 detached attestation and independent trusted keyring. Signature verification includes strict schema validation; artifact-file digest verification is a separate mandatory pre-launch step. A valid signature alone does not prove that the referenced files still match their signed digests.
+
 ## 3. Minimal host configuration
 
 Schema version 1 requires exactly these fields; unknown keys are rejected:
@@ -476,8 +482,8 @@ The verifier contract is deliberately separate from the P5 release-provenance at
 - Key entry exact keys: `keyId`, `algorithm`, `publicKeyPem`, `status`, `notBefore`, `notAfter`, `verifyUntil`.
 - Only Ed25519 SPKI PEM keys are accepted. Key IDs must be unique; no more than one key may be active. Revoked keys are rejected. Active/retired key validity and retired verification deadline are enforced using canonical UTC millisecond timestamps.
 - Attestation exact keys: `schemaVersion`, `attestationType`, `algorithm`, `keyId`, `manifestSha256`, `signature`.
-- Attestation type: `mysticos-p1-a2-deployment-manifest-v1`; algorithm: `Ed25519`; signature is canonical base64 for exactly 64 bytes.
-- Signed message bytes: UTF-8 `MysticOS P1-A2 deployment manifest v1\\nsha256:<lowercase-64-hex>\\n`, where the digest is SHA-256 of the exact deployment-manifest file bytes.
+- Attestation type: `mysticos-p1-a2-deployment-manifest-v2`; algorithm: `Ed25519`; signature is canonical base64 for exactly 64 bytes.
+- Signed message bytes: UTF-8 `MysticOS P1-A2 deployment manifest v2\\nsha256:<lowercase-64-hex>\\n`, where the digest is SHA-256 of the exact deployment-manifest file bytes.
 - The verifier rejects empty/non-object JSON manifests, digest mismatch, unknown/revoked/out-of-window keys, malformed envelopes and invalid signatures.
 
 Smoke entrypoint: `--windows-ed25519-smoke`. It exercises RFC 8032 test vector 1, tampered-signature rejection, a signed-manifest round trip, manifest digest tampering and revoked-key rejection.
@@ -496,16 +502,19 @@ This section records the approved design decision for the P1-A2 deployment-signi
 - Reserved P1-A2 key ID: `mysticos-p1-a2-deployment-ed25519-2026-01`. This identifier is a design reservation, not evidence that a key or keyring entry exists.
 - The private key must remain in an independently governed signing environment. It must not be stored in this repository, on M1, in the deployment directory, in the worker, or in the Supervisor process.
 - The public keyring is an independent trust input. It must never be loaded from the deployment bundle or selected by a manifest field.
-- Keep the P1-A2 detached attestation type and domain-separated signed message from Section 7. Reusing keyring schema v1 does not make the P1-A2 attestation interchangeable with P5 release provenance.
+- Keep the P1-A2 v2 detached attestation type and domain-separated signed message from Section 7. Reusing keyring schema v1 does not make the P1-A2 attestation interchangeable with P5 release provenance.
 
-### 8.2 Exact manifest schema v1 — absolute-path profile (approved)
+### 8.2 Exact manifest schema v2 — absolute-path plus coordinator-readiness profile (approved)
 
-The implementation's existing absolute-path schema is the approved P1-A2 manifest v1 contract. Do not migrate it to a relative-path `profile` + `artifacts[]` representation.
+The approved P1-A2 deployment manifest schema is v2. It retains the existing absolute-path artifact profile; do not migrate it to a relative-path `profile` + `artifacts[]` representation.
 
 The JSON object has exactly these root keys:
 
-- `schemaVersion`: integer `1`.
+- `schemaVersion`: integer `2`.
 - `deploymentId`: non-empty ASCII identifier matching `^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$`.
+- `coordinatorSchemaVersion`: integer `3`; exact coordinator storage schema expected in the Node ready frame.
+- `participantManifestSchemaVersion`: integer `3`; source-supported participant-manifest contract version.
+- `participantManifestDigest`: exactly `c3713bb5a5f3d2c0d4d0f1c7c81ae1252b2c8768cb2f39ac44607f582e466fbb`, lowercase SHA-256 hex.
 - `nodeExecutablePath`: canonical fully-qualified absolute path to the approved Node.js 24.18.x x64 `node.exe`.
 - `nodeExecutableSha256`: exactly 64 lowercase hexadecimal characters.
 - `workerBundlePath`: canonical fully-qualified absolute path to the production Node ESM `worker.mjs`.
@@ -514,9 +523,11 @@ The JSON object has exactly these root keys:
 - `configSha256`: exactly 64 lowercase hexadecimal characters.
 - `workingDirectory`: canonical fully-qualified absolute path to the approved deployment working directory.
 
-No additional root fields are allowed. Duplicate, missing or unknown fields, unsupported schema versions, wrong JSON types, empty identifiers, malformed digests and non-canonical paths are rejected. The three artifact paths must be distinct and none may equal the working directory.
+No additional root fields are allowed. Duplicate, missing or unknown fields, unsupported schema versions, wrong JSON types, empty identifiers, malformed digests, readiness tuples that differ from the native supported constants, and non-canonical paths are rejected. The three artifact paths must be distinct and none may equal the working directory.
 
-The absolute paths are signed manifest content. They are not accepted from pipe requests, command-line overrides, environment variables or worker configuration. The detached attestation signs the exact manifest bytes, so any path or digest change invalidates the signature.
+The readiness expectations are trusted only because they are part of the exact manifest bytes authenticated by the independent Ed25519 v2 attestation and are additionally constrained to the native source-supported coordinator/participant-manifest tuple. The Supervisor passes these parsed fields to the ready-frame validator. It never adopts the digest or schema version reported by Node as the expected value. Any source change that intentionally advances the coordinator schema or participant manifest must update the native supported tuple, tests and this contract before a new signed deployment can be accepted.
+
+The absolute paths and readiness expectations are signed manifest content. They are not accepted from pipe requests, command-line overrides, environment variables or worker configuration. Any path, artifact hash or readiness expectation change invalidates the detached signature.
 
 ### 8.3 Absolute-path and artifact verification
 
@@ -554,11 +565,11 @@ Before the worker can be created or the service reports RUNNING, startup must co
 1. Validate the trust-input locations, file types, ACL policy and path components for reparse points.
 2. Read and validate the independent keyring schema and key lifecycle.
 3. Read the exact manifest bytes and attestation; verify the P1-A2 Ed25519 signature and manifest digest.
-4. Parse the signed absolute-path manifest using schema v1.
+4. Parse the signed absolute-path plus coordinator-readiness manifest using schema v2.
 5. Verify the Node executable, worker bundle and config hashes from the paths in that signed manifest.
 6. Validate the worker token, launch profile and protected Data Root policy.
 7. Create Node suspended under the approved worker token, assign it to the Job Object, verify process/token identity and only then resume it.
-8. Require the JSONL v1 ready frame and expected coordinator state before admitting capture requests.
+8. Require the JSONL v1 ready frame and compare its coordinator schema version and participant-manifest digest to the independently verified signed manifest before admitting capture requests.
 
 Missing trust inputs, invalid ACLs, reparse points, unknown/revoked/out-of-window keys, malformed attestation/manifest, inventory mismatch, unsafe config, token failure or readiness mismatch must fail closed before capture dispatch. No unsigned fallback, bundled/test key or caller-selected trust path is allowed.
 
@@ -569,8 +580,8 @@ Approved:
 - P1-A2 uses a dedicated Ed25519 signing key separate from P5 release signing.
 - Reuse the existing MysticOS Ed25519 keyring schema v1.
 - Reserved P1-A2 key ID: `mysticos-p1-a2-deployment-ed25519-2026-01`.
-- Keep the implemented absolute-path manifest schema v1 exactly as specified in Section 8.2.
-- The signed manifest binds the absolute paths and SHA-256 digests for Node, worker bundle and production config, plus the working directory.
+- Keep the implemented absolute-path manifest schema v2 exactly as specified in Section 8.2.
+- The signed manifest binds the absolute paths and SHA-256 digests for Node, worker bundle and production config, plus the working directory, coordinator storage schema version, participant-manifest schema version and exact source-supported participant-manifest digest.
 - The manifest, attestation and independent keyring are loaded only from separately protected fixed locations.
 
 Not yet established or authorized:
