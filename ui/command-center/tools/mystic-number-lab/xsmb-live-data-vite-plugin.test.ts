@@ -46,6 +46,22 @@ describe("normalizeCollectorStatus", () => {
     });
   });
 
+  it("preserves legacy success/failure status without inventing retry counts", () => {
+    expect(
+      normalizeCollectorStatus({
+        status: "failed",
+        lastAttemptAt: "2026-12-28T06:00:00.000Z",
+        error: "source has not published the draw",
+      }),
+    ).toEqual({
+      status: "failed",
+      attempt: null,
+      maxAttempts: null,
+      lastAttemptAt: "2026-12-28T06:00:00.000Z",
+      error: "source has not published the draw",
+    });
+  });
+
   it("rejects malformed status instead of inferring a collector state", () => {
     expect(normalizeCollectorStatus({ status: "retrying" })).toBeNull();
     expect(
