@@ -6,6 +6,15 @@ import type { Plugin, ViteDevServer } from "vite";
 const ENDPOINT = "/__mysticos/mystic-number-lab/xsmb-live-data";
 const MAX_SNAPSHOT_AGE_MS = 26 * 60 * 60 * 1000;
 
+function vietnamDate(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
 function snapshotPath(): string {
   const localAppData =
     process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
@@ -24,8 +33,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function resolveXSMBSnapshotSourceMode(
   ageMs: number,
   latestAttemptFailed: boolean,
+  isCurrentDrawDate: boolean,
 ): "LIVE" | "LOCAL" {
-  return !latestAttemptFailed &&
+  return isCurrentDrawDate &&
+    !latestAttemptFailed &&
     Number.isFinite(ageMs) &&
     ageMs >= 0 &&
     ageMs <= MAX_SNAPSHOT_AGE_MS
@@ -61,6 +72,17 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
             g6: 3,
             g7: 4,
           };
+          let validSourceUrl = false;
+          if (isRecord(parsed) && typeof parsed.sourceUrl === "string") {
+            try {
+              const sourceUrl = new URL(parsed.sourceUrl);
+              validSourceUrl =
+                sourceUrl.protocol === "https:" &&
+                sourceUrl.hostname === "api.xosovnm.net";
+            } catch {
+              validSourceUrl = false;
+            }
+          }
           const validResults =
             isRecord(parsed) &&
             isRecord(parsed.results) &&
@@ -79,6 +101,9 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
             parsed.schemaVersion !== 1 ||
             parsed.provider !== "XoSoVN" ||
             parsed.source !== "LIVE" ||
+            !validSourceUrl ||
+            typeof parsed.drawDate !== "string" ||
+            !/^\\d{4}-\\d{2}-\\d{2}$/.test(parsed.drawDate) ||
             !validResults ||
             parsed.resultCount !== 27 ||
             typeof parsed.fetchedAt !== "string" ||
@@ -110,6 +135,7 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
           const sourceMode = resolveXSMBSnapshotSourceMode(
             age,
             latestAttemptFailed,
+            parsed.drawDate === vietnamDate(),
           );
           response.statusCode = 200;
           response.end(JSON.stringify({ sourceMode, snapshot: parsed }));
