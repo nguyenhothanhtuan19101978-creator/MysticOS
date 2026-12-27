@@ -423,7 +423,7 @@ internal static class WindowsWorkerTokenProvider
         {
             var workerSid = new SecurityIdentifier("S-1-5-21-111111111-222222222-333333333-1001");
             var workerPrimaryGroupSid = new SecurityIdentifier(
-                workerSid.AccountDomainSid!, LocalAccountPrimaryGroupRid);
+                workerSid.AccountDomainSid!.Value + "-" + LocalAccountPrimaryGroupRid);
             var usersSid = new SecurityIdentifier("S-1-5-32-545");
             var validGroups = new (SecurityIdentifier Sid, uint Attributes)[]
             {
@@ -452,12 +452,12 @@ internal static class WindowsWorkerTokenProvider
                 "WORKER_TOKEN_POLICY_MULTIPLE_LOGON_SIDS_ACCEPTED");
             ExpectPolicyRejection(
                 () => VerifyWorkerGroupPolicy(workerSid,
-                    new SecurityIdentifier(workerSid.AccountDomainSid!, 514), validGroups),
+                    new SecurityIdentifier(workerSid.AccountDomainSid!.Value + "-514"), validGroups),
                 "WORKER_TOKEN_POLICY_UNEXPECTED_PRIMARY_GROUP_ACCEPTED");
             ExpectPolicyRejection(
                 () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
                     validGroups.Append((
-                        new SecurityIdentifier(workerSid.AccountDomainSid!, 515),
+                        new SecurityIdentifier(workerSid.AccountDomainSid!.Value + "-515"),
                         GroupEnabled)).ToArray()),
                 "WORKER_TOKEN_POLICY_EXTRA_PRIMARY_DOMAIN_GROUP_ACCEPTED");
 
@@ -785,7 +785,7 @@ internal static class WindowsWorkerTokenProvider
         var accountDomainSid = expectedSid.AccountDomainSid
             ?? throw new UnauthorizedAccessException("WORKER_TOKEN_ACCOUNT_DOMAIN_SID_MISSING");
         var expectedPrimaryGroupSid = new SecurityIdentifier(
-            accountDomainSid, LocalAccountPrimaryGroupRid);
+            accountDomainSid.Value + "-" + LocalAccountPrimaryGroupRid);
         if (!primaryGroupSid.Equals(expectedPrimaryGroupSid) ||
             AllowedGroups.Contains(primaryGroupSid.Value))
             throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_MISMATCH");
