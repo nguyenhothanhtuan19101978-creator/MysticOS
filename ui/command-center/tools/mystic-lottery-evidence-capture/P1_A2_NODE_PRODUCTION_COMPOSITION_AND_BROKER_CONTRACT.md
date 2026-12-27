@@ -14,7 +14,7 @@ Use one supervisor-owned Node process for the minimum Lottery Evidence Capture p
 
 Both paths share exactly one canonical quiescence coordinator, SQLite attempt ledger, append-only SQLite audit sink and Supervisor-side content-addressed publisher accessed through the dedicated worker-only publication pipe. The two HTTPS transports remain distinct and use the existing pinned-IP transport/network policy implementations.
 
-The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. It accepts a fixed JSON-lines command protocol on inherited stdin/stdout. Only the native supervisor is intended to create those handles and own the process in its Job Object.
+The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. In production it connects to the native Supervisor's authenticated WorkerCommand named pipe and uses that socket for the fixed JSON-lines command protocol. It does not use inherited stdin/stdout as a protocol transport.
 
 This is a composition boundary, not authorization to enable live capture or deploy a Windows service.
 
@@ -140,7 +140,7 @@ Allowed request envelopes (exact keys only):
 - Maximum request frame: 8 MiB.
 - UTF-8 decoding is fatal on malformed sequences.
 - Unknown operation, extra envelope keys, bad identifiers or malformed JSON produce a fatal protocol response and no Worker dispatch.
-- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are not sent over stdout.
+- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are never included in JSONL responses.
 - EOF is the graceful-stop signal. The host rejects new calls once closing starts, waits for all admitted capture promises to settle, then closes the ledger, audit database and coordinator.
 - The Node process does not open a named pipe. Native Windows code owns pipe creation, client authentication, request framing and child-handle lifetime.
 
@@ -158,7 +158,7 @@ Arguments:   "<approved worker.mjs>" --config "<approved config.json>"
 Working dir: <approved command-center deployment directory>
 Environment: minimal, source-controlled allowlist; no caller-supplied variables
 Job:         current supervisor-owned Job Object, kill-on-close, no breakaway
-I/O:         inherited stdin/stdout/stderr handles only; no arbitrary handle inheritance
+I/O:         authenticated WorkerCommand named pipe; standard handles unused; no handle inheritance
 \`\`\`
 
 The broker must verify the executable, bundle and config against a signed deployment manifest and SHA-256 values before launch. No \`cmd.exe\`, PowerShell, npm, shell expansion or caller-provided executable/argument string is permitted. The Node executable, bundle and config are immutable launch-profile inputs, never fields in a request message.
@@ -377,9 +377,9 @@ After those principals and their ACLs are approved, the broker sequence is fixed
 3. Accept only the fixed JSON-lines v1 envelopes above. Enforce frame limits, UTF-8 validation, exact field allowlists, serialized admission and bounded in-flight operations.
 4. Ensure the coordinator is OPEN and the child is ready with the expected protocol version and participant-manifest digest before forwarding any capture request.
 5. Create Node suspended using the approved worker token. Assign the process to the supervisor Job Object, verify handle-derived process incarnation and Job Object membership, persist admission evidence, then resume its primary thread.
-6. The service owns the pipe ends and child stdin/stdout/stderr handles. Worker code receives only the intended standard streams; it never receives the Job Object handle, journal handle, service-control handle, signing-key handle or pipe-server handle.
+6. The service owns the WorkerCommand server and retains its connected server stream. The Worker receives only the validated WorkerCommand pipe path and publication pipe path in its minimal environment, then connects as the admitted Worker principal. It never receives the Job Object handle, journal handle, service-control handle, signing-key handle or pipe-server handle.
 7. Forward authenticated caller requests to the single Node process. Never spawn one Node process per request.
-8. On STOP/SHUTDOWN, close broker admission first, wait for current dispatches, close child stdin (EOF), drain Node responses and wait for the exact process handle. If the bounded drain fails, close/terminate the Job Object and record the failed/incomplete outcome; never report a successful application drain.
+8. On STOP/SHUTDOWN, close broker admission first, wait for current dispatches, dispose the authenticated WorkerCommand server connection to deliver EOF to Node, then wait for the exact process handle. Node closes the production host in its finally path. If the bounded drain fails, close/terminate the Job Object and record the failed/incomplete outcome; never report a successful application drain.
 9. Keep all pipe, process and Job Object handles private to the service. A failed token, SID, image, digest, assignment, readiness or protocol check fails closed before the worker can run.
 
 ### 5.4 Current native gap
@@ -398,8 +398,8 @@ Still outstanding:
 - exact Data Root ACL repair and effective-access proof; the current inherited BUILTIN\Users: Write ACE from C:\ProgramData still reaches the production Data Root, and the worker token includes BUILTIN\Users. The worker can therefore bypass the publication pipe through that inherited write permission. Do not start the pipe or provision the worker until this is separately remediated and verified;
 - Supervisor has no approved writer ACE on the object tree, so the native publisher cannot yet be assumed to have filesystem write access;
 - immutable signed deployment-manifest verification for Node, bundle and config;
-- service lifecycle wiring that reserves the publication pipe before worker launch, passes its generated path in the environment block, launches the exact restricted worker and starts the authenticated accept loop;
-- the separate Supervisor control pipe, child standard-handle wiring and graceful JSON-lines relay;
+- service lifecycle wiring that reserves the publication and WorkerCommand pipes before worker launch, passes their generated paths in the minimal environment, launches the exact restricted worker and starts the authenticated accept loops;
+- the separate Supervisor control-pipe loopback, service-owned request producer/dispatcher and graceful WorkerCommand JSON-lines relay;
 - broker end-to-end M1 tests covering launch, admission, publication, dispatch, EOF drain, stop race and crash recovery.
 
 Therefore the publication components are partially source-implemented, while the **native broker remains unintegrated and unaccepted**. This is an explicit blocker, not a PASS.
@@ -742,4 +742,4 @@ The first isolated control-pipe source primitive is now present as `windows-supe
 - `WindowsTrustAclPolicy.CreateServiceSid` is shared as the canonical service-SID derivation helper.
 - `--windows-supervisor-control-pipe-smoke` checks the canonical service SID and exact protected DACL descriptor. This descriptor smoke is not a live pipe handshake test.
 
-**Not implemented by this source slice:** JSONL frame parsing/dispatch, control request authorization semantics, service lifecycle ownership, Node process launch, Node stdin/stdout relay, ready-frame validation, command/publication pipe orchestration, graceful drain/stop and end-to-end tests. The new endpoint is not yet called by `WindowsSupervisorServiceHost`. Do not treat this source slice as a functioning broker or start/install the service. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+**Not implemented by this source slice:** control request authorization semantics, service lifecycle ownership, Node process launch, ready-frame admission from a live Node process, WorkerCommand/publication pipe orchestration, graceful drain/stop and end-to-end tests. The new endpoint is not yet called by `WindowsSupervisorServiceHost`. Do not treat this source slice as a functioning broker or start/install the service. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
