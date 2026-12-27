@@ -159,6 +159,18 @@ internal sealed record WindowsDeploymentManifest(
                 Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_READINESS_SCHEMA_REJECTION=PASS");
             }
 
+            var unsupportedParticipantManifestSchema = Encoding.UTF8.GetString(manifestBytes)
+                .Replace("\"participantManifestSchemaVersion\":3", "\"participantManifestSchemaVersion\":4", StringComparison.Ordinal);
+            try
+            {
+                _ = Parse(Encoding.UTF8.GetBytes(unsupportedParticipantManifestSchema));
+                throw new InvalidOperationException("Unsupported participant manifest schema was accepted.");
+            }
+            catch (InvalidDataException)
+            {
+                Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_PARTICIPANT_SCHEMA_REJECTION=PASS");
+            }
+
             var unsupportedDigest = Encoding.UTF8.GetString(manifestBytes)
                 .Replace(SupportedParticipantManifestDigest, new string('f', 64), StringComparison.Ordinal);
             try
@@ -169,6 +181,18 @@ internal sealed record WindowsDeploymentManifest(
             catch (InvalidDataException)
             {
                 Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_READINESS_DIGEST_REJECTION=PASS");
+            }
+
+            var legacyManifest = Encoding.UTF8.GetString(manifestBytes)
+                .Replace("\"schemaVersion\":2", "\"schemaVersion\":1", StringComparison.Ordinal);
+            try
+            {
+                _ = Parse(Encoding.UTF8.GetBytes(legacyManifest));
+                throw new InvalidOperationException("Legacy deployment manifest schema was accepted.");
+            }
+            catch (InvalidDataException)
+            {
+                Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_V1_REJECTION=PASS");
             }
             return 0;
         }
