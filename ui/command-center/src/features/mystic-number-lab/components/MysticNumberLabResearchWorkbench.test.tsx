@@ -162,6 +162,18 @@ describe("MysticNumberLabResearchWorkbench", () => {
       dataset: {},
       adapters: {},
     });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sourceMode: "DEMO",
+          snapshot: null,
+          collectorStatus: null,
+        }),
+      }),
+    );
   });
 
   it("opens the workbench as a full-screen accessible workspace and closes with Escape", () => {
@@ -346,6 +358,54 @@ describe("MysticNumberLabResearchWorkbench", () => {
 
     fireEvent.click(getByRole("button", { name: "Tiến trình" }));
     expect(getByText("regional-consensus-study")).toBeTruthy();
+
+    unmount();
+    await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
+  });
+
+  it("shows real XSMB collector date, count, retry state and waiting condition in progress", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sourceMode: "LOCAL",
+          snapshot: {
+            schemaVersion: 1,
+            source: "LIVE",
+            sourceUrl: "https://api.xosovnm.net/api/live/today?region=mien-bac",
+            resultCount: 27,
+            drawDate: "2026-12-27",
+            fetchedAt: "2026-12-27T22:46:18.068Z",
+            contentHash: "sha256:" + "d".repeat(64),
+            provider: "XoSoVN",
+            results: {},
+          },
+          collectorStatus: {
+            status: "retrying",
+            attempt: 2,
+            maxAttempts: 5,
+            lastAttemptAt: "2026-12-28T06:05:00.000Z",
+            error: "Chưa có kết quả kỳ hiện tại.",
+          },
+        }),
+      }),
+    );
+    const { getByRole, getByText, unmount } = render(
+      createElement(MysticNumberLabResearchWorkbench),
+    );
+    fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
+    fireEvent.click(getByRole("button", { name: "Tiến trình" }));
+
+    await waitFor(() =>
+      expect(getByText("Nguồn hiện tại: LOCAL")).toBeTruthy(),
+    );
+    expect(getByText(/Ngày dữ liệu: 2026-12-27 · 27\/27 kết quả/)).toBeTruthy();
+    expect(getByText(/Lần 2\/5/)).toBeTruthy();
+    expect(getByText("Trạng thái collector: Đang retry")).toBeTruthy();
+    expect(getByText(/Chờ dữ liệu XSMB ngày/)).toBeTruthy();
+    expect(getByText("Đang chạy")).toBeTruthy();
 
     unmount();
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
