@@ -273,7 +273,7 @@ function ResultTable({
 }: {
   readonly target: ForecastTarget;
   readonly selectedRun: XSMB27SelectedRun | null;
-  readonly sourceMode: "DEMO" | "LOCAL" | "PRODUCTION";
+  readonly environmentMode: "LOCAL/DEV" | "PRODUCTION";
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
   readonly proposalGeneration: XSMB27ProposalGeneration;
 }) {
@@ -393,7 +393,7 @@ export function XSMB27ForecastPanel({
   liveData,
   now = new Date(),
   selectedRun,
-  sourceMode,
+  environmentMode,
   researchRows,
 }: XSMB27ForecastPanelProps) {
   const [includeFirstPrize, setIncludeFirstPrize] = useState(false);
