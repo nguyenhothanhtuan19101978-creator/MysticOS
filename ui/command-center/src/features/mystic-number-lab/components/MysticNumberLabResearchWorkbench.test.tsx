@@ -141,6 +141,7 @@ const execution = {
 describe("MysticNumberLabResearchWorkbench", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   beforeEach(() => {
