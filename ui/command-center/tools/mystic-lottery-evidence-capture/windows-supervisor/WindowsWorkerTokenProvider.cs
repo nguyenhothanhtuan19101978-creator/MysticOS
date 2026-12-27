@@ -169,7 +169,7 @@ internal static class WindowsWorkerTokenProvider
             if (openSecretStatus != 0 || secretHandle == IntPtr.Zero)
                 return ReportNativeLsaFailure("LsaOpenSecret", openSecretStatus, ntStatusToWinError);
 
-            var queryStatus = querySecret(secretHandle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            var queryStatus = querySecret(secretHandle, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
             Console.WriteLine(
                 $"NATIVE_ABI_SECRET_QUERY_NULL_OUTPUT=0x{unchecked((uint)queryStatus):X8}");
             if (queryStatus != 0)
