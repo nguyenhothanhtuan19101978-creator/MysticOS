@@ -750,7 +750,7 @@ internal static class WindowsWorkerTokenProvider
         try
         {
             var serviceSid = (SecurityIdentifier)new NTAccount(
-                @"NT SERVICE\\MysticOSSupervisor").Translate(typeof(SecurityIdentifier));
+                @"NT SERVICE\MysticOSSupervisor").Translate(typeof(SecurityIdentifier));
             var descriptor = new RawSecurityDescriptor(
                 $"D:P(A;;0x000F0003;;;SY)(A;;0x000F0003;;;BA)(A;;0x00000002;;;{serviceSid.Value})",
                 0);
