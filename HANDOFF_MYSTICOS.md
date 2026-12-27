@@ -639,3 +639,9 @@ This latest observation supersedes earlier contract/handoff text that stated the
 - Completed source/build/smoke slices: publication pipeline smoke, ID-07 LSA API surface, ID-06 synthetic token-policy validation, Worker environment allowlist and Worker launch preflight.
 - Native broker service lifecycle remains unintegrated: the service host still does not reserve/start the publication pipe, launch the approved Node bundle under the restricted token, connect the JSON-lines command pipe, or relay commands.
 - P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No ACL, directory, account, logon right, LSA secret, signing key or live capture was changed/provisioned by this checkpoint.
+
+## P1-A2 audit correction — retained Data subtree — 2026-12-27
+
+The follow-up inventory refined the previous Data Root result: root has exactly one top-level item, the directory `Data`; subtree count is 5 directories and 0 files. The five directory names and their per-directory DACL/reparse status have not yet been captured. Treat `Data` as retained existing structure; do not delete, rename, move, or repurpose it during P1-A2 remediation. The intended broker zones (`control`, `state`, `audit`, `objects`, `objects\sha256`) and `Trust` remain absent; provisioned shards remain 0/256; Worker local account remains absent.
+
+The top-level Data Root DACL is still unprotected and inherits `BUILTIN\Users: Write`. No ACL or directory mutation is authorized by this audit. Next evidence step is a read-only inventory of the five directories and their ACL/reparse attributes.
