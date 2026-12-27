@@ -768,11 +768,7 @@ internal static class WindowsWorkerTokenProvider
         if (!userSid.Equals(expectedSid))
             throw new UnauthorizedAccessException("WORKER_TOKEN_USER_SID_MISMATCH");
 
-        var groups = ReadSidAndAttributes(token, TokenGroups)
-            .Select(group => (
-                Sid: new SecurityIdentifier(group.Sid),
-                Attributes: group.Attributes))
-            .ToArray();
+        var groups = ReadSidAndAttributes(token, TokenGroups);
         VerifyWorkerGroupPolicy(expectedSid, groups);
     }
 
@@ -863,7 +859,7 @@ internal static class WindowsWorkerTokenProvider
         }
 
         var restrictingSids = ReadSidAndAttributes(token, TokenRestrictedSids)
-            .Select(entry => new SecurityIdentifier(entry.Sid))
+            .Select(entry => entry.Sid)
             .ToArray();
         VerifyRestrictedSidPolicy(restrictingSids, expectedSid);
 
@@ -977,7 +973,7 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
-    private static SidAndAttributes[] ReadSidAndAttributes(
+    private static (SecurityIdentifier Sid, uint Attributes)[] ReadSidAndAttributes(
         SafeKernelHandle token, int informationClass)
     {
         var buffer = ReadTokenInformation(token, informationClass);
@@ -985,10 +981,16 @@ internal static class WindowsWorkerTokenProvider
         {
             var count = Marshal.ReadInt32(buffer);
             var entrySize = Marshal.SizeOf<SidAndAttributes>();
-            var result = new SidAndAttributes[count];
+            var firstGroupOffset = Marshal.OffsetOf<TokenGroupsHeader>(
+                nameof(TokenGroupsHeader.FirstGroup)).ToInt32();
+            var result = new (SecurityIdentifier Sid, uint Attributes)[count];
             for (var index = 0; index < count; index++)
-                result[index] = Marshal.PtrToStructure<SidAndAttributes>(
-                    IntPtr.Add(buffer, Marshal.OffsetOf<TokenGroupsHeader>(nameof(TokenGroupsHeader.FirstGroup)).ToInt32() + index * entrySize));
+            {
+                var entry = Marshal.PtrToStructure<SidAndAttributes>(
+                    IntPtr.Add(buffer, firstGroupOffset + index * entrySize));
+                result[index] = (new SecurityIdentifier(entry.Sid), entry.Attributes);
+            }
+
             return result;
         }
         finally
@@ -1054,7 +1056,7 @@ internal static class WindowsWorkerTokenProvider
             return $"ACCESSCHECK_PROBE=API_SUCCESS; ACCESS_ALLOWED={accessStatus}; " +
                 $"GRANTED_ACCESS=0x{grantedAccess:X8}; REQUESTED_ACCESS=0x{SecretQueryValue:X8}; " +
                 $"TOKEN_USER_SID={ReadFirstSid(processToken, TokenUser).Value}; " +
-                $"TOKEN_RESTRICTING_SIDS=[{string.Join(",", ReadSidAndAttributes(processToken, TokenRestrictedSids).Select(item => new SecurityIdentifier(item.Sid).Value))}]";
+                $"TOKEN_RESTRICTING_SIDS=[{string.Join(",", ReadSidAndAttributes(processToken, TokenRestrictedSids).Select(item => item.Sid.Value))}]";
         }
         catch (Exception error)
         {
@@ -1140,12 +1142,10 @@ internal static class WindowsWorkerTokenProvider
         Capture("USER_SID", () => ReadFirstSid(token, TokenUser).Value);
         Capture("GROUPS", () => "[" + string.Join(",",
             ReadSidAndAttributes(token, TokenGroups).Select(group =>
-                new SecurityIdentifier(group.Sid).Value + ":0x" +
-                group.Attributes.ToString("X8"))) + "]");
+                group.Sid.Value + ":0x" + group.Attributes.ToString("X8")) + "]");
         Capture("RESTRICTING_SIDS", () => "[" + string.Join(",",
             ReadSidAndAttributes(token, TokenRestrictedSids).Select(group =>
-                new SecurityIdentifier(group.Sid).Value + ":0x" +
-                group.Attributes.ToString("X8"))) + "]");
+                group.Sid.Value + ":0x" + group.Attributes.ToString("X8")) + "]");
         Capture("TYPE", () =>
         {
             var tokenType = ReadTokenInt32(token, TokenType);
