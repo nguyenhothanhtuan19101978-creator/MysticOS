@@ -44,7 +44,7 @@ public static class WindowsSupervisorServiceHost
         return 0;
     }
 
-    private static void ServiceMain(uint argumentCount, IntPtr arguments)
+    private static async void ServiceMain(uint argumentCount, IntPtr arguments)
     {
         statusHandle = Native.RegisterServiceCtrlHandlerExW(ServiceName, HandlerRoot, IntPtr.Zero);
         if (statusHandle == IntPtr.Zero)
@@ -127,7 +127,7 @@ public static class WindowsSupervisorServiceHost
             Console.WriteLine($"WINDOWS_WORKER_PROCESS_ADMITTED=PASS:{worker.ProcessId}");
 
             using var startupStop = new CancellationTokenSource();
-            using var stopRegistration = ThreadPool.RegisterWaitForSingleObject(
+            var stopRegistration = ThreadPool.RegisterWaitForSingleObject(
                 StopRequested, (_, _) => startupStop.Cancel(), null, Timeout.Infinite, executeOnlyOnce: true);
             using var publicationStop = new CancellationTokenSource();
             var publicationTask = publicationServer.RunAsync(worker, publicationStop.Token);
@@ -243,6 +243,7 @@ public static class WindowsSupervisorServiceHost
                 controlConnection?.Dispose();
                 controlServer?.Dispose();
                 workerCommand?.Dispose();
+                stopRegistration.Unregister(null);
                 publicationStop.Cancel();
                 try
                 {
@@ -278,8 +279,7 @@ public static class WindowsSupervisorServiceHost
     private static string QuoteArgument(string value)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        return "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal)
-            .Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+        return "\"" + value.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
     }
 
     private static void TryWriteStartupDiagnostic(string directory, string stage, Exception error)
