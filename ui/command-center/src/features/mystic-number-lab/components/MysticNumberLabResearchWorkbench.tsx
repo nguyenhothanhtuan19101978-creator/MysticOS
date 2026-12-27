@@ -19,6 +19,7 @@ import {
   type ResearchPreflightVerificationFacts,
 } from "../research/ResearchPreflight";
 import type { P3MeasurementAdapterBundle } from "../research/P3MeasurementAdapterContract";
+import { generateXSMB27ReferenceProposals } from "./XSMB27ReferenceProposalGenerator";
 import type {
   ResearchPipelineAdapters,
   ResearchPipelineDataset,
@@ -183,8 +184,6 @@ interface AlgorithmSignalRow {
   readonly detail?: string;
 }
 
-const NO_FORECAST_RELEASED = "Chưa phát hành dự báo";
-
 function formatAnalysisNumber(value: number): string {
   return new Intl.NumberFormat("vi-VN", {
     minimumFractionDigits: 3,
@@ -241,15 +240,62 @@ function evidenceStatus(evidence: ValidationStageEvidence | null): {
 function buildAlgorithmSignalRows(
   measurements: P3MeasurementAdapterBundle | null,
   pipeline: ResearchPipelineResult | null,
+  liveData: XSMBLiveResponse,
 ): readonly AlgorithmSignalRow[] {
+  const generation = generateXSMB27ReferenceProposals(liveData);
+  const values =
+    generation.status === "ready" ? generation.proposals.values : null;
+  const generationDetail =
+    generation.status === "ready"
+      ? [
+          "Seed " + generation.proposals.seed,
+          ...generation.proposals.limitations,
+        ].join(" · ")
+      : generation.reason;
   const rows: AlgorithmSignalRow[] = [
     {
-      key: "forecast-output",
-      algorithm: "Dự báo / phân phối xác suất",
-      proposedNumbers: "CHƯA ĐỦ DỮ LIỆU",
-      analysisMetric: "Chưa có phân phối xác suất hoặc danh sách số ứng viên.",
-      status:
-        "Lượt chạy hiện tại chưa phát hành phân phối dự báo hoặc danh sách số ứng viên. Không suy diễn số đề xuất từ CSI, TIR hay HMM.",
+      key: "reference-de",
+      methodId: "uniform-reference",
+      algorithm: "Đề · Uniform Reference v1",
+      proposedNumbers: values?.de ?? "CHỜ XSMB LIVE",
+      analysisMetric: "2 chữ số · 00–99",
+      status: values
+        ? "LIVE · mẫu tham chiếu ngẫu nhiên, không phải dự báo."
+        : "CHỜ LIVE · " + generationDetail,
+      detail: generationDetail,
+    },
+    {
+      key: "reference-three-cang",
+      methodId: "uniform-reference",
+      algorithm: "3 càng · Uniform Reference v1",
+      proposedNumbers: values?.threeCang ?? "CHỜ XSMB LIVE",
+      analysisMetric: "3 chữ số · 000–999",
+      status: values
+        ? "LIVE · mẫu tham chiếu ngẫu nhiên, không phải dự báo."
+        : "CHỜ LIVE · " + generationDetail,
+      detail: generationDetail,
+    },
+    {
+      key: "reference-bach-thu",
+      methodId: "uniform-reference",
+      algorithm: "Bạch thủ · Uniform Reference v1",
+      proposedNumbers: values?.bachThu ?? "CHỜ XSMB LIVE",
+      analysisMetric: "1 số · 00–99",
+      status: values
+        ? "LIVE · mẫu tham chiếu ngẫu nhiên, không phải dự báo."
+        : "CHỜ LIVE · " + generationDetail,
+      detail: generationDetail,
+    },
+    {
+      key: "reference-song-thu",
+      methodId: "uniform-reference",
+      algorithm: "Song thủ · Uniform Reference v1",
+      proposedNumbers: values?.songThu.join(" · ") ?? "CHỜ XSMB LIVE",
+      analysisMetric: "2 số khác nhau · 00–99",
+      status: values
+        ? "LIVE · mẫu tham chiếu ngẫu nhiên, không phải dự báo."
+        : "CHỜ LIVE · " + generationDetail,
+      detail: generationDetail,
     },
   ];
 
@@ -259,7 +305,7 @@ function buildAlgorithmSignalRows(
         key: "csi-unavailable",
         methodId: "csi",
         algorithm: "Chỉ số cấu trúc tổng hợp (CSI v1)",
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric: "Chưa đủ dữ liệu",
         status: "Không có gói đo lường P3 hợp lệ cho lượt chạy đang chọn.",
       },
@@ -267,7 +313,7 @@ function buildAlgorithmSignalRows(
         key: "tir-unscored",
         methodId: "tir",
         algorithm: "Cộng hưởng thông tin tô-pô (TIR v0)",
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric: "Chưa chấm điểm",
         status:
           "Hợp đồng P3 yêu cầu TIR giữ trạng thái chưa chấm điểm; không có điểm hoặc xếp hạng lăng kính.",
@@ -276,7 +322,7 @@ function buildAlgorithmSignalRows(
         key: "mssa-unavailable",
         methodId: "mssa",
         algorithm: "Phân tích phổ kỳ dị đa kênh (MSSA)",
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric: "Chưa đủ dữ liệu",
         status:
           "MSSA cần tối thiểu 8 quan sát cho từng chuỗi đài/hạng; không tự nội suy hoặc ghép chuỗi.",
@@ -285,7 +331,7 @@ function buildAlgorithmSignalRows(
         key: "hmm-unavailable",
         methodId: "categorical-hmm",
         algorithm: "Mô hình Markov ẩn phân loại (HMM)",
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric: "Chưa đủ dữ liệu",
         status:
           "Không có dữ liệu suy luận để đọc; mô hình chưa phát hành số dự báo.",
@@ -301,7 +347,7 @@ function buildAlgorithmSignalRows(
           methodId: "shannon-entropy",
           tierId: item.tierId,
           algorithm: "Độ hỗn loạn Shannon (SE) · " + tier,
-          proposedNumbers: NO_FORECAST_RELEASED,
+          proposedNumbers: "—",
           analysisMetric: formatAnalysisNumber(entropy.rawValue) + " bit",
           status:
             "Chỉ số mô tả · " +
@@ -317,7 +363,7 @@ function buildAlgorithmSignalRows(
           methodId: "cooccurrence-graph",
           tierId: item.tierId,
           algorithm: "Đồ thị đồng xuất hiện (CoG) · " + tier,
-          proposedNumbers: NO_FORECAST_RELEASED,
+          proposedNumbers: "—",
           analysisMetric: formatAnalysisNumber(graph.rawValue),
           status:
             "Hệ số phân cụm · " +
@@ -332,7 +378,7 @@ function buildAlgorithmSignalRows(
         methodId: "csi",
         tierId: item.tierId,
         algorithm: "Chỉ số cấu trúc tổng hợp (CSI v1) · " + tier,
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric:
           item.result.status === "provisional" &&
           typeof score === "number" &&
@@ -352,7 +398,7 @@ function buildAlgorithmSignalRows(
         key: "csi-empty",
         methodId: "csi",
         algorithm: "Chỉ số cấu trúc tổng hợp (CSI v1)",
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric: "Chưa đủ dữ liệu",
         status: "Gói đo lường P3 không có dữ liệu CSI cho đài/hạng nào.",
       });
@@ -362,7 +408,7 @@ function buildAlgorithmSignalRows(
       key: "tir-unscored",
       methodId: "tir",
       algorithm: "Cộng hưởng thông tin tô-pô (TIR v0)",
-      proposedNumbers: NO_FORECAST_RELEASED,
+      proposedNumbers: "—",
       analysisMetric: "Chưa chấm điểm",
       status:
         measurements.tir.status === "not_scored"
@@ -380,7 +426,7 @@ function buildAlgorithmSignalRows(
         tierId: item.tierId,
         algorithm:
           "Mô hình Markov ẩn phân loại (HMM) · " + formatTierLabel(item.tierId),
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric:
           item.inference.observationCount +
           " quan sát · " +
@@ -407,7 +453,7 @@ function buildAlgorithmSignalRows(
         algorithm:
           "Phân tích phổ kỳ dị đa kênh (MSSA) · " +
           formatTierLabel(item.tierId),
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric:
           formatAnalysisNumber(item.result.retainedEnergy * 100) +
           "% năng lượng tái dựng · " +
@@ -427,7 +473,7 @@ function buildAlgorithmSignalRows(
         key: "mssa-insufficient",
         methodId: "mssa",
         algorithm: "Phân tích phổ kỳ dị đa kênh (MSSA)",
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric: "Chưa đủ dữ liệu",
         status:
           "Không có chuỗi đài/hạng nào đạt tối thiểu 8 quan sát hợp lệ cho MSSA.",
@@ -439,7 +485,7 @@ function buildAlgorithmSignalRows(
         key: "hmm-empty",
         methodId: "categorical-hmm",
         algorithm: "Mô hình Markov ẩn phân loại (HMM)",
-        proposedNumbers: NO_FORECAST_RELEASED,
+        proposedNumbers: "—",
         analysisMetric: "Chưa đủ dữ liệu",
         status:
           "Gói đo lường P3 không có dữ liệu suy luận HMM cho đài/hạng nào.",
@@ -528,6 +574,7 @@ export function MysticNumberLabResearchWorkbench({
   const algorithmRows = buildAlgorithmSignalRows(
     pipeline?.measurements ?? readPersistedMeasurements(snapshots),
     pipeline,
+    liveData,
   );
   const xsmbResearchRows: XSMB27ResearchEvidenceRow[] = algorithmRows.flatMap(
     (row) =>
