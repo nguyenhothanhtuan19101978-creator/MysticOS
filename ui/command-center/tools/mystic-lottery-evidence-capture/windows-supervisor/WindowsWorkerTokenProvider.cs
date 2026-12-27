@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 
 #pragma warning disable CS0649 // Win32 fills these interop structure fields.
@@ -740,6 +741,59 @@ internal static class WindowsWorkerTokenProvider
         return buffer;
     }
 
+    private static string ProbeSecretDaclAccessCheck()
+    {
+        SafeKernelHandle? processToken = null;
+        SafeKernelHandle? impersonationToken = null;
+        IntPtr descriptorBuffer = IntPtr.Zero;
+        IntPtr privilegeSetBuffer = IntPtr.Zero;
+        try
+        {
+            var serviceSid = (SecurityIdentifier)new NTAccount(
+                @"NT SERVICE\\MysticOSSupervisor").Translate(typeof(SecurityIdentifier));
+            var descriptor = new RawSecurityDescriptor(
+                $"D:P(A;;0x000F0003;;;SY)(A;;0x000F0003;;;BA)(A;;0x00000002;;;{serviceSid.Value})",
+                0);
+            var descriptorBytes = new byte[descriptor.BinaryLength];
+            descriptor.GetBinaryForm(descriptorBytes, 0);
+            descriptorBuffer = Marshal.AllocHGlobal(descriptorBytes.Length);
+            Marshal.Copy(descriptorBytes, 0, descriptorBuffer, descriptorBytes.Length);
+
+            if (!Native.OpenProcessToken(Native.GetCurrentProcess(), 0x000A, out processToken))
+                return $"ACCESSCHECK_PROBE=OPEN_PROCESS_TOKEN_FAILED:{Marshal.GetLastWin32Error()}";
+            if (!Native.DuplicateToken(processToken, 2, out impersonationToken))
+                return $"ACCESSCHECK_PROBE=DUPLICATE_TOKEN_FAILED:{Marshal.GetLastWin32Error()}";
+
+            privilegeSetBuffer = Marshal.AllocHGlobal(1024);
+            var privilegeSetLength = 1024;
+            uint grantedAccess = 0;
+            var accessStatus = false;
+            var mapping = new GenericMapping();
+            var apiSuccess = Native.AccessCheck(
+                descriptorBuffer, impersonationToken, SecretQueryValue, ref mapping,
+                privilegeSetBuffer, ref privilegeSetLength, out grantedAccess, out accessStatus);
+            if (!apiSuccess)
+                return $"ACCESSCHECK_PROBE=API_FAILED:{Marshal.GetLastWin32Error()}; PRIVILEGE_SET_LENGTH={privilegeSetLength}";
+
+            return $"ACCESSCHECK_PROBE=API_SUCCESS; ACCESS_ALLOWED={accessStatus}; " +
+                $"GRANTED_ACCESS=0x{grantedAccess:X8}; REQUESTED_ACCESS=0x{SecretQueryValue:X8}; " +
+                $"TOKEN_USER_SID={ReadFirstSid(processToken, TokenUser).Value}; " +
+                $"TOKEN_RESTRICTING_SIDS=[{string.Join(",", ReadSidAndAttributes(processToken, TokenRestrictedSids).Select(item => new SecurityIdentifier(item.Sid).Value))}]";
+        }
+        catch (Exception error)
+        {
+            return $"ACCESSCHECK_PROBE=ERROR:{error.GetType().Name}:{error.Message}";
+        }
+        finally
+        {
+            privilegeSetBuffer = IntPtr.Zero == privilegeSetBuffer ? IntPtr.Zero : privilegeSetBuffer;
+            if (privilegeSetBuffer != IntPtr.Zero) Marshal.FreeHGlobal(privilegeSetBuffer);
+            if (descriptorBuffer != IntPtr.Zero) Marshal.FreeHGlobal(descriptorBuffer);
+            impersonationToken?.Dispose();
+            processToken?.Dispose();
+        }
+    }
+
     private static string DescribeCurrentProcessAndThreadTokens()
     {
         var diagnostics = new List<string>();
@@ -876,7 +930,7 @@ internal static class WindowsWorkerTokenProvider
             $"{operation} failed. NTSTATUS=0x{unchecked((uint)status):X8}; " +
             $"WIN32_ERROR={error}; {operationContext ?? "OPERATION_CONTEXT=NONE"}; {tokenContext}; " +
             (operation == "LsaQuerySecret"
-                ? DescribeCurrentProcessAndThreadTokens()
+                ? DescribeCurrentProcessAndThreadTokens() + "; " + ProbeSecretDaclAccessCheck()
                 : "TOKEN_DIAGNOSTICS=NOT_CAPTURED"));
     }
 
@@ -890,6 +944,15 @@ internal static class WindowsWorkerTokenProvider
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("Worker token acquisition requires Windows.");
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GenericMapping
+    {
+        public uint GenericRead;
+        public uint GenericWrite;
+        public uint GenericExecute;
+        public uint GenericAll;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -977,6 +1040,18 @@ internal static class WindowsWorkerTokenProvider
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool OpenProcessToken(
             SafeKernelHandle process, uint desiredAccess, out SafeKernelHandle token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool DuplicateToken(
+            SafeKernelHandle existingToken, int impersonationLevel, out SafeKernelHandle duplicateToken);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool AccessCheck(
+            IntPtr securityDescriptor, SafeKernelHandle clientToken, uint desiredAccess,
+            ref GenericMapping genericMapping, IntPtr privilegeSet, ref int privilegeSetLength,
+            out uint grantedAccess, [MarshalAs(UnmanagedType.Bool)] out bool accessStatus);
 
         [DllImport("advapi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
