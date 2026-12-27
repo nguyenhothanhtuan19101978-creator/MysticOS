@@ -932,3 +932,40 @@ This checkpoint records diagnostic evidence only; no policy or authorization bou
 - Next: investigate why a local WORKGROUP batch logon token contains Console Logon and This Organization, then propose a narrowly justified policy contract. No account, credential, ACL, user-right or service configuration changes are authorized by this checkpoint.
 
 P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Worker launch and live capture require separate explicit authorization.
+
+
+## Mystic Number Lab — M2 XSMB live-data operational checkpoint — 2026-12-28
+
+### Operator read-only evidence (Machine 2)
+
+At local time `2026-12-28T04:40:43.6774815+07:00`, the operator ran the read-only PowerShell audit from the M2 workspace:
+
+`T:\\MysticOs Máy 2\\ui\\command-center`
+
+Observed output:
+- `SNAPSHOT_EXISTS=False` for `%LOCALAPPDATA%\\MysticOS\\mystic-number-lab\\xsmb-latest.json`.
+- The audit did not emit snapshot metadata because the file was absent.
+- `COLLECTOR_PROCESS=NOT_FOUND` for processes whose command line matched `xsmb-live-collector|mystic-number-lab`.
+
+This proves only that the expected snapshot file was absent and no matching process was running at the instant of the audit. It does **not** prove that the collector never ran, that no snapshot exists at another path, or that a scheduled task did not run historically. Task Scheduler history and alternate data paths have not yet been inspected.
+
+### Existing source-level findings on main
+
+- `xsmb-live-collector.ts` contains the XoSoVN live API collection path, structural validation, SHA-256 fingerprinting and snapshot persistence.
+- The Vite plugin exposes `/__mysticos/mystic-number-lab/xsmb-live-data` through Vite dev-server middleware and reads the LocalAppData snapshot path above.
+- `MysticNumberLabLiveResultsPanel` polls that endpoint and distinguishes LIVE / LOCAL / DEMO. LIVE means fresh API data passed structural validation; it is not independent issuer verification.
+- The collector invocation path / scheduler has not been established from the source search so far. No production-server endpoint or verified feed into the P3/P4 Research Runtime has been established.
+
+### Current assessment
+
+**M2 operational real-data ingestion: NOT VERIFIED; expected snapshot absent at audit time.** The current UI/source implementation is not evidence that a live collector is scheduled or that the research runtime consumes real XSMB data.
+
+### Next controlled investigation
+
+Read-only only:
+1. Inspect Windows Task Scheduler registrations and available task history for MysticOS / Mystic Number Lab / XSMB collector.
+2. Search the expected LocalAppData area and configured project paths for existing XSMB snapshots and collector logs, without moving or modifying them.
+3. Compare any discovered task action, working directory, arguments and output path against the collector and Vite plugin contracts on `main`.
+4. Only after this evidence is documented, decide whether a collector trigger or production ingestion adapter is required. Do not start the collector, create/modify scheduled tasks, alter configuration, or manufacture a LIVE status during investigation.
+
+This checkpoint is an operational evidence record, not a code change or production acceptance.
