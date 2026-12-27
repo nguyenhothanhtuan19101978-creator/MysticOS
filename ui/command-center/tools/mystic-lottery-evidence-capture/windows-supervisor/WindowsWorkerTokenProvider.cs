@@ -517,6 +517,34 @@ internal static class WindowsWorkerTokenProvider
         throw new InvalidOperationException(acceptedFailureCode);
     }
 
+    internal static int RunTokenAcquisitionProbe()
+    {
+        try
+        {
+            using (var token = AcquireRestrictedPrimaryToken())
+            {
+                if (token.IsInvalid || token.IsClosed)
+                    throw new UnauthorizedAccessException("WORKER_PRIMARY_TOKEN_INVALID");
+            }
+
+            Console.WriteLine("WORKER_CREDENTIAL_DPAPI_READ=PASS");
+            Console.WriteLine("WORKER_LOGON_BATCH=PASS");
+            Console.WriteLine("WORKER_TOKEN_GROUP_POLICY=PASS");
+            Console.WriteLine("WORKER_TOKEN_RESTRICTED_SID_POLICY=PASS");
+            Console.WriteLine("WORKER_TOKEN_PRIVILEGE_POLICY=PASS");
+            Console.WriteLine("WORKER_TOKEN_INTEGRITY_POLICY=PASS");
+            Console.WriteLine("WORKER_TOKEN_HANDLE_CLOSED=PASS");
+            Console.WriteLine("WORKER_TOKEN_ONLY_PROBE=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_TOKEN_ONLY_PROBE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+    }
+
     internal static SafeKernelHandle AcquireRestrictedPrimaryToken()
     {
         EnsureWindows();
