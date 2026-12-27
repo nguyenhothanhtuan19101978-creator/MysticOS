@@ -44,7 +44,10 @@ public static class WindowsSupervisorServiceHost
         return 0;
     }
 
-    private static async void ServiceMain(uint argumentCount, IntPtr arguments)
+    private static void ServiceMain(uint argumentCount, IntPtr arguments) =>
+        ServiceMainAsync(argumentCount, arguments).GetAwaiter().GetResult();
+
+    private static async Task ServiceMainAsync(uint argumentCount, IntPtr arguments)
     {
         statusHandle = Native.RegisterServiceCtrlHandlerExW(ServiceName, HandlerRoot, IntPtr.Zero);
         if (statusHandle == IntPtr.Zero)
