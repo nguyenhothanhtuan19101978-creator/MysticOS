@@ -168,7 +168,6 @@ describe("XSMB27ForecastPanel", () => {
         liveData: noLiveData,
         selectedRun: selectedXSMBRun,
         environmentMode: "LOCAL/DEV",
-        sourceModeChecked: true,
         sourceModeChecked: false,
         researchRows,
       }),
