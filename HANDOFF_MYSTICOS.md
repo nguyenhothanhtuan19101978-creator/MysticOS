@@ -667,3 +667,15 @@ Owner-supplied output confirms `DACL_PROTECTED_VERIFIED` for all five targets; `
 No Data Root files existed or were removed. No directories were created/moved/renamed/deleted. No DACL at `C:\\ProgramData` or the outer `LotteryEvidenceCapture` parent was changed.
 
 Scope/limitations: Worker ACEs remain absent pending provisioning/resolution of the local Worker SID. Exact access-mask readback and effective-access/AccessCheck tests under actual Worker and Supervisor tokens remain mandatory. Do not provision Worker credentials, LSA secret, batch logon right or start publication/control pipes yet. Trust directory and deployment trust files remain absent. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+## P1-A2 exact baseline DACL readback — 2026-12-27
+
+After baseline remediation, owner supplied a separate read-only exact descriptor verification:
+
+- `EXACT_DACL_VERIFIED=Data`, `audit`, `control`, `state`, `objects`.
+- `P1_A2_BASELINE_DACL_EXACT_READBACK=PASS`.
+- PowerShell session retained.
+
+The verifier checked exact access masks and flags in addition to protected DACL, canonical order, owner, ACE counts, explicit Allow-only entries, no inheritance and allowed SID set. This closes exact baseline DACL descriptor readback on all five targets.
+
+Still outstanding: Windows AccessCheck/effective-access tests under the actual Worker and Supervisor tokens; Worker SID ACEs; `objects\\sha256` and 256 shards; Trust; account/user rights/LSA secret; native broker integration and E2E. No account, right, secret, directory, pipe or live capture was provisioned by this step. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
