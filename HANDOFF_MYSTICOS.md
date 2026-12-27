@@ -601,3 +601,15 @@ Latest main HEAD at checkpoint: `cc7ca6d8e42dec759a9fea22da01b8e7d8a52e8f`.
 - Worker account, SID, group membership, batch/deny user rights, LSA Local secret value and secret DACL, worker filesystem DACLs, Data Root inherited ACE remediation, trust material, service orchestration and broker E2E remain separate unprovisioned or incomplete steps.
 - Do not create the account, assign rights, create/write the LSA secret, mutate ACLs, start the publication/control pipes or run live capture without separate explicit authorization and an M1 evidence plan.
 - P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 continuation — ID-06 smoke failure and P/Invoke correction — 2026-12-27
+
+- M1 confirmed Release build: 0 warnings, 0 errors.
+- M1 ran `--windows-worker-token-policy-smoke`; it failed before policy assertions with `Win32Exception: Worker token policy smoke could not resolve required privilege LUIDs.`
+- Source inspection found `LookupPrivilegeValueW` declared without `CharSet.Unicode`. C# DllImport defaults to ANSI marshaling, while the Windows API takes `LPCWSTR`. This was a native string-marshaling defect, not evidence that any approved privilege was absent.
+- Fix committed directly to main: `c77ff2a5cbad1811124f656d33b935d03a9306f8` (`Fix Unicode binding for worker privilege LUID lookup`).
+- The P/Invoke now declares `CharSet.Unicode`, `ExactSpelling = true`, and `SetLastError = true`. All privilege-name-to-LUID lookups use a single helper that includes the specific privilege name in failures.
+- GitHub main source was refetched and confirms the fix. No M1 rerun has yet been reported; do not mark ID-06 smoke PASS.
+- Next M1 action: pull latest main, Release build, rerun only `--windows-worker-token-policy-smoke`. Preserve the exact output.
+- No policy widening, account creation, logon-right assignment, LSA secret operation or ACL mutation was performed. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
