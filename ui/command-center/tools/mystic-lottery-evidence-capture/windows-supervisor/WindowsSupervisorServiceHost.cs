@@ -69,7 +69,7 @@ public static class WindowsSupervisorServiceHost
             {
                 if (!Directory.Exists(journalDirectory))
                     throw new DirectoryNotFoundException(
-                        "The supervisor diagnostic directory must exist before the read-only LSA probe.");
+                        "The supervisor diagnostic directory must exist before the DPAPI LocalMachine probe.");
 
                 using var standardOutput = new StringWriter();
                 using var standardError = new StringWriter();
