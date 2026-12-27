@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MysticNumberLabLiveResultsPanel } from "./MysticNumberLabLiveResultsPanel";
+import { IChing64ReferencePanel } from "./IChing64ReferencePanel";
 import type { XSMBLiveResponse } from "./XSMBLiveDataContract";
 import {
   XSMB27ForecastPanel,
@@ -1291,6 +1292,8 @@ export function MysticNumberLabResearchWorkbench({
                 </section>
 
                 <MysticNumberLabLiveResultsPanel onDataChange={setLiveData} />
+
+                <IChing64ReferencePanel liveData={liveData} />
 
                 <XSMB27ForecastPanel
                   liveData={liveData}
