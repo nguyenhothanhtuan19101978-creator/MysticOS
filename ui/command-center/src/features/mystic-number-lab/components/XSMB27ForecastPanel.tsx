@@ -329,7 +329,8 @@ function ResultTable({
                 ? proposalGeneration.status === "ready"
                   ? [
                       "Seed " + proposalGeneration.proposals.seed,
-                      "Snapshot " + proposalGeneration.proposals.source.drawDate,
+                      "Snapshot " +
+                        proposalGeneration.proposals.source.drawDate,
                       ...proposalGeneration.proposals.limitations,
                     ].join(" · ")
                   : proposalGeneration.reason
@@ -402,7 +403,10 @@ export function XSMB27ForecastPanel({
     isXSMBScope(selectedRun.lotteryTypeId, selectedRun.regionId);
 
   return (
-    <section aria-label="Khung số tham chiếu XSMB · 4 hạng mục" style={panelStyle}>
+    <section
+      aria-label="Khung số tham chiếu XSMB · 4 hạng mục"
+      style={panelStyle}
+    >
       <header>
         <div style={{ fontSize: 16, fontWeight: 800 }}>
           XSMB · 4 hạng mục số tham chiếu

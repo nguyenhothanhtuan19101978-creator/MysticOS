@@ -14,8 +14,7 @@ function createLiveResponse(): XSMBLiveResponse {
     snapshot: {
       schemaVersion: 1,
       source: "LIVE",
-      sourceUrl:
-        "https://api.xosovnm.net/api/live/today?region=mien-bac",
+      sourceUrl: "https://api.xosovnm.net/api/live/today?region=mien-bac",
       resultCount: 27,
       drawDate: new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Ho_Chi_Minh",
@@ -63,7 +62,9 @@ describe("MysticNumberLabLiveResultsPanel", () => {
     await waitFor(() =>
       expect(onDataChange).toHaveBeenLastCalledWith(response),
     );
-    expect(getByText(/LIVE · API mới nhất đã qua kiểm tra cấu trúc/)).toBeTruthy();
+    expect(
+      getByText(/LIVE · API mới nhất đã qua kiểm tra cấu trúc/),
+    ).toBeTruthy();
     unmount();
   });
 });

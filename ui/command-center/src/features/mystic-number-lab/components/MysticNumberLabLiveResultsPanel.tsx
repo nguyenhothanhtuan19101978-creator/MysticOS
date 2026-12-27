@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-import type {
-  XSMBLiveResponse,
-  XSMBTierId,
-} from "./XSMBLiveDataContract";
+import type { XSMBLiveResponse, XSMBTierId } from "./XSMBLiveDataContract";
 
 export interface MysticNumberLabLiveResultsPanelProps {
   readonly onDataChange?: (data: XSMBLiveResponse) => void;

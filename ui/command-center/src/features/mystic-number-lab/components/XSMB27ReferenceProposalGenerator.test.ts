@@ -16,8 +16,7 @@ function makeSnapshot(): XSMBLiveSnapshot {
   return {
     schemaVersion: 1,
     source: "LIVE",
-    sourceUrl:
-      "https://api.xosovnm.net/api/live/today?region=mien-bac",
+    sourceUrl: "https://api.xosovnm.net/api/live/today?region=mien-bac",
     resultCount: 27,
     drawDate: "2026-12-27",
     fetchedAt: "2026-12-27T11:00:00.000Z",
@@ -79,7 +78,10 @@ describe("generateXSMB27ReferenceProposals", () => {
 
   it("blocks a snapshot from a different Vietnam draw date", () => {
     const snapshot = { ...makeSnapshot(), drawDate: "2026-12-26" };
-    const result = generateXSMB27ReferenceProposals(liveResponse(snapshot), now);
+    const result = generateXSMB27ReferenceProposals(
+      liveResponse(snapshot),
+      now,
+    );
     expect(result).toMatchObject({
       status: "blocked",
       reason: expect.stringContaining("không thuộc ngày Việt Nam hiện tại"),
@@ -110,7 +112,10 @@ describe("generateXSMB27ReferenceProposals", () => {
       ...makeSnapshot(),
       fetchedAt: "2026-12-25T12:00:00.000Z",
     };
-    const result = generateXSMB27ReferenceProposals(liveResponse(snapshot), now);
+    const result = generateXSMB27ReferenceProposals(
+      liveResponse(snapshot),
+      now,
+    );
     expect(result).toMatchObject({
       status: "blocked",
       reason: expect.stringContaining("đã cũ"),

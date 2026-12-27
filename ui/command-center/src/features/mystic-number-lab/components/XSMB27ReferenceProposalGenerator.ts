@@ -187,10 +187,7 @@ function createXorShift32(seed: number): () => number {
   };
 }
 
-function randomInt(
-  nextUint32: () => number,
-  upperExclusive: number,
-): number {
+function randomInt(nextUint32: () => number, upperExclusive: number): number {
   const range = 0x1_0000_0000;
   const limit = Math.floor(range / upperExclusive) * upperExclusive;
   let value = nextUint32();
@@ -278,14 +275,8 @@ export function generateXSMB27ReferenceProposals(
       },
       values: {
         de: formatDigits(randomInt(deStream.nextUint32, 100), 2),
-        threeCang: formatDigits(
-          randomInt(threeCangStream.nextUint32, 1000),
-          3,
-        ),
-        bachThu: formatDigits(
-          randomInt(bachThuStream.nextUint32, 100),
-          2,
-        ),
+        threeCang: formatDigits(randomInt(threeCangStream.nextUint32, 1000), 3),
+        bachThu: formatDigits(randomInt(bachThuStream.nextUint32, 100), 2),
         songThu: [
           formatDigits(songThuValues[0]!, 2),
           formatDigits(songThuValues[1]!, 2),
