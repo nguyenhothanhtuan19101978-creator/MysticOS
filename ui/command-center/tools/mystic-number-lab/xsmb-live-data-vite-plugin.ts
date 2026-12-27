@@ -14,7 +14,7 @@ export interface XSMBCollectorStatus {
   readonly error: string | null;
 }
 
-function normalizeCollectorStatus(value: unknown): XSMBCollectorStatus | null {
+export function normalizeCollectorStatus(value: unknown): XSMBCollectorStatus | null {
   if (
     !isRecord(value) ||
     !["running", "retrying", "success", "failed"].includes(
