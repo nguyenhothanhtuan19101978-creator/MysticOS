@@ -1008,3 +1008,23 @@ Read-only inspection of the exact task definition:
 4. Keep Task Scheduler Operational logging unchanged. Do not run, stop, re-register, or modify the task, and do not enable history as part of this investigation.
 
 This checkpoint records registration and last-result evidence only; it is not proof of successful live data collection.
+
+
+## Mystic Number Lab — cross-check registered task action against collector source — 2026-12-28
+
+Read-only source review on `main` after the M2 task registration audit:
+
+- `xsmb-live-collector.ts` has a direct-entrypoint guard and invokes `main()` when Node executes that file.
+- `main()` calls `runCollector()` without options. `runCollector()` writes through `defaultSnapshotPath()`, which resolves from the **task process environment's** `LOCALAPPDATA` (fallback: the process user's home directory).
+- Therefore the collector's output path is identity/environment dependent. The interactive M2 audit checked the interactive user's `%LOCALAPPDATA%`; if the scheduled task runs under another principal/profile, its snapshot and status files may be under a different profile. The task principal has not yet been inspected, so this is a hypothesis to test, not a conclusion.
+- The actual snapshot digest property is `contentHash` (format `sha256:<64 lowercase hex>`), not `fingerprint`. The collector also writes `xsmb-collector-status.json` beside the snapshot after an attempt completes or all attempts fail.
+- The task action's trailing command-center path is not read by the current collector entrypoint; output location is not derived from that argument. The registered action still needs comparison with the task's stored WorkingDirectory and principal.
+- `main()` makes up to five collection attempts, waiting five minutes between failed attempts; after the final failure it writes a failed status (best effort) and sets process exit code 1. On success it writes the snapshot and success status.
+
+### Implication for the next audit
+
+Do not change the scheduled task based only on the interactive user's missing snapshot. First inspect the task XML's principal/logon type and action WorkingDirectory. Then inspect the relevant profile's LocalAppData and collector status/snapshot paths, read-only. This will distinguish a different task identity/profile from a collector invocation or API failure.
+
+Source paths:
+- `ui/command-center/tools/mystic-number-lab/xsmb-live-collector.ts`
+- `ui/command-center/tools/mystic-number-lab/xsmb-live-data-vite-plugin.ts`
