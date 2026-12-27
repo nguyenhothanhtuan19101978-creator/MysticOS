@@ -80,6 +80,9 @@ public static class WindowsSupervisorServiceHost
                 {
                     Console.SetOut(standardOutput);
                     Console.SetError(standardError);
+                    Console.WriteLine(lsaNativeProbeSignalAccessDenied
+                        ? "LSA_NATIVE_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
+                        : "LSA_NATIVE_PROBE_SIGNAL=EVENT_SIGNALED");
                     probeExitCode = WindowsWorkerTokenProvider.RunDirectNativeCredentialSecretProbe();
                 }
                 finally
@@ -354,6 +357,8 @@ public static class WindowsSupervisorServiceHost
     private const string LsaNativeProbeEventName =
         @"Global\MysticOSSupervisor.LsaNativeAbiProbe.20261227";
 
+    private static bool lsaNativeProbeSignalAccessDenied;
+
     private static bool TryConsumeLsaNativeProbeSignal()
     {
         try
@@ -364,6 +369,12 @@ public static class WindowsSupervisorServiceHost
         catch (WaitHandleCannotBeOpenedException)
         {
             return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // The event's existence is the one-shot signal; no event DACL change is needed.
+            lsaNativeProbeSignalAccessDenied = true;
+            return true;
         }
     }
 
