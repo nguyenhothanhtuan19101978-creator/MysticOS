@@ -362,7 +362,7 @@ process.once("SIGTERM", () => { stopChildren(); });
 async function main() {
   if (!["start", "check", "preview"].includes(mode)) fail("Usage: npm run mysticos:bootstrap [-- check|preview]");
   assertRuntime();
-  const vitePort = resolveServicePort("vite");
+  const vitePort = Number(process.env.MYSTICOS_VITE_PORT ?? (mode === "preview" ? "4173" : resolveServicePort("vite")));
   const proof = loadProofConfig(vitePort);
   const founderAuth = loadFounderAuthConfig();
   const zalo = loadZaloConfig();
