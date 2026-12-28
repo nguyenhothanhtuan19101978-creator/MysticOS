@@ -49,18 +49,20 @@ The child environment must contain only the explicitly allowed application varia
 
 ### Shutdown ordering is part of the design
 
-WinSW 2.15.0 defaults stopparentprocessfirst to true. Its process-tree shutdown recursively stops the parent first in that mode. With a bootstrap host between WinSW and Node, that can signal the host before Node and consume the timeout before the application has had a chance to close HTTP/SQLite resources.
+WinSW 2.15.0 defaults stopparentprocessfirst to true. Its parent-first stop calls the process-level Ctrl+C delivery for the WinSW-managed host before recursively processing descendants. The bootstrap host and Node child are deliberately kept attached to the same inherited console/process group. The host handles Console.CancelKeyPress by setting Cancel=true only while Node is running; the Ctrl+C event is also delivered to Node, whose existing SIGINT handler closes HTTP and SQLite resources. The host waits for Node, then exits normally, allowing SCM stop to complete.
 
-Therefore the proposed service XML must explicitly set:
+The nested SCM attempt with stopparentprocessfirst=false is rejected by observed evidence: WinSW enumerated a console-associated descendant before Node, terminated that process first, then failed to attach to the Node console ("No process is on the other end of the pipe") and forcibly terminated Node without SIGINT. This is consistent with child-first traversal closing the shared console path before the Node handler can run. Do not use child-first ordering for this shared-console host design.
+
+The proposed service XML must explicitly retain parent-first ordering and a bounded timeout:
 
 ~~~
-<stopparentprocessfirst>false</stopparentprocessfirst>
-<stoptimeout>15sec</stoptimeout>
+<stopparentprocessfirst>true</stopparentprocessfirst>
+<stoptimeout>5sec</stoptimeout>
 ~~~
 
-The child-first order makes WinSW stop the Node descendant first, then the host. The initial 15-second value is a conservative staging default, not a final production timeout approval. The host must launch Node as a console child that remains in the inherited console/process group; do not use detached mode, a new console, or a separate process group. This allows WinSW's tested Ctrl+C behavior to reach Node. The host simply waits for Node; after Node exits, the host exits. In a timeout test, WinSW should terminate the unresponsive Node child after the configured timeout, after which the host exits.
+Five seconds is only the mechanics-test value used in the isolated probe, not a production timeout approval. The production timeout must be separately set after measuring real Founder/Zalo shutdown and SQLite/WAL behavior. The host must launch Node as a console child in the inherited console/process group; no detached process, new console, shell intermediary, or separate process group.
 
-This nested process tree has **not yet been tested**. The previous WinSW SCM acceptance tested WinSW directly launching Node and proved the wrapper's Ctrl+C/graceful/timeout mechanics only. It did not validate a host → Node descendant relationship, the required child-first XML, SQLite close behavior, or a service-host process tree.
+The corrected nested process-tree configuration has not yet passed SCM acceptance. The previous run verified Node startup, synthetic secret/environment checks, and SQLite WAL initialization, but failed the signal gate. Its log showed WinSW stopping PID 13280 before Node PID 2356; Node then failed to attach to the console and was force-terminated. The v3.2 test package changes the XML to parent-first and checks the host's Ctrl+C deferral marker in the WinSW stdout log (not the wrapper debug log). Graceful SQLite close, timeout cleanup, and no-orphan behavior remain pending.
 
 ## 3. DPAPI payload and storage
 
@@ -123,7 +125,7 @@ Logs may contain service ID, stage name, stable error code, and child exit code.
 2. Unit-test DPAPI round trip with synthetic values; wrong service entropy, wrong service ID, corruption, truncation, unknown fields, partial step-up configuration, and invalid key formats must fail closed.
 3. Under the actual Founder service account, verify Founder payload read/unprotect succeeds and Zalo payload access fails. Reverse the test under the Zalo account. Verify a standard non-admin account cannot read either file. Confirm only SYSTEM/Administrators retain approved recovery access.
 4. Verify host-to-Node environment is an exact allowlist; inspect child environment names, arguments, logs, crash diagnostics, and temporary files for secret leakage. Use synthetic secrets only.
-5. Exercise the real nested tree WinSW → host → Node with stopparentprocessfirst=false: Node receives Ctrl+C first, closes HTTP and temporary SQLite/WAL resources, host exits, and SCM reaches stopped. Exercise a synthetic Node child that ignores Ctrl+C and prove WinSW terminates it after the timeout without orphaning the host or child.
+5. Exercise the real nested tree WinSW → host → Node with stopparentprocessfirst=true: Node receives Ctrl+C first, closes HTTP and temporary SQLite/WAL resources, host exits, and SCM reaches stopped. Exercise a synthetic Node child that ignores Ctrl+C and prove WinSW terminates it after the timeout without orphaning the host or child.
 6. Verify independent Founder and Zalo startup/stop/recovery; test Zalo read-only access to the Founder identity registry including WAL/SHM behavior without write access.
 7. Test backup/restore, machine migration, secret rotation, service-account password rotation, and rollback using synthetic/staging data.
 
@@ -134,7 +136,7 @@ No production installation or real secret provisioning is allowed until the gate
 - Two independent Windows services and two dedicated local service accounts: **locked architecture**.
 - WinSW 2.15.0 package integrity and direct Node SCM Ctrl+C/graceful/timeout mechanics: **verified in isolated tests**.
 - LocalMachine DPAPI + mandatory per-service DACL + .NET Framework console bootstrap host: **recommended candidate, not yet approved or implemented**.
-- Nested host-to-Node process tree and child-first stop ordering: **not yet tested**.
+- Nested host-to-Node process tree and parent-first shared-console stop ordering: **candidate pending corrected SCM retest**.
 - Service account names/SIDs, secret provisioning, service ACLs, payload paths, recovery custody, and production activation: **not authorized**.
 - Manifest remains staging-inventory-only with installAuthorized=false and productionActivationAuthorized=false.
 
