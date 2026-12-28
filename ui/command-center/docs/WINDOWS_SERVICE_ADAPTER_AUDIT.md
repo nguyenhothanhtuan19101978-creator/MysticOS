@@ -250,3 +250,16 @@ The test was limited to synthetic fixtures and the two approved temporary SCM se
 Retained evidence: `C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`.
 
 The provided result does not separately establish process-tree/orphan absence, DPAPI unprotection of real payloads, SQLite engine/recovery behavior, or production SCM operation. Both temporary services were removed from SCM. Production service installation and activation remain unauthorized; manifest flags remain false.
+
+## M2 read-only synthetic probe cleanup verification — 2026-12-29
+
+The operator subsequently completed the missing read-only cleanup audit:
+
+- Both role reports were re-read and independently matched their expected token SIDs.
+- Both reports contain `OVERALL=PASS` and zero `=FAIL` lines.
+- `PROBE_SERVICES_ABSENT=PASS`: the exact Founder and Zalo temporary probe service names are absent from SCM.
+- `PROBE_PROCESS_ABSENT=PASS`: no matching probe process remains associated with the retained evidence root; no process candidate had an unverified identity.
+
+This supersedes the earlier note that process-tree/orphan absence was not separately established. The synthetic service-account SID/DACL acceptance and exact temporary service/process cleanup are now **PASS**. The probe was not rerun during this audit.
+
+Production SCM operation, production DPAPI payload delivery, real SQLite recovery, and production secret/data ACLs are not covered by these results. Production install and activation remain unauthorized.
