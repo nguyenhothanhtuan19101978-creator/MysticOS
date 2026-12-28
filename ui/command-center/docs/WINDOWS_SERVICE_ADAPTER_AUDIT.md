@@ -206,3 +206,15 @@ No host source, DPAPI payload, service account, secret, ACL, XML, or production 
 ## Nested process-tree signal ordering — correction from M2 evidence — 2026-12-28
 
 Do not use the earlier child-first recommendation. The M2 v3.1 probe explicitly contained `<stopparentprocessfirst>false</stopparentprocessfirst>` but WinSW stopped an enumerated console-associated descendant before Node PID 2356. Node's subsequent attach attempt failed with "No process is on the other end of the pipe"; no Node SIGINT or SQLite close marker was recorded. The revised v3.2 candidate uses parent-first ordering and reads the host deferral marker from the service stdout log. Acceptance remains open until the corrected test passes graceful HTTP/SQLite shutdown, timeout force termination, service uninstall, and no-orphan checks.
+
+
+## Nested WinSW → bootstrap host → Node SCM acceptance — 2026-12-28
+
+**Status: PASS for isolated process-tree mechanics; production identity/ACL acceptance remains NOT VERIFIED.** The v3.3 M2 isolated SCM test ran under `NT AUTHORITY\LocalService` only.
+
+- Graceful Ctrl+C path: SCM reached `Stopped`; elapsed 1.33 s; `Graceful_SQLITE_RECOVERY=PASS`; exact temporary service uninstall passed.
+- Ignored-SIGINT timeout path: SCM reached `Stopped`; elapsed 5.87 s; Node intentionally ignored SIGINT; WinSW force-terminated the nested process tree; `Timeout_SQLITE_RECOVERY=PASS`; exact temporary service uninstall passed.
+- Aggregate markers: `NESTED_SCM_GRACEFUL_SQLITE_CLOSE=PASS`, `NESTED_SCM_TIMEOUT_FORCE_KILL=PASS`, `NESTED_SCM_NO_ORPHAN_PROCESS=PASS`, `NESTED_SCM_ALL_TESTS=PASS`.
+- v3.2 timeout evidence independently reconciled: Node emitted `APP_SECRET_CHECK=PASS`, `PARENT_SENTINEL=ABSENT`, `SIGINT_RECEIVED`, `SIGINT_IGNORED`; WinSW terminated host and Node; SQLite recovery passed. The exact stopped v3.2 test service was uninstalled and its evidence retained.
+
+This supersedes the earlier pending nested SCM status in §12.10: parent-first ordering is now accepted for the isolated test topology. It does not establish behavior under the actual Founder/Zalo dedicated local service accounts or validate service-SID DACL isolation, genuine secrets, production data ACLs, or production activation. No production resources were modified; manifest authorization flags remain false.
