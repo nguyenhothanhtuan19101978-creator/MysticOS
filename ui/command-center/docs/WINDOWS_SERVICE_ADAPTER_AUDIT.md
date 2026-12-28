@@ -198,6 +198,11 @@ Recommended (not approved/implemented): a small .NET Framework console bootstrap
 
 Security constraint: Microsoft defines LocalMachine DPAPI as machine-scoped and permits any process on that computer to unprotect the blob. Per-service NTFS DACLs are therefore mandatory and must deny the other service identity and ordinary users. SYSTEM and local Administrators are explicitly trusted recovery principals. CurrentUser DPAPI remains unselected pending service-profile and password-rotation tests.
 
-Process-lifecycle constraint: WinSW 2.15.0 defaults to parent-first tree shutdown. A nested bootstrap host requires explicit `<stopparentprocessfirst>false</stopparentprocessfirst>` so Node is signalled first. Direct Node service-session signaling passed, but the host→Node nested tree and SQLite/WAL close behavior remain untested.
+Process-lifecycle constraint — corrected candidate: retain parent-first (`<stopparentprocessfirst>true</stopparentprocessfirst>`) for the host and Node attached to the same console. The v3.1 child-first probe terminated a console-associated descendant before Node; WinSW then failed to attach to Node's console and force-terminated it without SIGINT. The host deferral marker is written to WinSW stdout `.out.log`, not the wrapper debug log. The corrected parent-first nested SCM/SQLite test remains pending; direct WinSW→Node mechanics do not prove the nested tree.
 
 No host source, DPAPI payload, service account, secret, ACL, XML, or production runtime was created or changed. Manifest remains staging-inventory-only with both authorization flags false.
+
+
+## Nested process-tree signal ordering — correction from M2 evidence — 2026-12-28
+
+Do not use the earlier child-first recommendation. The M2 v3.1 probe explicitly contained `<stopparentprocessfirst>false</stopparentprocessfirst>` but WinSW stopped an enumerated console-associated descendant before Node PID 2356. Node's subsequent attach attempt failed with "No process is on the other end of the pipe"; no Node SIGINT or SQLite close marker was recorded. The revised v3.2 candidate uses parent-first ordering and reads the host deferral marker from the service stdout log. Acceptance remains open until the corrected test passes graceful HTTP/SQLite shutdown, timeout force termination, service uninstall, and no-orphan checks.
