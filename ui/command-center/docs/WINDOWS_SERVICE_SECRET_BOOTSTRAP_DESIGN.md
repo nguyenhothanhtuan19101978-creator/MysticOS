@@ -1,0 +1,139 @@
+# MysticOS Windows service secret bootstrap design
+
+**Status:** recommended design, pending explicit approval and isolated implementation tests. This document is not an installation, account-provisioning, credential-provisioning, or ACL authorization.
+
+**Scope:** MysticOS-FounderAuth and MysticOS-ZaloAuth on M2. Preserve two independent Windows services and two dedicated local service accounts. No shared service identity, secret file, private data directory, or lifecycle.
+
+## 1. Source-backed runtime contract
+
+The current Node entrypoints consume secrets from process environment:
+
+| Secret | Founder Auth | Zalo Auth | Source constraint |
+|---|---|---|---|
+| MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY | Optional step-up | Optional step-up | Canonical base64url; decodes to at least 32 bytes |
+| MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY | Optional step-up | Optional step-up | Same format; must differ from signing key |
+| MYSTICOS_ZALO_APP_SECRET_KEY | — | Required | 16–1024 characters; used as HKDF input for PKCE-verifier encryption |
+
+Step-up remains all-or-nothing. Founder requires both keys and its nonce DB path when enabled. Zalo requires both keys and its issuer URL when enabled. Where the cross-service protocol is enabled, the two keys must have identical logical values in both services, but each service receives its own protected payload copy.
+
+The following are configuration, not DPAPI secret values: Zalo App ID, redirect URI, allowed origins, trusted proxy addresses, listener ports, DB paths, Founder credential-file path, identity-registry path, nonce DB path, and Zalo step-up issuer URL. They belong in a separate service-specific, non-secret configuration file with a read-only service DACL. Do not place them in a global machine environment.
+
+The Founder credential file is a separate existing data object. The source stores a supported credential verifier record, not the original submitted credential. Do not duplicate it into the bootstrap payload or change its on-disk schema as part of this work. Its file and parent directory still require an explicit Windows DACL: FileFounderCredentialStore intentionally skips POSIX mode-bit enforcement on Windows. Founder session/nonce/identity SQLite data also require independently reviewed ACLs.
+
+## 2. Recommended runtime shape
+
+Use a small **console** bootstrap host (candidate: C# targeting .NET Framework 4.6.2, running on the already verified M2 .NET Framework 4.8.1 runtime) as WinSW's direct child:
+
+~~~
+Windows SCM
+  └─ WinSW 2.15.0 (.NET Framework)
+       └─ MysticOS.AuthServiceBootstrap.exe  [service account]
+            └─ node.exe <absolute emitted ESM entrypoint>
+~~~
+
+The host is not a Windows service and does not replace WinSW. It performs only configuration validation, DPAPI unprotection, and direct Node process creation. Founder and Zalo use separate host configuration files and separate protected payload files. The host executable may be shared because it contains no service secret.
+
+Do not introduce a .NET 8 or .NET 10 service host. The .NET 8 WinSW self-contained binary remains excluded. Confirm the proposed host target framework and reference-assembly restore in an isolated build before pinning it.
+
+### Startup sequence
+
+1. SCM launches the WinSW service under that service's dedicated local account. Account passwords remain entered through the separately approved interactive installation process; never place them in XML or arguments.
+2. WinSW launches the host with only a fixed service-profile/config path and non-secret service identifier. Neither secret values nor DPAPI ciphertext go in arguments.
+3. The host verifies the actual token SID against the expected service SID in its read-only profile. A mismatch fails closed.
+4. The host opens only that service's DPAPI payload, verifies its file bounds and non-reparse path, and unprotects it using the machine DPAPI scope plus service-specific additional entropy.
+5. The host validates payload version, service identifier, exact key allowlist, and source-level value constraints. Unknown keys, partial step-up configuration, invalid values, and cross-service payload use all fail closed.
+6. The host constructs a minimal child environment from the service's non-secret config plus its own decrypted secret fields, then starts the absolute Node executable and absolute emitted ESM entrypoint directly. No shell, cmd.exe, tsx, or inherited interactive-administrator environment.
+7. The host waits for Node to exit and propagates its exit code to WinSW. It does not independently restart Node or alter databases/credentials.
+
+The child environment must contain only the explicitly allowed application variables and the minimum Windows runtime variables proven necessary (for example, SystemRoot, a constrained PATH, and service-private TEMP/TMP). Exclude inherited NODE_OPTIONS, NODE_PATH, interactive user variables, and all unlisted variables. This exact environment behavior must be tested; do not assume that clearing a .NET environment-variable collection necessarily means an empty native environment block.
+
+### Shutdown ordering is part of the design
+
+WinSW 2.15.0 defaults stopparentprocessfirst to true. Its process-tree shutdown recursively stops the parent first in that mode. With a bootstrap host between WinSW and Node, that can signal the host before Node and consume the timeout before the application has had a chance to close HTTP/SQLite resources.
+
+Therefore the proposed service XML must explicitly set:
+
+~~~
+<stopparentprocessfirst>false</stopparentprocessfirst>
+<stoptimeout>15sec</stoptimeout>
+~~~
+
+The child-first order makes WinSW stop the Node descendant first, then the host. The initial 15-second value is a conservative staging default, not a final production timeout approval. The host must launch Node as a console child that remains in the inherited console/process group; do not use detached mode, a new console, or a separate process group. This allows WinSW's tested Ctrl+C behavior to reach Node. The host simply waits for Node; after Node exits, the host exits. In a timeout test, WinSW should terminate the unresponsive Node child after the configured timeout, after which the host exits.
+
+This nested process tree has **not yet been tested**. The previous WinSW SCM acceptance tested WinSW directly launching Node and proved the wrapper's Ctrl+C/graceful/timeout mechanics only. It did not validate a host → Node descendant relationship, the required child-first XML, SQLite close behavior, or a service-host process tree.
+
+## 3. DPAPI payload and storage
+
+### Scope candidate
+
+Use ProtectedData.Protect/Unprotect with DataProtectionScope.LocalMachine, with a fixed, service-specific additional-entropy context such as:
+
+- MysticOS|MysticOS-FounderAuth|SecretBootstrap|v1
+- MysticOS|MysticOS-ZaloAuth|SecretBootstrap|v1
+
+The entropy is domain separation and must not be described as a secret key. The decrypted payload is a bounded, versioned UTF-8 JSON object held only in memory; the persisted file contains a small versioned header plus the DPAPI ciphertext. Bind the payload to its service ID and schema version, and reject files intended for the other service.
+
+**Important limitation:** Microsoft documents that LocalMachine DPAPI data can be unprotected by any process on the computer. It is machine-scoped encryption, not service-SID encryption. The per-service NTFS DACL is therefore a mandatory confidentiality boundary, not optional defense in depth. This design assumes local Administrators and SYSTEM are trusted recovery principals and does not claim protection against a local administrator or SYSTEM compromise.
+
+CurrentUser DPAPI is not selected for this candidate because M2 has not yet demonstrated service-account profile loading, DPAPI master-key availability after service-account password rotation, or recovery behavior. Revisit it only with explicit tests; do not silently switch scopes.
+
+### Per-service payload contents
+
+- Founder payload: the two Founder step-up keys only when that optional feature is enabled. If step-up is disabled, the host supplies neither key.
+- Zalo payload: the required Zalo App Secret Key, plus the same two step-up key values only when the optional Founder step-up integration is enabled.
+- No payload contains local-account passwords, Founder credential-file content, SQLite data, cookies, OAuth tokens, session tokens, or non-secret paths/configuration.
+
+The two payload files are separate and independently protected, even where they contain identical step-up key bytes. The service ID and entropy differ. The host applies an exact per-service allowlist; no arbitrary environment-variable names are accepted from a payload.
+
+### File and directory ACL
+
+Use separate directories under a controlled ProgramData root, for example:
+
+- %ProgramData%\MysticOS\Services\FounderAuth\Secrets\payload.dpapi
+- %ProgramData%\MysticOS\Services\ZaloAuth\Secrets\payload.dpapi
+
+These are proposed paths only; final paths require review. Disable inherited broad ACEs. Grant the relevant service account SID read/traverse only on its own directory and read-only on its payload. Grant SYSTEM and local Administrators full control for platform recovery. Do not grant Founder access to the Zalo directory, Zalo access to the Founder directory, or either service account write/modify rights over its own ciphertext. Parent paths, service profiles, config files, binaries, and log destinations require their own least-privilege ACL review. Reject reparse-point path components and validate final paths before use.
+
+The secret-provisioning tool is the only writer. It creates the destination with its restrictive DACL before writing, protects the secret bytes, writes ciphertext to a same-volume temporary file, flushes, atomically publishes the final file, and applies/validates the final DACL. It never writes plaintext or encoded DPAPI blobs to a terminal, transcript, log, command argument, environment file, repository, or temporary file.
+
+## 4. Data and secret boundaries remain separate
+
+- Founder credential verifier file, Founder identity registry, Founder session DB, and Founder step-up nonce DB remain Founder-owned private data objects with separate DACLs.
+- Zalo authentication SQLite DB and WAL/SHM sidecars remain Zalo-owned. Its existing ACL helper applies to Zalo's own SQLite directory/database only; it does not secure the Founder credential, Founder DBs, or the shared identity registry.
+- If Zalo step-up is enabled, Zalo receives only the explicitly approved read-only access to the Founder identity registry. It receives no access to the Founder credential file, session DB, or nonce DB. The registry's WAL/SHM sidecar availability and no-write behavior must be tested separately.
+- Service account identities, secret files, runtime data, backups, and recovery procedures remain independent. SYSTEM/local Administrators are explicit platform recovery principals, not service identities.
+
+## 5. Provisioning, rotation, and recovery
+
+Provisioning is a separately authorized operator action after both local service accounts and their SIDs have been approved. Secrets are entered through a protected interactive prompt into an in-memory buffer. The provisioner validates formats and cross-service step-up key equality in memory, uses DPAPI LocalMachine to protect each separate payload, and reports only redacted success/failure status.
+
+Rotation creates a new versioned payload, validates it under the intended service identity, atomically replaces the current ciphertext, and restarts only the service whose payload changed. Rotation of the shared step-up signing/service key pair is coordinated across Founder and Zalo in one approved maintenance window; do not allow one side to run an incompatible key set. Never auto-rotate after a crash or startup failure.
+
+LocalMachine DPAPI ciphertext is not a portable cross-machine backup. The recovery plan must retain the original secret material in an independently controlled recovery system and re-provision/re-protect it on a replacement machine. Backing up only the DPAPI ciphertext is insufficient for machine migration. Backups of the Founder credential verifier and each SQLite database remain separate and require isolated restore tests.
+
+## 6. Fail-closed behavior and log policy
+
+Startup must fail before the Node listener opens when any of these conditions occurs: missing required payload, wrong service SID, wrong service ID/version, DPAPI failure, invalid DACL, unexpected reparse point, oversized/truncated/malformed payload, unknown key, partial step-up configuration, invalid secret format, config/source mismatch, missing Node/ESM artifact, or child-process creation failure.
+
+Logs may contain service ID, stage name, stable error code, and child exit code. Never log secret values, decrypted JSON, environment values, ciphertext, cookies, OAuth codes/tokens, credential verifier content, or full exception data that may contain these values. No plaintext fallback, global environment fallback, or auto-regeneration is permitted.
+
+## 7. Required isolated acceptance gates before any staging installation
+
+1. Build the host in an isolated workspace against the selected .NET Framework target; verify binary metadata, reproducible config paths, and no secret material in the executable or repository.
+2. Unit-test DPAPI round trip with synthetic values; wrong service entropy, wrong service ID, corruption, truncation, unknown fields, partial step-up configuration, and invalid key formats must fail closed.
+3. Under the actual Founder service account, verify Founder payload read/unprotect succeeds and Zalo payload access fails. Reverse the test under the Zalo account. Verify a standard non-admin account cannot read either file. Confirm only SYSTEM/Administrators retain approved recovery access.
+4. Verify host-to-Node environment is an exact allowlist; inspect child environment names, arguments, logs, crash diagnostics, and temporary files for secret leakage. Use synthetic secrets only.
+5. Exercise the real nested tree WinSW → host → Node with stopparentprocessfirst=false: Node receives Ctrl+C first, closes HTTP and temporary SQLite/WAL resources, host exits, and SCM reaches stopped. Exercise a synthetic Node child that ignores Ctrl+C and prove WinSW terminates it after the timeout without orphaning the host or child.
+6. Verify independent Founder and Zalo startup/stop/recovery; test Zalo read-only access to the Founder identity registry including WAL/SHM behavior without write access.
+7. Test backup/restore, machine migration, secret rotation, service-account password rotation, and rollback using synthetic/staging data.
+
+No production installation or real secret provisioning is allowed until the gates are complete and separately approved.
+
+## 8. Current decision state
+
+- Two independent Windows services and two dedicated local service accounts: **locked architecture**.
+- WinSW 2.15.0 package integrity and direct Node SCM Ctrl+C/graceful/timeout mechanics: **verified in isolated tests**.
+- LocalMachine DPAPI + mandatory per-service DACL + .NET Framework console bootstrap host: **recommended candidate, not yet approved or implemented**.
+- Nested host-to-Node process tree and child-first stop ordering: **not yet tested**.
+- Service account names/SIDs, secret provisioning, service ACLs, payload paths, recovery custody, and production activation: **not authorized**.
+- Manifest remains staging-inventory-only with installAuthorized=false and productionActivationAuthorized=false.
