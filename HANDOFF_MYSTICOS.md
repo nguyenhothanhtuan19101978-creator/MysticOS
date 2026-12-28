@@ -1801,3 +1801,32 @@ The operator ran the real `tools/environment-bootstrap/bootstrap.mjs` entrypoint
 - Full isolated Bootstrap + Excel + Vite startup and readiness: **PASS**.
 - Caddy integrated into the same full-stack run: **NOT VERIFIED**; standalone Caddy orchestrator reuse/spawn runtime branches: **PASS**.
 - No further source change is indicated by this E2E result. The next bounded task is to verify the current `main` documentation state and preserve this checkpoint; do not rerun the completed E2E or gates absent a relevant source change.
+
+## M2 Zalo Auth — isolated test acceptance — 2026-12-28
+
+### Isolated source and dependency verification
+
+- Workspace: `%LOCALAPPDATA%\\Temp\\MysticOS-Zalo-Isolated-83d648a2e9814ca390194429147ea35f\\repo\\ui\\command-center`.
+- Source branch: `main`; exact tested HEAD: `847924336ea169c4635ed291acfd8fe7540a0772`.
+- Isolated `npm ci`: **PASS**. The npm install completed when invoked through `cmd.exe` with stdout/stderr redirected to a log. The preceding PowerShell native-stderr interruption was not an npm install failure.
+- The production M2 `node_modules` was not modified. An earlier `npm ci` attempt in the active M2 workspace failed with `EPERM unlink` on the native Rolldown binding while runtime Node processes were active; no active services were stopped or changed.
+
+### Zalo Auth test evidence — operator output
+
+Command: `npm run test:zalo-auth`.
+
+- Test files: **11 passed / 11 total**.
+- Tests: **90 passed / 90 total**.
+- Duration: **23.61s**.
+- `FounderZaloStepUp.process.integration.test.ts`: PASS; verifies Zalo step-up and Founder service nonce replay rejection across an OS-process restart.
+- `health.integration.test.ts`: PASS; verifies local readiness with synthetic configuration, temporary SQLite store and OAuth handler initialization.
+- Operator markers: `ISOLATED_NPM_CI=PASS`, `ZALO_AUTH_TESTS=PASS`.
+- Tested commit: `847924336ea169c4635ed291acfd8fe7540a0772`.
+
+### Acceptance boundary and next action
+
+- Zalo Auth source-level targeted suite and isolated integration tests: **PASS** at the exact commit above.
+- This does not establish production OAuth readiness. Production App ID/secret, exact HTTPS callback, allowed origins, trusted proxy addresses, TLS termination and actual service identity/ACL deployment remain **NOT VERIFIED / NOT CONFIGURED** until separately evidenced.
+- Zalo↔Founder account-linking production enablement remains **NOT APPROVED**; do not enable it or broaden Founder capabilities based on this test result.
+- No source code, credentials, ACLs, service configuration, SQLite production data, active M2 processes or ports were changed for this test. No GitHub Actions CI was run.
+- Next bounded action: inspect the current Zalo staging/production runbook and configuration contract on `main`; produce a read-only deployment readiness checklist that separates operator-provided configuration evidence from code/test evidence. Do not provision credentials or enable production linking without explicit approval.
