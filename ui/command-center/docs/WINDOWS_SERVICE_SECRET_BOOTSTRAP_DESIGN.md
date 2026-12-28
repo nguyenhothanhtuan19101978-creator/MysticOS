@@ -171,3 +171,26 @@ The isolated v3.3 M2 WinSW → bootstrap host → Node SCM acceptance **PASSED**
 - Earlier v3.2 timeout logs were also reconciled and the exact stopped test service uninstalled; evidence was retained.
 
 This supersedes the earlier statement in §2 and §8 that corrected nested SCM acceptance was pending. Parent-first ordering is accepted for the isolated test topology only. The tested identity was built-in LocalService, not either production dedicated account. Actual service SID validation, cross-service DACL denial, real secret provisioning, production data ACLs, restore/rotation, and production activation remain unverified and separately gated. The five-second timeout remains a mechanics-test setting, not a production timeout approval. No production installation or provisioning is authorized.
+
+## 8.2 M2 dedicated service-account provisioning and DACL probe status — 2026-12-28
+
+The operator explicitly approved creation of two dedicated local service accounts and granting each `SeServiceLogonRight`. M2 output confirms:
+
+| Role | Local account | SID | Enabled | Local Administrators |
+|---|---|---|---|---|
+| Founder | `MysticOSFounderSvc` | `S-1-5-21-3057113196-2164262938-3280137893-1022` | True | No |
+| Zalo | `MysticOSZaloSvc` | `S-1-5-21-3057113196-2164262938-3280137893-1023` | True | No |
+
+The corrected LSA `LsaOpenPolicy` access request allowed the `SeServiceLogonRight` grants to complete; both grants were reported PASS. This is actual M2 account/user-right provisioning, not merely a design proposal. The accounts are separate and neither was added to local Administrators.
+
+The operator also explicitly authorized temporary SCM probe services under these identities, with synthetic-only fixture files and exact temporary-service cleanup. A first submitted PowerShell script did **not execute**: PowerShell rejected the script at parse time because `"$serviceName:..."` is an invalid variable interpolation. No probe-service or DACL acceptance result may be inferred from that attempt.
+
+Two corrections are mandatory before re-running the probe:
+1. Use `"${serviceName}:$($_.Exception.GetType().Name)"` (or format-string interpolation) in the cleanup error record.
+2. Write each report under its role-specific writable directory, e.g. `Results\Founder\result.txt` or `Results\Zalo\result.txt`, not directly under `Results`.
+
+Path-valued service arguments containing spaces must also be individually quoted in the SCM binary command line. The full corrected script has not yet been produced or verified.
+
+**Current status:** account creation and service-logon-right assignment **PASS**; dedicated-account token SID and DACL probe **NOT RUN**; cross-service isolation and data-boundary acceptance **NOT VERIFIED**. The nested WinSW → host → Node process-tree mechanics result remains limited to the prior `LocalService` test identity.
+
+These approved test identities do not authorize production service installation, genuine secret/DPAPI payload provisioning, production ACL/data changes, or production activation. Keep `installAuthorized=false` and `productionActivationAuthorized=false`. Preserve the two-service/two-account architecture and do not broaden access to make a probe pass.
