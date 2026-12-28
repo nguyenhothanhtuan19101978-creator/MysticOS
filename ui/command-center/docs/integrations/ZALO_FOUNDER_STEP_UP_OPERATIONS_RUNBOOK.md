@@ -760,3 +760,15 @@ Required next gate is isolated build/test of the host and its nested WinSW→hos
 The v3.1 nested SCM probe supplied the first process-tree evidence. The profile and payload passed, Node started, the synthetic Zalo secret check passed, the parent sentinel was absent, and SQLite entered WAL mode. On SCM stop, however, the XML setting `stopparentprocessfirst=false` caused WinSW to terminate a console-associated descendant before Node. The subsequent Node stop log reported that WinSW could not attach to the console ("No process is on the other end of the pipe"); Node was force-terminated without logging SIGINT or closing/checkpointing SQLite. This run is **FAIL**, not graceful acceptance.
 
 The revised candidate is parent-first (`stopparentprocessfirst=true`): WinSW sends Ctrl+C to the shared console first; the host's CancelKeyPress handler defers host exit while the Node child is running; Node handles SIGINT and closes its HTTP/SQLite resources; the host then exits. The v3.2 harness also reads the host deferral marker from the WinSW stdout `.out.log` rather than the wrapper debug log. This is a testable hypothesis, not yet a pass. Require both graceful SQLite close and ignored-signal timeout/no-orphan evidence before closing the nested SCM gate.
+
+
+## 12.10.1 Nested SCM acceptance update — 2026-12-28
+
+The corrected v3.3 isolated WinSW → bootstrap host → Node process-tree acceptance is **PASS for mechanics** (test identity: `NT AUTHORITY\LocalService` only).
+
+- Graceful path: `Graceful_NESTED_SCM_PASS=PASS`; SCM stopped in 1.33 s; SQLite recovery and exact test-service uninstall passed.
+- Timeout path: Node received and intentionally ignored SIGINT; WinSW force-terminated the process tree; SCM stopped in 5.87 s; SQLite recovery and exact test-service uninstall passed.
+- Aggregate: graceful SQLite close, timeout force-kill, no orphan process, and `NESTED_SCM_ALL_TESTS` all PASS.
+- The prior v3.2 timeout evidence was also checked: app-secret synthetic check passed, parent sentinel was absent, SIGINT was received/ignored, host and Node were terminated, and SQLite recovery passed. Its exact stopped test service was uninstalled; evidence was retained.
+
+This closes only the nested process mechanics test. Actual Founder/Zalo dedicated service accounts and their SID-specific ACL allow/deny behavior remain **NOT TESTED**. No account, real secret, production ACL, service installation, or production activation is authorized by this result. The manifest remains non-installable and production activation remains disabled.
