@@ -1735,3 +1735,36 @@ Operator output on 2026-12-28:
 ### Next action
 
 Keep the full bootstrap/Vite integration **NOT VERIFIED** until a dedicated isolated workspace can run the real launcher with a separate Vite optimizer cache, isolated temporary user-data paths, controlled ports and test-owned child-process cleanup. Do not execute `bootstrap.mjs start` in the active M2 workspace. No further changes to the completed Vite startup seam are indicated unless new evidence exposes a defect.
+
+## M2 Environment Bootstrap — Isolated full-stack E2E attempt 1 — 2026-12-28
+
+### Workspace and repository checkout
+
+- Full repository clone completed object transfer but could not check out on the Windows case-insensitive filesystem because Git found case-colliding path pairs, including deployment/README.md and deployment/readme.md, docs/README.md and docs/readme.md, mobile/README.md and mobile/readme.md, plugins/README.md and plugins/readme.md, services/README.md and services/readme.md, and tests/README.md and tests/readme.md. Git stderr explicitly reported: clone succeeded, checkout failed.
+- Sparse checkout restricted to ui/command-center succeeded in the retained temporary workspace: TEMP_MAIN_CHECKOUT=PASS, WINDOWS_CASE_COLLISION_BYPASS=PASS, SPARSE_COMMAND_CENTER_CHECKOUT=PASS.
+- Workspace: C:\Users\PC\AppData\Local\Temp\MysticOS-Bootstrap-E2E-34e8bb78235045ae97f2c5e0fb9200d7
+- Application root: repo-sparse\ui\command-center. No case-distinct paths in the repository were renamed or modified.
+
+### Isolated E2E attempt 1 — operator evidence
+
+- Dependency installation: ISOLATED_NPM_CI=PASS.
+- The real bootstrap.mjs start entrypoint passed runtime/repository checks on Node 24.18.0 and npm 11.16.0, then logged that it was starting the existing Excel service and Vite launcher.
+- Excel password service readiness: FAIL. The dev.mjs launcher reported: Excel password service stopped before becoming ready. Its child-process output ended with the Node.js v24.18.0 banner and did not include a diagnostic stack trace identifying the underlying termination cause.
+- Vite readiness / HTTP 200: NOT VERIFIED. The Excel service did not reach TCP readiness, so dev.mjs did not advance to starting Vite. Bootstrap then logged that the Vite development server exited before becoming ready.
+- The bootstrap process reported an unexpected launcher exit and blocked. The operator's wrapper showed BOOTSTRAP_EXITED_CODE_ with an empty exit-code suffix; use the explicit bootstrap stderr messages above as the reliable failure evidence.
+- Test-owned process cleanup: E2E_PROCESS_TREE_CLEANUP=PASS.
+- Overall isolated full-stack E2E: FAIL. This attempt is not a PASS for Bootstrap + Excel + Vite integration.
+
+### Scope and safety
+
+- The sparse checkout and npm dependencies are isolated under the temporary workspace. The E2E was run with temporary LOCALAPPDATA, APPDATA, TEMP/TMP and npm cache paths, and without the temporary checkout's Caddyfile. Caddy integration was therefore intentionally skipped.
+- Existing Caddy orchestrator reuse/spawn runtime branches remain independently PASS as recorded in the preceding Caddy checkpoint. They are not evidence that full Bootstrap + Excel + Vite passed.
+- No evidence indicates that the active M2 Caddy/Vite services, production ports, production Caddyfile, credentials, ACLs, identity, SQLite data, scheduled tasks or live-capture state were changed by this attempt. The test-owned process tree cleanup marker passed.
+- M2 local-only docs/readme.md, release-backups/, existing stashes and unrelated local state remain protected. M1 P1-A2 remains separate and OPEN — NOT PASS — PRODUCTION BLOCKED.
+
+### Next action
+
+- Diagnose the Excel child-process termination from the isolated workspace before changing source. Preserve the workspace and inspect the complete bootstrap.stdout.log and bootstrap.stderr.log, plus independently reproduce the exact child command from dev.mjs in that same isolated environment while capturing its exit code and stdout/stderr separately. Keep the environment isolated and do not expose the ephemeral service token.
+- Inspect whether the Excel service entrypoint fails during module loading, officecrypto-tool loading, local-service health import, environment validation or loopback listen. Do not assume a cause from the lone Node.js version banner; the current evidence does not identify it.
+- Do not modify production Caddy/Vite, change ports 5173/5174/2019, change credentials/ACL/identity/SQLite state, or alter the approved Caddy profile. Do not rerun the full E2E until the Excel failure is understood.
+- Keep Excel service readiness and Vite HTTP acceptance **FAIL / NOT VERIFIED** until the failure is resolved and a new isolated run provides explicit PASS markers for Bootstrap start, Excel TCP readiness, Vite HTTP 200 and process cleanup.
