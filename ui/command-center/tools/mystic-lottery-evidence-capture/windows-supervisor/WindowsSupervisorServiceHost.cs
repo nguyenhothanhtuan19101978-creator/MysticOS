@@ -64,6 +64,43 @@ public static class WindowsSupervisorServiceHost
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
+            stage = "worker-node-startup-probe";
+            if (TryConsumeWorkerNodeStartupProbeSignal())
+            {
+                if (!Directory.Exists(journalDirectory))
+                    throw new DirectoryNotFoundException(
+                        "The supervisor diagnostic directory must exist before the Worker Node startup probe.");
+
+                using var standardOutput = new StringWriter();
+                using var standardError = new StringWriter();
+                var previousOutput = Console.Out;
+                var previousError = Console.Error;
+                int probeExitCode;
+                try
+                {
+                    Console.SetOut(standardOutput);
+                    Console.SetError(standardError);
+                    Console.WriteLine(workerNodeStartupProbeSignalAccessDenied
+                        ? "WORKER_NODE_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
+                        : "WORKER_NODE_PROBE_SIGNAL=EVENT_PRESENT");
+                    probeExitCode = RunWorkerNodeStartupProbe(journalDirectory);
+                }
+                finally
+                {
+                    Console.SetOut(previousOutput);
+                    Console.SetError(previousError);
+                }
+
+                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=worker-node-startup-probe{Environment.NewLine}" +
+                    standardOutput + standardError + Environment.NewLine + "---" + Environment.NewLine;
+                File.AppendAllText(
+                    Path.Combine(journalDirectory, "startup-diagnostics.log"),
+                    probeLog, new System.Text.UTF8Encoding(false));
+                Console.WriteLine($"SUPERVISOR_WORKER_NODE_STARTUP_PROBE_EXIT={probeExitCode}");
+                SetStatus(ServiceStopped, 0, 0, checked((uint)probeExitCode));
+                return;
+            }
+
             stage = "worker-token-acquisition-probe";
             if (TryConsumeWorkerTokenAcquisitionProbeSignal())
             {
@@ -407,6 +444,95 @@ public static class WindowsSupervisorServiceHost
         {
             Console.Error.WriteLine(
                 $"WINDOWS_WORKER_COMMAND_CONNECT_CLEANUP={error.GetType().Name}:{error.Message}");
+        }
+    }
+
+    private const string WorkerNodeStartupProbeEventName =
+        @"Global\MysticOSSupervisor.NodeStartupProbe.20261228";
+
+    private static bool workerNodeStartupProbeSignalAccessDenied;
+
+    private static bool TryConsumeWorkerNodeStartupProbeSignal()
+    {
+        try
+        {
+            using var signal = EventWaitHandle.OpenExisting(WorkerNodeStartupProbeEventName);
+            return true;
+        }
+        catch (WaitHandleCannotBeOpenedException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Signal existence is sufficient; do not broaden the event DACL.
+            workerNodeStartupProbeSignalAccessDenied = true;
+            return true;
+        }
+    }
+
+    private static int RunWorkerNodeStartupProbe(string journalDirectory)
+    {
+        try
+        {
+            Console.WriteLine("WORKER_NODE_PROBE_SCOPE=NODE_VERSION_ONLY");
+
+            var deploymentManifest = WindowsDeploymentTrustLoader.LoadAndVerify();
+            Console.WriteLine("WINDOWS_DEPLOYMENT_TRUST=PASS");
+
+            var tokenPreflight = WindowsWorkerLaunchPreflight.InspectCurrentProcessToken();
+            if (!tokenPreflight.IsAllowed)
+                throw new UnauthorizedAccessException(tokenPreflight.ErrorCode);
+
+            using var workerToken =
+                WindowsWorkerTokenProvider.AcquireRestrictedPrimaryToken(emitDiagnostics: true);
+            Console.WriteLine("WORKER_RESTRICTED_PRIMARY_TOKEN=PASS");
+
+            EnsureExistingPrivateDirectory(journalDirectory);
+            var journalPath = Path.Combine(journalDirectory, "incarnations.jsonl");
+            using var registry = new WindowsProcessIncarnationRegistry(journalPath);
+            using var session = new WindowsJobSession(registry);
+            if (!session.VerifyContainmentPolicy())
+                throw new InvalidOperationException("The Node probe Job Object policy is not compliant.");
+
+            using var environmentBlock = WindowsWorkerEnvironmentBlock.Create();
+            Console.WriteLine($"NODE_PROBE_EXECUTABLE={deploymentManifest.NodeExecutablePath}");
+            Console.WriteLine($"NODE_PROBE_WORKING_DIRECTORY={deploymentManifest.WorkingDirectory}");
+            Console.WriteLine("NODE_PROBE_ARGUMENTS=--version");
+
+            var process = session.LaunchSuspendedThenResume(
+                deploymentManifest.NodeExecutablePath,
+                "--version",
+                deploymentManifest.WorkingDirectory,
+                workerToken,
+                environmentBlock);
+            Console.WriteLine($"NODE_PROBE_PROCESS_ADMITTED=PASS:{process.ProcessId}");
+
+            if (!session.WaitForProcessExit(process, TimeSpan.FromSeconds(20)))
+            {
+                var timeoutFence = session.TerminateAndObserve(TimeSpan.FromSeconds(10));
+                Console.Error.WriteLine($"NODE_PROBE_PROCESS_TIMEOUT=PID:{process.ProcessId}");
+                Console.WriteLine($"NODE_PROBE_JOB_FENCE=PASS:{timeoutFence.Processes.Count}");
+                return 2;
+            }
+
+            var exitCode = session.WaitForProcessExitAndGetExitCode(process);
+            Console.WriteLine($"NODE_PROBE_PROCESS_EXIT_CODE=0x{exitCode:X8}");
+
+            var fence = session.TerminateAndObserve(TimeSpan.FromSeconds(10));
+            Console.WriteLine($"NODE_PROBE_JOB_FENCE=PASS:{fence.Processes.Count}");
+
+            if (exitCode != 0)
+                throw new InvalidOperationException($"NODE_RESTRICTED_TOKEN_STARTUP_EXIT:0x{exitCode:X8}");
+
+            Console.WriteLine("NODE_RESTRICTED_TOKEN_STARTUP=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"NODE_RESTRICTED_TOKEN_STARTUP=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
         }
     }
 
