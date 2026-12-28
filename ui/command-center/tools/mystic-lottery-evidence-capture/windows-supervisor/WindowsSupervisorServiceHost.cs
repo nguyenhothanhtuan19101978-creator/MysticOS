@@ -258,12 +258,6 @@ public static class WindowsSupervisorServiceHost
                 SetStatus(ServiceRunning, ServiceAcceptStop | ServiceAcceptShutdown, 0, 0);
 
                 var stopTask = Task.Delay(Timeout.Infinite, startupStop.Token);
-                workerExitTask = Task.Run(() =>
-                {
-                    if (MysticOS.WindowsSupervisor.Native.WaitForSingleObject(worker.Handle, uint.MaxValue) != 0)
-                        throw new Win32Exception(Marshal.GetLastWin32Error(),
-                            "The admitted worker process wait failed.");
-                });
                 var runtimeCompletion = await Task.WhenAny(
                     stopTask, relayTask, publicationTask, workerExitTask).ConfigureAwait(false);
                 if (runtimeCompletion == workerExitTask)
