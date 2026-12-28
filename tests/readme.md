@@ -1,3 +1,0 @@
-# TESTS
-
-MysticOS Documentation.
