@@ -1971,3 +1971,28 @@ The earlier real Supervisor-context token-only attempt failed closed on S-1-2-1.
 The read-only DACL audit inspected 278 objects in Data, Supervisor, Trust, Config and ReleaseSigning; it found zero ACEs for S-1-2-0, S-1-2-1, S-1-5-15 or S-1-5-64-10, with zero ACL read errors. This is scoped evidence only, not a global access-check proof. S-1-5-15 remains unexplained against the confirmed WORKGROUP / not joined device state, even though its observed token entry is now separately classified and constrained by exact SID and attributes.
 
 No authorization allowlist or restricting SID expansion, account/group/user-right change, credential/ACL change, Worker process, Node launch or capture occurred. Supervisor remains Stopped. Obtain separate explicit approval before another real token-only service diagnostic; Worker launch and live capture require their own approvals. P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
+<!-- P1-A2-M1-REAL-WORKER-TOKEN-ONLY-PASS-2026-12-28 -->
+## P1-A2 M1 real Worker token-only acquisition — PASS — 2026-12-28
+
+This checkpoint supersedes the prior real-token failure as the latest execution result; the historical failure remains preserved above.
+
+### Runtime evidence supplied by operator
+
+- Source under test: main commit 1bbd1af0abc3741478299dc1f5446e3cccff3b59; WindowsWorkerTokenProvider.cs blob 061bcdff8ea2340dfd4826939486880fd2bb6f0b.
+- WORKER_TOKEN_DIAGNOSTIC_PRIMARY_GROUP_SID=S-1-5-21-3186558592-541748550-4220945294-513.
+- WORKER_TOKEN_SESSION_ID=0; WORKER_TOKEN_AUTHENTICATION_ID=0x00000000006B7959.
+- TokenGroups count 12: primary group RID 513; Everyone; BUILTIN\Users; Batch; Console Logon; Authenticated Users; This Organization; Local account; Local; one logon SID S-1-5-5-0-7043416 (0xC0000007); NTLM Authentication; Medium integrity S-1-16-8192 (0x00000060).
+- WORKER_CREDENTIAL_DPAPI_READ=PASS and WORKER_LOGON_BATCH=PASS.
+- WORKER_TOKEN_GROUP_POLICY=PASS; WORKER_TOKEN_RESTRICTED_SID_POLICY=PASS; WORKER_TOKEN_PRIVILEGE_POLICY=PASS; WORKER_TOKEN_INTEGRITY_POLICY=PASS.
+- WORKER_TOKEN_HANDLE_CLOSED=PASS; WORKER_TOKEN_ONLY_PROBE=PASS; REAL_WORKER_TOKEN_ONLY_PROBE=PASS.
+- The one-shot diagnostic returned the service to Stopped. Operator output: SUPERVISOR_FINAL_STATE=Stopped. Start-Service reported an error consistent with the intentional one-shot service exit; the service completed the diagnostic and stopped itself.
+
+### What this closes
+
+The updated source successfully performed DPAPI credential read, LOGON32_LOGON_BATCH authentication, actual Worker TokenUser/TokenGroups validation, CreateRestrictedToken with the exact Worker SID + BUILTIN\Users restricting SID set, privilege removal/validation, Medium integrity assignment/validation, and restricted-token handle disposal. This closes the real Worker token acquisition/validation gate on M1.
+
+### What remains open
+
+No Worker process was created; Node was not launched; no WorkerCommand/publication/control pipe, READY relay, graceful STOP or capture was exercised. The unexplained provenance of S-1-5-15 remains an investigation item even though its exact observed token SID/attributes are now separately classified. No authorization allowlist or restricting SID expansion, account/group/user-right change, credential/ACL change or service configuration change occurred.
+
+Next boundary requires separate approval: Worker process launch and broker lifecycle test. Live lottery/XOSOMB capture requires its own explicit authorization. Supervisor remains Stopped. P1-A2 is still OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED.
