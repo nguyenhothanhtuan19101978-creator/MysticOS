@@ -412,7 +412,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(collectorProgress.textContent).toContain(
       "Trạng thái collector: Đang retry",
     );
-    expect(collectorProgress.textContent).toMatch(/Chờ dữ liệu XSMB ngày/);
+    expect(collectorProgress.textContent).toMatch(/Đang chờ dữ liệu XSMB ngày/);
     expect(getByText("Đang chạy")).toBeTruthy();
 
     unmount();
