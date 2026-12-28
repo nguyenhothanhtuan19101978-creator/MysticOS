@@ -28,25 +28,33 @@ describe("MysticOS service port manifest", () => {
     },
   );
 
-  it("uses the preview port without changing the Reality Proof defaults", () => {
-    expect(resolveServicePorts({ mode: "preview", environment: {} })).toEqual({
-      vitePort: 4173,
-      verifierPort: 5174,
-      bridgePort: 5175,
-      caddyPort: 5173,
-    });
-  });
+  it(
+    "uses the preview port without changing the Reality Proof defaults",
+    () => {
+      expect(
+        resolveServicePorts({ mode: "preview", environment: {} }),
+      ).toEqual({
+        vitePort: 4173,
+        verifierPort: 5174,
+        bridgePort: 5175,
+        caddyPort: 5173,
+      });
+    },
+  );
 
-  it("rejects an explicitly configured verifier port that conflicts with Vite", () => {
-    expect(() =>
-      resolveServicePorts({
-        environment: {
-          MYSTICOS_VITE_PORT: "5173",
-          MYSTICOS_REALITY_VERIFIER_PORT: "5173",
-        },
-      }),
-    ).toThrow("MYSTICOS_REALITY_VERIFIER_PORT conflicts with the Vite port.");
-  });
+  it(
+    "rejects an explicitly configured verifier port that conflicts with Vite",
+    () => {
+      expect(() =>
+        resolveServicePorts({
+          environment: {
+            MYSTICOS_VITE_PORT: "5173",
+            MYSTICOS_REALITY_VERIFIER_PORT: "5173",
+          },
+        }),
+      ).toThrow("MYSTICOS_REALITY_VERIFIER_PORT conflicts with the Vite port.");
+    },
+  );
 
   it("rejects duplicate ports between Reality Proof services", () => {
     expect(() =>
