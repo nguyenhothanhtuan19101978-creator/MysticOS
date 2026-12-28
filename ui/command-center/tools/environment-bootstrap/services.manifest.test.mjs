@@ -3,7 +3,7 @@ import { resolveServicePort, resolveServicePorts } from "./services.manifest.mjs
 
 describe("MysticOS service port manifest", () => {
   it("preserves the default development ports when Caddy is disabled", () => {
-    expect(resolveServicePorts()).toEqual({
+    expect(resolveServicePorts({ environment: {} })).toEqual({
       vitePort: 5173,
       verifierPort: 5174,
       bridgePort: 5175,
@@ -12,7 +12,7 @@ describe("MysticOS service port manifest", () => {
   });
 
   it("reserves 5174 for Vite and moves the default verifier to 5180 for the Caddy profile", () => {
-    expect(resolveServicePorts({ caddyEnabled: true })).toEqual({
+    expect(resolveServicePorts({ caddyEnabled: true, environment: {} })).toEqual({
       vitePort: 5174,
       verifierPort: 5180,
       bridgePort: 5175,
@@ -21,7 +21,7 @@ describe("MysticOS service port manifest", () => {
   });
 
   it("uses the preview port without changing the Reality Proof defaults", () => {
-    expect(resolveServicePorts({ mode: "preview" })).toEqual({
+    expect(resolveServicePorts({ mode: "preview", environment: {} })).toEqual({
       vitePort: 4173,
       verifierPort: 5174,
       bridgePort: 5175,
