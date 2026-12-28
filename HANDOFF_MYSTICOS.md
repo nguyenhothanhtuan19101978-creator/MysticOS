@@ -1830,3 +1830,33 @@ Command: `npm run test:zalo-auth`.
 - Zalo↔Founder account-linking production enablement remains **NOT APPROVED**; do not enable it or broaden Founder capabilities based on this test result.
 - No source code, credentials, ACLs, service configuration, SQLite production data, active M2 processes or ports were changed for this test. No GitHub Actions CI was run.
 - Next bounded action: inspect the current Zalo staging/production runbook and configuration contract on `main`; produce a read-only deployment readiness checklist that separates operator-provided configuration evidence from code/test evidence. Do not provision credentials or enable production linking without explicit approval.
+
+
+## M2 Founder/Zalo production ESM and WinSW package verification — 2026-12-28
+
+### Production ESM artifact evidence — isolated workspace
+
+- Workspace: `%LOCALAPPDATA%\\Temp\\MysticOS-WinSW-6c835f3f76054e8f901f5ce64733fd04\\repo\\ui\\command-center`; source HEAD at test time: `93f346f`.
+- TypeScript production ESM compilation for Founder Auth and Zalo Auth: **PASS**.
+- `node --check` for both emitted entrypoints: **PASS**.
+- Emitted artifact: `dist/auth-services`; 28 JavaScript files.
+- Import closure scan: **PASS**, 0 external runtime imports; all relative imports resolved to emitted files.
+- Runtime acceptance from emitted JavaScript (not tsx): Founder and Zalo each returned `/_ops/live` and `/_ops/ready` with HTTP 200 using synthetic-only configuration and temporary SQLite/credential files. Both test processes exited and temporary data was cleaned: **PASS**.
+- This verifies isolated Node 24.18 ESM startup and local readiness only. It does not verify WinSW service-session signaling, production secrets, service accounts, ACLs, shared Founder/Zalo step-up, or production OAuth.
+
+### WinSW v2.15.0 package evidence
+
+- Downloaded official release NUPKG and verified SHA-256: `98e240169dcfe1a918fb19c0aa31e8eecef32c0df09d7a7112cc2b349ce8d09e`: **PASS**.
+- Extracted `lib/net462-full/WinSW.NET462.exe`: **PRESENT**.
+- File version: `2.15.0.0`; product version: `2.15.0+944f999ca21ead4f0268f2934c6a704701565bba`.
+- Extracted executable Authenticode status: `NotSigned`; no signer certificate. The upstream GitHub release identifies commit `944f999` as verified/signed and publishes the same NUPKG digest. Package digest match establishes consistency with the pinned release asset; it is not an Authenticode signature on the executable.
+- The binary was extracted and metadata-inspected only; no WinSW command was executed and no service was installed.
+
+### Remaining blockers
+
+- WinSW v2 stop behavior in an actual Windows service session remains **NOT VERIFIED**. Its documented default Ctrl+C wait is 15 seconds before forced termination. The Node harness's SIGTERM cleanup is not evidence that WinSW delivers the expected signal or that SQLite handles close gracefully under SCM stop.
+- No staging SCM install, service account provisioning, secret bootstrap, service XML, ACL changes, or production activation is authorized or performed.
+- Existing two-service architecture remains locked: separate Founder and Zalo Windows services, each with its own dedicated local service account and independent data/secret/ACL/lifecycle boundary.
+- Production OAuth credentials/callback/TLS/proxy, Founder↔Zalo step-up and account linking remain unconfigured or unapproved. No GitHub Actions CI was run.
+
+Next bounded action: design an isolated WinSW service-session stop test plan and obtain explicit authorization before registering even temporary SCM services. Keep manifest `installAuthorized=false` and `productionActivationAuthorized=false`.
