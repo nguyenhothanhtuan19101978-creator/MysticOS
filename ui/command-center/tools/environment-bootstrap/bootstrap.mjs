@@ -533,7 +533,8 @@ async function hasApprovedCaddyRuntimeConfig(ingressPort, vitePort) {
       if (
         !Array.isArray(server.listen) ||
         !server.listen.includes("127.0.0.1:" + ingressPort)
-      ) continue;
+      )
+        continue;
       const inspectRoutes = (routes, inheritedHostMatch = false) => {
         for (const route of routes ?? []) {
           const hostMatch =
@@ -548,11 +549,13 @@ async function hasApprovedCaddyRuntimeConfig(ingressPort, vitePort) {
               (handler.upstreams ?? []).some(
                 (upstream) => upstream.dial === "127.0.0.1:" + vitePort,
               )
-            ) return true;
+            )
+              return true;
             if (
               handler.handler === "subroute" &&
               inspectRoutes(handler.routes, hostMatch)
-            ) return true;
+            )
+              return true;
           }
         }
         return false;
