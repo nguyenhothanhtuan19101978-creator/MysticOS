@@ -332,8 +332,8 @@ async function startCaddyIngress(vitePort) {
   const pid = getCaddyListenerPid(ingressPort);
   const processInfo = inspectCaddyProcess(pid, "Caddyfile");
   const connected = await canConnect(ingressPort);
-  if (pid !== null || connected) {
-    if (!processInfo || (pid !== null && Number(processInfo.ProcessId) !== pid) || !connected) {
+  if (pid !== null || connected || processInfo) {
+    if (!processInfo || (pid !== null && Number(processInfo.ProcessId) !== pid)) {
       fail("Port 5173 is occupied but its owner is not the approved Caddy process; refusing to spawn or attach.");
     }
     log("Reusing the existing approved Caddy process (PID " + processInfo.ProcessId + "); it will not be stopped by this bootstrap.");
@@ -416,7 +416,8 @@ async function main() {
   const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
   if (!existsSync(viteWrapper)) fail("Existing Excel/Vite development launcher is missing.");
   log("Starting the existing Excel service and Vite launcher.");
-  startNode([viteWrapper, ...(mode === "preview" ? ["preview"] : [])], "Vite/Excel development server");
+  const viteLauncher = startNode([viteWrapper, ...(mode === "preview" ? ["preview"] : [])], "Vite/Excel development server");
+  await waitForPort(vitePort, viteLauncher, mode === "preview" ? "Vite preview" : "Vite development server");
   if (mode === "start") await startCaddyIngress(vitePort);
 }
 main().catch((error) => {
