@@ -201,7 +201,7 @@ if ($CaddyListeners.Count -lt 1) {
     Write-Host "[INFO] Caddy is not running; bootstrap will start the approved loopback ingress."
 }
 else {
-    if (-not $ExistingCaddyProcess -or $ExistingCaddyProcess.Name -cne "caddy.exe" -or $ExistingCaddyProcess.CommandLine -notmatch "caddy\.exe.*run") {
+    if (-not $ExistingCaddyProcess -or $ExistingCaddyProcess.Name -cne "caddy.exe" -or $ExistingCaddyProcess.CommandLine -notmatch "caddy\.exe.*run" -or $ExistingCaddyProcess.CommandLine -notmatch "Caddyfile") {
         Stop-LocalAuth "Port 5173 is not owned by the expected Caddy process. Refusing to trust an unknown listener."
     }
     Write-Host "[PASS] Caddy is listening on loopback port 5173."
