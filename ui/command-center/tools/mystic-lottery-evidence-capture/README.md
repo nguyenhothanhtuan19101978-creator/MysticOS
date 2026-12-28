@@ -455,3 +455,23 @@ See [P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md](./P1_A2_WORKER_CREDENTIA
 - No allowlist expansion, account/credential/ACL/user-right change, Worker process, Node launch or capture occurred. Service is Stopped.
 
 Next: investigate special SID provenance and define a least-privilege token policy without silently accepting unknown enabled groups. P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
+<!-- P1-A2-M1-TOKEN-POLICY-CLASSIFICATION-2026-12-28 -->
+## P1-A2 — M1 Worker token policy classification — 2026-12-28
+
+This checkpoint supersedes the pending special-SID policy investigation in the 2026-12-27 token diagnostic note above. It does not establish real token acquisition or production acceptance.
+
+The direct main source change is commit 1bbd1af0abc3741478299dc1f5446e3cccff3b59 (WindowsWorkerTokenProvider.cs blob 061bcdff8ea2340dfd4826939486880fd2bb6f0b). VerifyWorkerGroupPolicy now classifies separately:
+
+- The existing five authorization groups; their allowlist is unchanged.
+- The expected local primary group (account-domain SID + RID 513).
+- The four context SIDs observed in M1's actual Worker batch token: S-1-2-0, S-1-2-1, S-1-5-15 and S-1-5-64-10.
+- Exactly one S-1-5-5-* logon SID with 0xC0000007 attributes.
+- Exactly one Medium integrity SID S-1-16-8192 with 0x00000060 attributes, also checked through TokenIntegrityLevel.
+
+The primary, authorization and context group entries must have the observed 0x00000007 attributes. Missing/extra/duplicate SIDs and unexpected attributes remain fail-closed. Restricted SIDs remain exactly Worker SID + BUILTIN\Users; the privilege allowlist is unchanged.
+
+Operator-supplied M1 verification: WORKER_TOKEN_SOURCE_SYNC=PASS; Release build succeeded with 0 warnings / 0 errors; authorization groups, context groups, logon SID, integrity group, exact restricting SID set, privilege allowlist and Medium integrity synthetic smoke all PASS. Supervisor was Stopped afterward.
+
+A separate read-only ACL audit covered 278 objects across Data, Supervisor, Trust, Config and ReleaseSigning: zero ACEs for the four context SIDs and zero read errors. This scoped DACL result is not a global access-check proof. The S-1-5-15 provenance remains unexplained on the WORKGROUP / not joined host; exact classification does not prove the SID is absent from other security descriptors.
+
+Not yet verified: a newly acquired real Worker token passing the updated validator, restricted-token creation after that acquisition, Worker process launch, Node READY, live pipe relay, graceful STOP or capture. The previous real token-only attempt failed closed before this code change and must not be re-labelled PASS. No production launch has occurred. P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Obtain fresh approval for a real token-only diagnostic before starting the Supervisor for that bounded test.
