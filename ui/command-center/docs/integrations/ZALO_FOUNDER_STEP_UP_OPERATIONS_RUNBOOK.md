@@ -739,3 +739,17 @@ The authorized temporary Windows service-session probe now verifies WinSW 2.15.0
 - The initial, pre-readiness timeout attempt was inconclusive and is excluded. Its original probe directory remains on disk; diagnostic evidence found no matching service or probe process at that check.
 
 This closes only the isolated wrapper/SCM signal and timeout mechanics gate. The probe did not use the approved dedicated Founder/Zalo local service identities and did not exercise production ESM service entrypoints, DPAPI secret delivery, production service XML, ACLs, SQLite shutdown/restore, independent recovery, OAuth callback/TLS/proxy, or live Founder↔Zalo linking. Production remains blocked. Do not change installAuthorized=false or productionActivationAuthorized=false based on this test. No production service/account/secret/data/ACL or active M2 process was changed.
+
+
+## 12.9 M2 per-service DPAPI secret bootstrap design — 2026-12-28
+
+Created the detailed candidate specification at `docs/WINDOWS_SERVICE_SECRET_BOOTSTRAP_DESIGN.md`. It is source-grounded and remains **recommended, pending approval and isolated implementation tests**; it does not authorize secret/account/ACL provisioning or service installation.
+
+Key design points:
+- Use a small .NET Framework console bootstrap host as WinSW's direct child. It unprotects only its own machine-DPAPI payload under the dedicated service account and starts the absolute Node ESM entrypoint with a minimal allowlisted environment. No secret enters XML, argv, global environment, plaintext file, or logs.
+- Separate Founder and Zalo DPAPI payloads and directories. Founder stores only its optional step-up key pair; Zalo stores its required App Secret plus its own copy of the same step-up key pair when enabled. The two shared logical keys remain distinct from one another and must match across the two payload copies.
+- Candidate DPAPI scope is LocalMachine with per-service entropy. Microsoft documents that any process on the machine can unprotect LocalMachine data, so the per-service NTFS DACL is a mandatory boundary. CurrentUser DPAPI is not selected until service-profile and password-rotation recovery behavior are tested.
+- The Founder credential file remains its existing verifier record and separate protected data object; it is not copied into the DPAPI payload. The current Node store skips POSIX mode enforcement on Windows, so its explicit NTFS DACL remains mandatory.
+- **Nested stop ordering:** WinSW 2.15.0 defaults parent-first. The proposed host→Node process tree must set `<stopparentprocessfirst>false</stopparentprocessfirst>` so Node receives Ctrl+C before the host. This nested topology and SQLite close path are not yet verified. Direct WinSW→Node Ctrl+C/graceful/timeout mechanics are verified separately.
+
+Required next gate is isolated build/test of the host and its nested WinSW→host→Node process tree using synthetic-only secrets and temporary SQLite data. Production stays blocked; manifest authorization flags remain false.
