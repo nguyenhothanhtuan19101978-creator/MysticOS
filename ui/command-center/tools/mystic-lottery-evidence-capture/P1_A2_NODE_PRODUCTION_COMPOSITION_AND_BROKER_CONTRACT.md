@@ -839,3 +839,46 @@ Observed token:
 Build and synthetic policy smoke PASS do not prove real restricted-token acquisition. No Worker process was created; Node was not launched; no capture ran. Service returned to Stopped. No account, credential, ACL, user-right or service configuration changed.
 
 P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Next task is read-only investigation of special SID provenance and a justified token-policy contract. Worker launch and live capture require separate authorization.
+<!-- P1-A2-M1-TOKEN-POLICY-CLASSIFICATION-2026-12-28 -->
+## 9.10 M1 Worker token SID-classification policy correction — 2026-12-28
+
+This section supersedes the open special-SID classification action in §9.9 only for source policy design and synthetic validation. It does not supersede the failed real acquisition result or relax the production acceptance boundary.
+
+### Source change
+
+Commit: 1bbd1af0abc3741478299dc1f5446e3cccff3b59 on main.
+
+File: windows-supervisor/WindowsWorkerTokenProvider.cs, blob SHA 061bcdff8ea2340dfd4826939486880fd2bb6f0b.
+
+VerifyWorkerGroupPolicy now separates the token entries into the following classes:
+
+1. Worker identity SID.
+2. Primary group: exact account-domain SID + RID 513.
+3. Authorization groups: the original exact five-SID allowlist, unchanged.
+4. Observed context groups: exact set S-1-2-0 (Local), S-1-2-1 (Console Logon), S-1-5-15 (This Organization) and S-1-5-64-10 (NTLM Authentication), each with exact 0x00000007 attributes.
+5. Exactly one logon SID with prefix S-1-5-5- and exact 0xC0000007 attributes.
+6. Exactly one Medium integrity SID S-1-16-8192 with exact 0x00000060 attributes, independently reconciled with TokenIntegrityLevel.
+
+Unknown, missing, duplicate, or incorrectly attributed entries are rejected. The authorization allowlist, exact restricting SID set (Worker SID and BUILTIN\Users), privilege allowlist, LogonUser Batch mode and Medium-integrity requirement are unchanged. The context SIDs are not added to AllowedGroups and no DACL/ACE was added.
+
+### Synthetic and M1 verification
+
+The synthetic policy smoke now models the 12 observed Worker TokenGroups entries and rejects unknown/missing context SIDs, wrong attributes, duplicate/missing integrity SID, malformed/multiple logon SID, unexpected primary groups and Administrator membership.
+
+Operator-supplied M1 results:
+
+- Source sync: WORKER_TOKEN_SOURCE_SYNC=PASS.
+- Release build: PASS, 0 warnings, 0 errors.
+- Authorization groups, context groups, logon SID and integrity group: PASS.
+- Exact restricting SID set, privilege allowlist and Medium integrity: PASS.
+- Supervisor final state: Stopped.
+
+A subsequent read-only DACL scan covered 278 objects in Data, Supervisor, Trust, Config and ReleaseSigning; it found zero ACEs for the four context SIDs and zero read errors. This is limited to those inspected objects and does not prove absence from all machine security descriptors or all possible access checks.
+
+### Remaining unexplained evidence and acceptance boundary
+
+S-1-5-15 remains unexplained given the independently observed WORKGROUP and dsregcmd /status results (AzureAdJoined=NO, EnterpriseJoined=NO, DomainJoined=NO, WorkplaceJoined=NO). Its explicit context classification is based on the observed Worker token and exact SID/attributes; it is not an authorization-group grant or an explanation of its provenance.
+
+The earlier real Supervisor-context token-only attempt failed closed on S-1-2-1. The updated code has not yet been exercised against a newly acquired real Worker token. The current PASS covers compilation and synthetic policy smoke only. No Worker process was launched, Node was not started, no READY/control/publication relay was tested, and no capture ran. No account, credential, user-right, ACL, service configuration or restricting SID change occurred. Supervisor remains Stopped.
+
+Next controlled boundary: obtain separate explicit approval for one real Worker token-only acquisition/validation using this updated source; close the token, do not create a Worker process, and return the service to Stopped. Any Worker process/Node launch, broker lifecycle test and live capture require separate authorization. P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
