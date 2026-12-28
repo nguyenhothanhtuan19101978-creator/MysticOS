@@ -330,7 +330,7 @@ async function startCaddyIngress(vitePort) {
     fail("Caddy rejected the local ingress configuration: " + (validation.stderr || validation.stdout || "validation failed").trim());
   }
   const pid = getCaddyListenerPid(ingressPort);
-  const processInfo = inspectCaddyProcess(pid, "data\\auth-local\\caddy\\Caddyfile");
+  const processInfo = inspectCaddyProcess(pid, "Caddyfile");
   const connected = await canConnect(ingressPort);
   if (pid !== null || connected) {
     if (!processInfo || (pid !== null && Number(processInfo.ProcessId) !== pid) || !connected) {
