@@ -194,3 +194,22 @@ Path-valued service arguments containing spaces must also be individually quoted
 **Current status:** account creation and service-logon-right assignment **PASS**; dedicated-account token SID and DACL probe **NOT RUN**; cross-service isolation and data-boundary acceptance **NOT VERIFIED**. The nested WinSW → host → Node process-tree mechanics result remains limited to the prior `LocalService` test identity.
 
 These approved test identities do not authorize production service installation, genuine secret/DPAPI payload provisioning, production ACL/data changes, or production activation. Keep `installAuthorized=false` and `productionActivationAuthorized=false`. Preserve the two-service/two-account architecture and do not broaden access to make a probe pass.
+
+## 12.12 M2 dedicated Founder/Zalo service-identity DACL probe — 2026-12-29
+
+The approved synthetic-only SCM probe was executed from elevated Windows PowerShell on M2. The operator supplied these results:
+
+- Founder: `Founder_TOKEN_AND_DACL=PASS`; token SID `S-1-5-21-3057113196-2164262938-3280137893-1022`; role report `OVERALL=PASS`.
+- Zalo: `Zalo_TOKEN_AND_DACL=PASS`; token SID `S-1-5-21-3057113196-2164262938-3280137893-1023`; role report `OVERALL=PASS`.
+- Aggregate `SYNTHETIC_DACL_PROBE=PASS`.
+- `MysticOSFounderDaclProbe_REMOVED=PASS`.
+- `MysticOSZaloDaclProbe_REMOVED=PASS`.
+
+The aggregate probe covered the script's intended filesystem allow/deny matrix: own synthetic payload readable and immutable, cross-service payload denied, Founder-only credential/session/nonce fixtures inaccessible to Zalo, Zalo-only synthetic database plus WAL/SHM fixtures inaccessible to Founder, and the synthetic Founder identity registry readable by Zalo but not writable by Zalo. This is an acceptance of the tested NTFS access matrix under the two actual service-account token SIDs. It does not prove DPAPI interoperability with real secrets or validate real SQLite database behavior.
+
+Evidence directory retained on M2:
+`C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`.
+
+The output confirms both SCM service entries were removed. A separate no-orphan process audit was not included in the supplied output and remains **NOT REPORTED**.
+
+This closes the dedicated-account identity/DACL synthetic gate only. It does not authorize or prove production DPAPI payload creation, real secret provisioning/rotation, production directory ACLs, service installation/activation, OAuth callback/TLS/proxy readiness, Founder↔Zalo linking, real SQLite shutdown/recovery, backup/restore, or live traffic. Keep both authorization manifest flags false.
