@@ -1408,3 +1408,43 @@ Keep the task and its configuration unchanged. Do not launch the collector manua
 - Scheduled Task automatic execution remains **NOT VERIFIED**. The actual `LIVE` check is pending the scheduled window at 18:35 (+07:00) on 2026-12-28.
 - M1 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 - The sole next action: after 18:35 (+07:00) today, re-check the endpoint and confirm `SOURCE=LIVE`, `DATE=2026-12-28`, `COUNT=27`. If those exact conditions are not met, preserve the observed result and do not mark LIVE/PASS.
+
+
+## M2 local workspace cleanup and resume checkpoint — 2026-12-28 07:21 (+07:00)
+
+### Local-only cleanup confirmed by operator
+
+The operator confirmed removal of the following out-of-scope local-only items from the M2 working copy:
+
+- `src/features/mystic-number-lab/components/MysticNumberLabIndependentDiagnostics.tsx`
+- `src/features/mystic-number-lab/components/MysticNumberLabIndependentDiagnostics.test.tsx`
+- `scripts/mysticos-reality-proof-vault.ps1`
+- `tools/mystic-lottery-evidence-capture/windows-supervisor/bin/`
+- `tools/mystic-lottery-evidence-capture/windows-supervisor/obj/`
+
+Preservation checks explicitly reported:
+
+- `release-backups/`: retained.
+- Git stashes: retained.
+- Tracked local edits: retained.
+- No commit or push was performed for this cleanup; it was local workspace housekeeping, not a source change to publish.
+
+### Items intentionally retained
+
+- `release-backups/` (including the older release `dist` snapshot).
+- `docs/readme.md`: retained because Git tracks it separately from `docs/README.md`, while the Windows filesystem is case-insensitive. Do not stage, revert, delete or rename either path as incidental cleanup.
+- `src/ui/mystic-space/layout/SpatialTempleShellSurface.tsx` and its test: retained; do not alter without a separate scoped request.
+- Existing XSMB and unrelated Git stashes: retained; do not pop or drop them without explicit authorization.
+
+### M2 XSMB operational state at this checkpoint
+
+- Local time: 2026-12-28 07:21 (+07:00), before the configured 18:35 (+07:00) scheduled window.
+- The previously recorded task state/result remains historical evidence only: `Ready`, prior result `0x41306` (terminated), with next run scheduled for 18:35. No post-18:35 execution evidence is present in this checkpoint.
+- Scheduled production collection and a 2026-12-28 `LIVE` snapshot therefore remain **NOT VERIFIED**. Do not infer success from source gates, the 2026-12-27 historical archive, or the existing 2026-12-27 `LOCAL` endpoint response.
+- No collector was manually run and no Scheduled Task configuration was changed.
+
+### Resume action
+
+After 18:35 (+07:00) on 2026-12-28, perform the previously specified read-only verification of task LastRunTime/LastTaskResult/NextRunTime, principal LocalAppData snapshot/status, 27-result schema and canonical content hash, then check the endpoint for `SOURCE=LIVE`, `DATE=2026-12-28`, and `COUNT=27/27`. Preserve exact observed evidence; if any condition is absent, keep the result **NOT VERIFIED** and do not modify the task or manufacture a snapshot.
+
+M1 P1-A2 remains a separate workstream and **OPEN — NOT PASS — PRODUCTION BLOCKED**. This M2 cleanup does not authorize any M1 identity, credential, ACL, service, broker or live-capture operation.
