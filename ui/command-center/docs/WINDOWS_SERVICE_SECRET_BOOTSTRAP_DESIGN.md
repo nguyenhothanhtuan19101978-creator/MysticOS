@@ -137,3 +137,23 @@ No production installation or real secret provisioning is allowed until the gate
 - Nested host-to-Node process tree and child-first stop ordering: **not yet tested**.
 - Service account names/SIDs, secret provisioning, service ACLs, payload paths, recovery custody, and production activation: **not authorized**.
 - Manifest remains staging-inventory-only with installAuthorized=false and productionActivationAuthorized=false.
+
+
+## 9. Source references
+
+### MysticOS source on main
+
+- Founder process contract: `ui/command-center/tools/founder-auth-server/start.ts`.
+- Founder verifier persistence and Windows mode-bit behavior: `ui/command-center/tools/founder-auth-server/FileFounderCredentialStore.ts`.
+- Zalo App Secret validation and startup contract: `ui/command-center/tools/zalo-auth-server/start.ts` and `ZaloAuthenticationHostPolicy.ts`.
+- Zalo-owned SQLite DACL helper: `ui/command-center/tools/zalo-auth-server/SqliteStoragePermissions.ts`.
+- Reserved service environment names and data-root ownership: `ui/command-center/config/windows-services.manifest.json`.
+
+### Versioned upstream behavior
+
+- Microsoft Learn, DataProtectionScope: https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope?view=netframework-4.8.1
+- Microsoft Learn, DPAPI data-protection usage: https://learn.microsoft.com/en-us/dotnet/standard/security/how-to-use-data-protection
+- WinSW 2.15.0 ProcessHelper stop-tree order: https://github.com/winsw/winsw/blob/944f999ca21ead4f0268f2934c6a704701565bba/src/WinSW.Core/Util/ProcessHelper.cs
+- WinSW 2.15.0 default StopParentProcessFirst and stop timeout: https://github.com/winsw/winsw/blob/944f999ca21ead4f0268f2934c6a704701565bba/src/WinSW.Core/Configuration/DefaultSettings.cs
+- WinSW 2.15.0 SCM stop invocation: https://github.com/winsw/winsw/blob/944f999ca21ead4f0268f2934c6a704701565bba/src/WinSW/WrapperService.cs
+- WinSW 2.15.0 XML override parser: https://github.com/winsw/winsw/blob/944f999ca21ead4f0268f2934c6a704701565bba/src/WinSW.Core/Configuration/XmlServiceConfig.cs
