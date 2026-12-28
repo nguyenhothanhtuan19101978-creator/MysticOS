@@ -2128,3 +2128,41 @@ This is a proposal only. No permission to apply ACL changes is recorded in this 
 - Scoped ACL remediation: NOT AUTHORIZED / NOT APPLIED.
 - Production Worker launch and READY: NOT VERIFIED.
 - P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+<!-- P1-A2-M1-WORKER-DEPLOYMENT-ACL-REMEDIATION-PASS-2026-12-28 -->
+## P1-A2 M1 Worker deployment ACL remediation — PASS — 2026-12-28
+
+### Operator-supplied execution evidence
+
+The explicitly approved scoped ACL remediation was applied only to:
+`F:\\MysticOS-D-Backup\\MysticOS-Máy 1\\ui\\command-center\\dist\\lottery-capture-worker`
+
+Exact operator output:
+
+- `ACL_TARGET=F:\\MysticOS-D-Backup\\MysticOS-Máy 1\\ui\\command-center\\dist\\lottery-capture-worker`
+- `ACL_OBJECT_COUNT=8`
+- `ACL_ROOT_PROTECTED=PASS`
+- `ACL_FOUR_PRINCIPALS_EXACT=PASS`
+- `ACL_CHILD_INHERITANCE=PASS`
+- `ACL_OWNER_PRESERVATION=PASS`
+- `ACL_AUTHENTICATED_USERS_MODIFY_REMOVED=PASS`
+- `WORKER_MANIFEST_HASH_UNCHANGED=PASS`
+- `SUPERVISOR_REMAINS_STOPPED=PASS`
+- `WORKER_DEPLOYMENT_SCOPED_ACL_REMEDIATION=PASS`
+
+### Scope and interpretation
+
+- The protected Worker deployment root has exactly the four approved principals: SYSTEM Full Control, BUILTIN\\Administrators Full Control, dedicated Worker SID Read & Execute, and MysticOSSupervisor service SID Read & Execute.
+- All seven child objects inherit the approved four-principal DACL.
+- Existing owners were preserved on all eight objects.
+- The inherited Authenticated Users Modify grant is no longer present in the Worker deployment subtree.
+- The Worker bundle hash still matches the signed manifest after the ACL operation.
+- No parent ACL at `F:\\` or `dist` was modified. No Node, config, Trust directory/file, account, credential, manifest, attestation or service configuration was changed.
+- Supervisor remained Stopped; no Worker process, Node production entrypoint, capture, or runtime broker handshake was performed.
+
+### Next verification
+
+Run the existing verify-only deployment trust command to revalidate the real trust ACL, Ed25519 attestation, manifest and all three artifact hashes after the ACL remediation. This command does not start the service or Worker.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED** until live broker launch, authenticated pipes, READY, graceful drain and all remaining acceptance criteria pass.
