@@ -9,6 +9,10 @@ import {
   resolveServicePort,
   resolveServicePorts,
 } from "./services.manifest.mjs";
+import {
+  hasApprovedCaddyRoute,
+  reuseVerifiedCaddyIngress,
+} from "./caddy-ingress-runtime.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageJson = JSON.parse(
@@ -509,7 +513,6 @@ function inspectCaddyProcess(pid) {
   if (pid === null) return null;
   const script = [
     '$p = Get-CimInstance Win32_Process -Filter "ProcessId = ' + pid + '"',
-    "| Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match '(?i)\\brun\\b' }",
     "| Select-Object -First 1 ProcessId,Name,CommandLine;",
     "if ($p) { $p | ConvertTo-Json -Compress }",
   ].join(" ");
@@ -529,39 +532,7 @@ async function hasApprovedCaddyRuntimeConfig(ingressPort, vitePort) {
     );
     if (!response.ok) return false;
     const servers = await response.json();
-    for (const server of Object.values(servers ?? {})) {
-      if (
-        !Array.isArray(server.listen) ||
-        !server.listen.includes("127.0.0.1:" + ingressPort)
-      )
-        continue;
-      const inspectRoutes = (routes, inheritedHostMatch = false) => {
-        for (const route of routes ?? []) {
-          const hostMatch =
-            inheritedHostMatch ||
-            (route.match ?? []).some((matcher) =>
-              (matcher.host ?? []).includes("localhost"),
-            );
-          for (const handler of route.handle ?? []) {
-            if (
-              hostMatch &&
-              handler.handler === "reverse_proxy" &&
-              (handler.upstreams ?? []).some(
-                (upstream) => upstream.dial === "127.0.0.1:" + vitePort,
-              )
-            )
-              return true;
-            if (
-              handler.handler === "subroute" &&
-              inspectRoutes(handler.routes, hostMatch)
-            )
-              return true;
-          }
-        }
-        return false;
-      };
-      if (inspectRoutes(server.routes)) return true;
-    }
+    return hasApprovedCaddyRoute(servers, ingressPort, vitePort);
   } catch {
     return false;
   }
@@ -623,30 +594,18 @@ async function startCaddyIngress(vitePort) {
         (validation.stderr || validation.stdout || "validation failed").trim(),
     );
   }
-  const pid = getCaddyListenerPid(ingressPort);
-  const processInfo = inspectCaddyProcess(pid);
-  const connected = await canConnect(ingressPort);
-  if (pid !== null || connected || processInfo) {
-    const approvedRuntime =
-      pid !== null &&
-      processInfo !== null &&
-      Number(processInfo.ProcessId) === pid &&
-      (await hasApprovedCaddyRuntimeConfig(ingressPort, vitePort));
-    if (!approvedRuntime) {
-      fail(
-        "Port 5173 is occupied but its owner and active Caddy route could not be verified; refusing to spawn or attach.",
-      );
-    }
-    log(
-      "Reusing the verified Caddy process (PID " +
-        processInfo.ProcessId +
-        "); active localhost ingress targets 127.0.0.1:" +
-        vitePort +
-        " and will not be stopped by this bootstrap.",
-    );
-    await waitForTls(ingressPort, null, "Existing Caddy ingress");
-    return;
-  }
+  const reused = await reuseVerifiedCaddyIngress({
+    ingressPort,
+    vitePort,
+    getListenerPid: getCaddyListenerPid,
+    inspectProcess: inspectCaddyProcess,
+    canConnect,
+    hasApprovedRuntimeConfig: hasApprovedCaddyRuntimeConfig,
+    waitForTls,
+    log,
+    fail,
+  });
+  if (reused) return;
   const child = startExternal(
     executable,
     ["run", "--config", configPath, "--adapter", "caddyfile"],
