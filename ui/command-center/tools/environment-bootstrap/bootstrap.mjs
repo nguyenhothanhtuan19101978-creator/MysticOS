@@ -489,32 +489,27 @@ function getCaddyListenerPid(port) {
     encoding: "utf8",
     windowsHide: true,
   });
-  if (result.status !== 0) return null;
-  for (const line of (result.stdout ?? "").split(/\r?\n/)) {
-    const match = line.match(
-      /^\s*TCP\s+127\.0\.0\.1:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$/i,
-    );
-    if (match && Number(match[1]) === port) return Number(match[2]);
+  if (result.status === 0) {
+    for (const line of (result.stdout ?? "").split(/\r?\n/)) {
+      const match = line.match(
+        /^\s*TCP\s+127\.0\.0\.1:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$/i,
+      );
+      if (match && Number(match[1]) === port) return Number(match[2]);
+    }
   }
-  return null;
-}
-function inspectCaddyProcess(pid, configPath) {
-  const filter =
-    pid === null
-      ? "-Filter \"Name = 'caddy.exe'\""
-      : '-Filter "ProcessId = ' + pid + '"';
-  const configPathBase64 = Buffer.from(resolve(configPath), "utf16le").toString(
-    "base64",
+  const output = runPowerShell(
+    "$c = Get-NetTCPConnection -LocalPort " +
+      port +
+      " -ErrorAction SilentlyContinue | Where-Object { $_.LocalAddress -eq '127.0.0.1' -and $_.OwningProcess -gt 0 } | Select-Object -First 1 -ExpandProperty OwningProcess; if ($c) { $c }",
   );
+  const pid = Number(output);
+  return output && Number.isSafeInteger(pid) && pid > 0 ? pid : null;
+}
+function inspectCaddyProcess(pid) {
+  if (pid === null) return null;
   const script = [
-    "$expectedConfig = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('" +
-      configPathBase64 +
-      "'));",
-    "$configPattern = '(?i)(?:^|\\s)--config\\s+\"?' + [regex]::Escape($expectedConfig) + '\"?(?=\\s|$)';",
-    "$p = Get-CimInstance Win32_Process " + filter,
-    "| Where-Object { $_.Name -ceq 'caddy.exe' -and " +
-      "$_.CommandLine -match '(?i)\\bcaddy\\.exe\"?\\s+run\\b' -and " +
-      "$_.CommandLine -match $configPattern }",
+    '$p = Get-CimInstance Win32_Process -Filter "ProcessId = ' + pid + '"',
+    "| Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match '(?i)\\bcaddy\\.exe\\"?\\s+run\\b' }",
     "| Select-Object -First 1 ProcessId,Name,CommandLine;",
     "if ($p) { $p | ConvertTo-Json -Compress }",
   ].join(" ");
@@ -525,6 +520,49 @@ function inspectCaddyProcess(pid, configPath) {
   } catch {
     return null;
   }
+}
+async function hasApprovedCaddyRuntimeConfig(ingressPort, vitePort) {
+  try {
+    const response = await fetch(
+      "http://127.0.0.1:2019/config/apps/http/servers",
+      { signal: AbortSignal.timeout(1500) },
+    );
+    if (!response.ok) return false;
+    const servers = await response.json();
+    for (const server of Object.values(servers ?? {})) {
+      if (
+        !Array.isArray(server.listen) ||
+        !server.listen.includes("127.0.0.1:" + ingressPort)
+      ) continue;
+      const inspectRoutes = (routes, inheritedHostMatch = false) => {
+        for (const route of routes ?? []) {
+          const hostMatch =
+            inheritedHostMatch ||
+            (route.match ?? []).some((matcher) =>
+              (matcher.host ?? []).includes("localhost"),
+            );
+          for (const handler of route.handle ?? []) {
+            if (
+              hostMatch &&
+              handler.handler === "reverse_proxy" &&
+              (handler.upstreams ?? []).some(
+                (upstream) => upstream.dial === "127.0.0.1:" + vitePort,
+              )
+            ) return true;
+            if (
+              handler.handler === "subroute" &&
+              inspectRoutes(handler.routes, hostMatch)
+            ) return true;
+          }
+        }
+        return false;
+      };
+      if (inspectRoutes(server.routes)) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
 }
 function startExternal(executable, args, label) {
   const child = spawn(executable, args, {
@@ -583,18 +621,25 @@ async function startCaddyIngress(vitePort) {
     );
   }
   const pid = getCaddyListenerPid(ingressPort);
-  const processInfo = inspectCaddyProcess(pid, configPath);
+  const processInfo = inspectCaddyProcess(pid);
   const connected = await canConnect(ingressPort);
   if (pid !== null || connected || processInfo) {
-    if (pid === null || !processInfo || Number(processInfo.ProcessId) !== pid) {
+    const approvedRuntime =
+      pid !== null &&
+      processInfo !== null &&
+      Number(processInfo.ProcessId) === pid &&
+      (await hasApprovedCaddyRuntimeConfig(ingressPort, vitePort));
+    if (!approvedRuntime) {
       fail(
-        "Port 5173 is occupied but its owner is not the approved Caddy process; refusing to spawn or attach.",
+        "Port 5173 is occupied but its owner and active Caddy route could not be verified; refusing to spawn or attach.",
       );
     }
     log(
-      "Reusing the existing approved Caddy process (PID " +
+      "Reusing the verified Caddy process (PID " +
         processInfo.ProcessId +
-        "); it will not be stopped by this bootstrap.",
+        "); active localhost ingress targets 127.0.0.1:" +
+        vitePort +
+        " and will not be stopped by this bootstrap.",
     );
     await waitForTls(ingressPort, null, "Existing Caddy ingress");
     return;
