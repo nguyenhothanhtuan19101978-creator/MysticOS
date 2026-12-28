@@ -140,3 +140,26 @@ This audit does not install/start/stop services, download binaries, create servi
 - It also checks the six Node health-handler integrations, the fixed `GET /_ops/live` and `GET /_ops/ready` loopback-only contract, and the six Node service manifest entries for `127.0.0.1` listener binding and matching health paths.
 - This is a bounded consistency check, not exhaustive route discovery, dynamic call-graph analysis, live proxy testing, penetration testing, or production route approval. It does not prove every middleware path is reachable only by the intended caller or establish a production edge allowlist.
 - It reads only the route inventory, explicitly mapped tracked source files, local health contract and service manifest. It does not inspect runtime configuration, credentials, secrets, identity/workbook data, processes or listeners, and makes no network, service, DNS, firewall, ingress or authority changes. Every production API route remains denied pending separate approval.
+
+## WinSW auth-service adapter candidate — 2026-12-28
+
+The M2 auth-service wrapper candidate is now pinned in `config/windows-services.manifest.json` and covered by the manifest validator/tests:
+
+- WinSW v2.15.0, signed release commit `944f999`.
+- Official release NuGet package `WinSW.2.15.0.nupkg`, SHA-256 `98e240169dcfe1a918fb19c0aa31e8eecef32c0df09d7a7112cc2b349ce8d09e`.
+- Package path `lib/net462-full/WinSW.NET462.exe`; x64 deployment; target .NET Framework 4.6.2.
+- Scope restricted to `MysticOS-FounderAuth` and `MysticOS-ZaloAuth`.
+- Account binding must use WinSW's interactive `install /p` flow; credentials must not be embedded in XML. The manifest remains `staging-inventory-not-installable`, `installAuthorized=false`, and `productionActivationAuthorized=false`.
+
+The self-contained `WinSW-x64.exe` asset is explicitly excluded because its upstream project target is `net8.0-windows`; .NET 8 reached end of support 2026-11-10. The .NET Framework binary is selected to avoid introducing a .NET 10 host onto M2 while the published .NET 10 OS support matrix still omits Windows 11 26H2.
+
+Validation required before staging:
+1. Verify M2's `HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full\Release` is at least `533320` (4.8.1 or later).
+2. Download only the pinned official NuGet package to a controlled staging directory; verify package SHA-256 before extraction.
+3. Verify the extracted `WinSW.NET462.exe` Authenticode signature, file version, and hash. Do not execute it during the read-only audit.
+4. Implement the production ESM build for Founder/Zalo; the current npm scripts use `tsx` from devDependencies and are not the production command.
+5. Implement and test a secret bootstrap that does not expose values in WinSW XML, environment files, arguments or logs.
+6. Produce separate XML definitions and exercise graceful Ctrl+C shutdown, timeout handling and bounded independent SCM recovery in isolated staging.
+7. Only after those gates and explicit account/ACL provisioning approval may an installer with plan output and rollback be considered.
+
+No WinSW package was downloaded or executed, no service XML was installed, and no Windows service/account/secret/data path/ACL/runtime was changed. This pin is a candidate for isolated staging, not a production acceptance or installation authorization.
