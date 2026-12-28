@@ -290,10 +290,10 @@ function getCaddyListenerPid(port) {
 function inspectCaddyProcess(pid, configPath) {
   const filter = pid === null ? "-Filter \"Name = 'caddy.exe'\"" : "-Filter \"ProcessId = " + pid + "\"";
   const configPathBase64 = Buffer.from(resolve(configPath), "utf16le").toString("base64");
-  const script = "$expectedConfig = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('" + configPathBase64 + "')); " +
-    "$configPattern = '(?i)(?:^|\s)--config\s+"?' + [regex]::Escape($expectedConfig) + '"?(?=\s|$)'; " +
-    "$p = Get-CimInstance Win32_Process " + filter +
-    " | Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match '(?i)\bcaddy\.exe"?\s+run\b' -and $_.CommandLine -match $configPattern } " +
+  const script = "$expectedConfig = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('${configPathBase64}')); " +
+    "$configPattern = '(?i)(?:^|\\s)--config\\s+\"?' + [regex]::Escape($expectedConfig) + '\"?(?=\\s|$)'; " +
+    "$p = Get-CimInstance Win32_Process ${filter}" +
+    " | Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match '(?i)\\bcaddy\\.exe\"?\\s+run\\b' -and $_.CommandLine -match $configPattern } " +
     "| Select-Object -First 1 ProcessId,Name,CommandLine; if ($p) { $p | ConvertTo-Json -Compress }";
   const output = runPowerShell(script);
   if (!output) return null;
