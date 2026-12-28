@@ -1897,3 +1897,17 @@ Next bounded action: implement/build the host only in an isolated workspace afte
 - The v3.1 harness also searched for `BOOTSTRAP_CTRL_C_DEFERRED` in the wrapper debug log rather than the service stdout log. The corrected harness reads the WinSW `.out.log` for that marker.
 - v3.2 candidate sets `<stopparentprocessfirst>true</stopparentprocessfirst>`, consistent with WinSW's default parent-first shared-console signal path. The host is expected to defer its own Ctrl+C while Node handles the same event and closes HTTP/SQLite; the host then exits. This is a revised hypothesis requiring M2 SCM retest, not an acceptance result.
 - DPAPI smoke is green, but dedicated Founder/Zalo accounts, cross-account ACL denial, nested graceful SQLite close, timeout child cleanup, and no-orphan checks remain open. No production service/account/secret/ACL/data or active service was changed; manifest authorization flags remain false.
+
+
+## M2 nested WinSW → bootstrap host → Node SCM acceptance — 2026-12-28 11:28 +07:00
+
+The corrected v3.3 isolated nested process-tree test is **PASS**. The v3.2 timeout branch was also fully reconciled from retained evidence before cleanup: Node logged `APP_SECRET_CHECK=PASS`, `PARENT_SENTINEL=ABSENT`, `SIGINT_RECEIVED`, and `SIGINT_IGNORED`; WinSW terminated the host and Node; post-kill SQLite recovery passed. The exact stopped v3.2 timeout test service was uninstalled; its evidence directory was retained.
+
+v3.3 results on M2:
+- Test identity: `NT AUTHORITY\LocalService` (test-only); Founder/Zalo production dedicated service accounts: **NOT TESTED**.
+- Graceful branch: `Graceful_NESTED_SCM_PASS=PASS`, `Graceful_STOP_ELAPSED_SEC=1.33`, `Graceful_SQLITE_RECOVERY=PASS`, `Graceful_SERVICE_UNINSTALL=PASS`.
+- Timeout branch: `Timeout_NESTED_SCM_PASS=PASS`, `Timeout_STOP_ELAPSED_SEC=5.87`, `Timeout_SQLITE_RECOVERY=PASS`, `Timeout_SERVICE_UNINSTALL=PASS`.
+- Aggregate: `NESTED_SCM_GRACEFUL_SQLITE_CLOSE=PASS`, `NESTED_SCM_TIMEOUT_FORCE_KILL=PASS`, `NESTED_SCM_NO_ORPHAN_PROCESS=PASS`, `NESTED_SCM_ALL_TESTS=PASS`.
+- Both v3.3 test services reached SCM `Stopped` before exact-service uninstall. Evidence roots retained under `C:\ProgramData\MysticOS-AuthBootstrap-Nested-ebb511702e\{Graceful,Timeout}`.
+
+This closes only the nested process-tree mechanics gate for the isolated LocalService test identity. It does not prove actual Founder/Zalo service-account token/SID behavior, cross-service ACL denial, real secret provisioning, production SQLite/data ACLs, backup/restore, rotation, or production readiness. The two-service/two-dedicated-account architecture remains unchanged. No production service, account, secret, ACL, Caddy/Vite, or manifest activation setting was changed; manifest authorization flags remain false. Next: continue isolated, source-backed acceptance for actual service-account/DACL behavior only after its separately authorized provisioning boundary is satisfied.
