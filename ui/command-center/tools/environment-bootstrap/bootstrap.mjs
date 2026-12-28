@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connect as connectTls } from "node:tls";
-import { resolveServicePort } from "./services.manifest.mjs";
+import { resolveServicePort, resolveServicePorts } from "./services.manifest.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
@@ -76,7 +76,7 @@ function assertRuntime() {
   run("git", ["rev-parse", "--show-toplevel"]);
   log("Runtime and repository checks passed (Node " + node + ", npm " + npm + ").");
 }
-function loadProofConfig(vitePort) {
+function loadProofConfig(servicePorts) {
   const present = proofVariables.filter((name) => Boolean(process.env[name]?.trim()));
   if (present.length === 0) {
     if (process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE === "true") {
@@ -111,15 +111,10 @@ function loadProofConfig(vitePort) {
       fail("Plain HTTP is allowed only for loopback Council bridge origins.");
     }
   }
-  const configuredVerifierPort = process.env.MYSTICOS_REALITY_VERIFIER_PORT;
-  const defaultVerifierPort = resolveServicePort("reality-proof-verifier");
-  const verifierPort = configuredVerifierPort === undefined && defaultVerifierPort === vitePort
-    ? 5180
-    : Number(configuredVerifierPort ?? defaultVerifierPort);
-  if (verifierPort !== defaultVerifierPort) {
-    log("Reality Proof verifier port resolved to " + verifierPort + " to avoid the Vite port collision.");
+  const { verifierPort, bridgePort } = servicePorts;
+  if (verifierPort !== resolveServicePort("reality-proof-verifier")) {
+    log("Reality Proof verifier port resolved to " + verifierPort + " by the service manifest to avoid the Vite port collision.");
   }
-  const bridgePort = resolveServicePort("reality-proof-council-bridge");
   for (const [label, port] of [["verifier", verifierPort], ["Council bridge", bridgePort]]) {
     if (!Number.isInteger(port) || port < 1 || port > 65535) fail("Reality Proof " + label + " port must be a valid TCP port.");
   }
@@ -362,8 +357,14 @@ process.once("SIGTERM", () => { stopChildren(); });
 async function main() {
   if (!["start", "check", "preview"].includes(mode)) fail("Usage: npm run mysticos:bootstrap [-- check|preview]");
   assertRuntime();
-  const vitePort = Number(process.env.MYSTICOS_VITE_PORT ?? (mode === "preview" ? "4173" : resolveServicePort("vite")));
-  const proof = loadProofConfig(vitePort);
+  const caddyConfigPath = resolve(root, "data", "auth-local", "caddy", "Caddyfile");
+  const servicePorts = resolveServicePorts({
+    mode,
+    environment: process.env,
+    caddyEnabled: mode === "start" && existsSync(caddyConfigPath),
+  });
+  const vitePort = servicePorts.vitePort;
+  const proof = loadProofConfig(servicePorts);
   const founderAuth = loadFounderAuthConfig();
   const zalo = loadZaloConfig();
   if (zalo && !founderAuth) {
@@ -407,7 +408,6 @@ async function main() {
     log("Reality Proof Council bridge is listening on loopback port " + proof.bridgePort + ".");
     process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE = "true";
   }
-  if (mode === "preview" && vitePort === 5173) fail("Preview must use port 4173 or an explicit MYSTICOS_VITE_PORT.");
   if (proof && [proof.verifierPort, proof.bridgePort].includes(vitePort)) fail("Vite and Reality Proof services must use distinct TCP ports.");
   await assertPortAvailable(vitePort, mode === "preview" ? "Vite preview" : "Vite development server");
   const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
