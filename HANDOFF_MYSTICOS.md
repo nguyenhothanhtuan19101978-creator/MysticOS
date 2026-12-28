@@ -2061,3 +2061,34 @@ P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
 - The first `--windows-job-smoke` invocation failed at the pre-existing retained-process reconciliation assertion. Inspection proved the new exit-code probe had been inserted into the original smoke's journal/session, incrementing its launch generation and admitted-process count before the existing exact-count assertion.
 - Correction: run the known-exit-code probe in an independent temporary incarnation journal and Job Object session, then clean up only that exact journal in the existing smoke finally block. The original containment/crash-recovery journal remains unchanged by the new probe.
 - This is a test-isolation correction only. No service, production Worker, ACL, credential or deployment artifact was touched. Re-run Release build and the two non-service smoke commands; all smoke gates remain pending.
+
+
+<!-- P1-A2-M1-WORKER-EXIT-DIAGNOSTICS-GATES-2026-12-28 -->
+## P1-A2 M1 Worker exit diagnostics — source gates PASS — 2026-12-28
+
+### Operator-supplied M1 verification
+
+After fast-forward synchronization to the updated `main` and Release build, the operator's targeted gate script reached its final PASS marker. The script would stop on any sync/build/smoke failure and also verifies that `MysticOSSupervisor` remains Stopped.
+
+Exact supplied results:
+
+- `WINDOWS_JOB_PROCESS_EXIT_CODE_OBSERVATION=PASS`
+- `WINDOWS_JOB_OBJECT_ASSIGNMENT=PASS`
+- `WINDOWS_JOB_TERMINATION_OBSERVED=PASS`
+- `WINDOWS_PROCESS_HANDLE_IDENTITY=PASS`
+- `WINDOWS_JOB_CRASH_RECOVERY=PASS`
+- `WINDOWS_JOB_SMOKE=PASS`
+- `WORKER_COMMAND_INITIAL_READY_FRAME_PARSE=PASS`
+- `WORKER_COMMAND_INITIAL_READY_FRAME_TRAILING_DATA=PASS`
+- `WORKER_COMMAND_INITIAL_READY_FRAME_TRUNCATION=PASS`
+- `WORKER_COMMAND_INITIAL_READY_FRAME_LIMIT=PASS`
+- `P1_A2_WORKER_EXIT_DIAGNOSTIC_SOURCE_GATES=PASS`
+
+### Interpretation and boundary
+
+- The isolated known-exit-code probe verifies that the retained process handle reports the expected child exit code without changing the original Job Object smoke journal's launch/process counts.
+- The source now distinguishes a Worker process exit before WorkerCommand connection from a true command-pipe connection timeout and records PID, process creation FILETIME and exit code where available. The same retained process-exit monitor participates in startup READY and steady-state completion races.
+- These are source/build/synthetic Job Object and frame-parser gates. They do not establish a successful production Worker launch, authenticated live pipe connection, READY acceptance, graceful service drain or capture.
+- The operator's gate script confirmed `MysticOSSupervisor` remained `Stopped`; no production Worker or capture was run.
+- The inherited `Authenticated Users: Modify` deployment-root ACL risk remains unresolved and unchanged. Do not repair it globally at `F:\\`; deployment-root remediation requires a separately approved scope and effective-access verification.
+- P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. The previous one-time production launch approval has been consumed; another launch requires fresh explicit authorization.
