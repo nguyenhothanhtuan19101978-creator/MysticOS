@@ -772,3 +772,22 @@ The corrected v3.3 isolated WinSW → bootstrap host → Node process-tree accep
 - The prior v3.2 timeout evidence was also checked: app-secret synthetic check passed, parent sentinel was absent, SIGINT was received/ignored, host and Node were terminated, and SQLite recovery passed. Its exact stopped test service was uninstalled; evidence was retained.
 
 This closes only the nested process mechanics test. Actual Founder/Zalo dedicated service accounts and their SID-specific ACL allow/deny behavior remain **NOT TESTED**. No account, real secret, production ACL, service installation, or production activation is authorized by this result. The manifest remains non-installable and production activation remains disabled.
+
+## 12.11 Dedicated service-account provisioning and synthetic DACL probe — 2026-12-28
+
+The operator explicitly authorized creation of separate M2 local service identities and assignment of `SeServiceLogonRight`. The observed results are:
+
+- `MysticOSFounderSvc` — SID `S-1-5-21-3057113196-2164262938-3280137893-1022`; Enabled=True; not in local Administrators; service-logon-right grant PASS.
+- `MysticOSZaloSvc` — SID `S-1-5-21-3057113196-2164262938-3280137893-1023`; Enabled=True; not in local Administrators; service-logon-right grant PASS.
+
+The operator separately approved temporary SCM probe services using synthetic fixtures and exact-service cleanup. The first probe script did not execute: PowerShell rejected it at parse time on the cleanup interpolation `"$serviceName:..."`. The run also exposed a report-path defect: the script targeted the parent `Results` directory although write permission was granted only to each role-specific child directory. Path-bearing SCM arguments must be quoted where the root path contains spaces.
+
+Accordingly:
+- Dedicated local account creation and service-logon-right assignment: **PASS**.
+- Temporary dedicated-account probe service execution: **NOT RUN**.
+- Token SID verification under these identities and all DACL allow/deny checks: **NOT TESTED**.
+- Production OAuth, DPAPI secret delivery, production service installation, production data ACLs and activation: **NOT AUTHORIZED / NOT VERIFIED**.
+
+The previously accepted nested WinSW → host → Node mechanics remain limited to `NT AUTHORITY\LocalService`. They do not establish that the actual Founder/Zalo accounts can launch the host or that cross-service access is denied.
+
+Next step is to prepare a complete corrected probe script, review its exact scope, then execute only the two approved temporary services. Keep the production install and activation manifest flags false. No production secret, service, data, ACL, or active Caddy/Vite process was changed by this probe attempt.
