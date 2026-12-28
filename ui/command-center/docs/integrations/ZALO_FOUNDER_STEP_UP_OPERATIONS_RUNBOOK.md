@@ -399,3 +399,90 @@ This runbook does not:
 - Replace the need for a production Founder authority, independent identity governance, external audit retention, or a separately reviewed account-linking implementation.
 
 Production enablement requires a separate documented approval after the staging checks, operational ownership, incident response, backup recovery, production Founder authority, and public reverse-proxy allowlist have been independently reviewed.
+
+## 7. Windows M2 deployment specification — architecture locked, provisioning not approved
+
+**Decision: two independent Windows services, each running under its own dedicated local service account.** This section records the approved target architecture. It is not an instruction to create accounts, grant rights, install services, create directories, write secrets, or change ACLs.
+
+### 7.1 Service identities and process boundaries
+
+| Property | Founder Auth | Zalo Auth |
+|---|---|---|
+| Windows service | Dedicated service, independent lifecycle | Dedicated service, independent lifecycle |
+| Local account | Dedicated Founder Auth account; not shared | Dedicated Zalo Auth account; not shared |
+| Default TCP bind | `127.0.0.1:5176` | `127.0.0.1:5179` |
+| Entrypoint | `tools/founder-auth-server/start.ts` | `tools/zalo-auth-server/start.ts` |
+| Primary private data | Founder credential, identity registry, session DB, step-up nonce DB | Zalo auth/session DB |
+| Identity-registry access | Read/write as required by Founder registry implementation | Read-only, only when step-up/linking is enabled |
+| Service-to-service access | Accepts authenticated signed requests from local Zalo service | Calls Founder over loopback using signed HMAC requests and durable nonces |
+
+Requirements:
+
+- Neither service account may be a member of local Administrators. Do not grant either account interactive-console or Remote Desktop logon.
+- Grant only the service logon right required by Windows Service Control Manager. Do not add unrelated user rights or privileges. Confirm effective group membership and token privileges after provisioning; do not infer the final token from the account name.
+- Do not run either Node process as the interactive administrator, LocalSystem, or the other service's identity.
+- Each service must have its own service name, executable/launcher configuration, working directory, environment/secret injection boundary, recovery policy, and lifecycle. A failure or restart of one service must not intentionally restart the other.
+- The current repository manifest describes both as bootstrap-managed development processes; it does not install or configure Windows services. A production SCM host/launcher and its shutdown/restart contract must be selected and reviewed before provisioning. Do not register `npm run` or the development bootstrap as an unattended production service without a separately tested launcher.
+
+### 7.2 NTFS data and ACL matrix
+
+Use a dedicated local fixed-volume data root outside the repository, web root, user profile, and synchronized folders. The following is a target access matrix, not a pre-approved path or ACL script.
+
+| Data object | Founder Auth account | Zalo Auth account | SYSTEM / local Administrators | Recovery operator |
+|---|---|---|---|---|
+| Founder credential file | Read | No access | Platform administration | Controlled recovery only |
+| Founder identity registry + SQLite sidecars | Read/write | Read-only when step-up/linking is enabled | Platform administration | Controlled recovery |
+| Founder session DB + sidecars | Read/write | No access | Platform administration | Controlled recovery |
+| Founder step-up nonce DB + sidecars | Read/write | No direct access | Platform administration | Controlled recovery |
+| Zalo auth DB + sidecars | No access | Read/write | Platform administration | Controlled recovery |
+| Zalo App Secret / step-up key material | Only the exact process that requires each key | Only the exact process that requires each key | Protected platform administration | Controlled recovery |
+
+Additional constraints:
+
+- The Founder and Zalo identities must not share a writable directory. Zalo's read-only access to the Founder identity registry is a deliberate, narrow exception; it must not extend to the Founder credential, session DB, or nonce DB.
+- The Zalo identity-registry resolver must be tested against the actual SQLite journal mode and WAL/SHM behavior. If read-only Zalo access cannot open the registry and its required sidecars without write permission, stop and design a safe read-only access pattern; do not grant Zalo directory or database write access as a workaround.
+- Apply explicit, reviewed NTFS DACLs to each directory, database, sidecar, credential, backup, and secret location. Verify effective access under both service identities, including inherited ACEs and reparse-point/symlink handling.
+- The current Zalo `restrictWindowsSqliteAcl` helper resets inheritance and grants full control to the current process SID, SYSTEM, and local Administrators for the Zalo DB directory/file. This behavior is not a complete shared-registry ACL design. Do not point it at the shared Founder registry or use it to grant Zalo registry access.
+- Backups must preserve confidentiality and be restorable without granting either service access to the other's private stores.
+
+### 7.3 Environment and secret ownership
+
+- Founder-only variables and files remain in the Founder service boundary: `MYSTICOS_FOUNDER_CREDENTIAL_FILE`, `MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH`, `MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH`, `MYSTICOS_FOUNDER_AUTH_ALLOWED_ORIGINS`, `MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES`, and `MYSTICOS_FOUNDER_AUTH_PORT`.
+- Founder step-up material is shared only where the protocol requires matching key bytes: `MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY` and `MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY`. The Founder service additionally owns `MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH`; Zalo receives the exact loopback issuer URL in `MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL`.
+- Zalo-only variables remain in the Zalo service boundary: `MYSTICOS_ZALO_APP_ID`, `MYSTICOS_ZALO_APP_SECRET_KEY`, `MYSTICOS_ZALO_REDIRECT_URI`, `MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS`, `MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES`, `MYSTICOS_ZALO_AUTH_PORT`, and `MYSTICOS_ZALO_AUTH_DB_PATH`.
+- Zalo must also receive `MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH` when step-up is enabled, pointing to the same registry file but with read-only filesystem access.
+- Never put secret values in source, repository `.env` files, command-line arguments, service display names, logs, or diagnostic output. The protected service-environment/secret-injection mechanism is still an implementation decision and must be selected before account provisioning. Environment variables visible to an interactive PowerShell process do not establish what an already-running service receives.
+
+### 7.4 Logon, token, integrity, and privilege acceptance
+
+Before either service is allowed to handle real authentication traffic, capture evidence under its actual service account:
+
+1. Service logon succeeds using the dedicated local account and the account has no interactive/RDP logon path.
+2. Token user SID is the expected dedicated account SID; enabled groups contain no Administrators membership; effective privileges contain no unapproved privilege additions.
+3. Token integrity level is measured and recorded. Do not assume or force an integrity level until compatibility with Node, SQLite, the selected service launcher, and required data paths has been tested.
+4. The service process cannot read the other service's private credential/session/nonce/DB objects. Zalo can read only the explicitly approved identity-registry objects and cannot modify the registry or its protected data.
+5. Both listeners remain loopback-only; firewall and proxy tests confirm ports 5176/5179 are not externally reachable.
+6. Graceful stop closes SQLite handles and sidecars; recovery/restart behavior is bounded and does not create restart loops or start the sibling service.
+
+Do not add privileges such as debug, impersonation, assign-primary-token, increase-quota, or take-ownership unless a measured, documented dependency proves they are required and the security decision is separately approved.
+
+### 7.5 Recovery and operational separation
+
+- Configure independent SCM recovery actions for each service with bounded restart attempts/backoff and an operator-visible terminal failure state. Exact intervals, reset period, and escalation destination remain to be approved.
+- A service crash must not trigger automatic credential rotation, database deletion/recreation, ACL broadening, or account recreation.
+- Back up each service's data and secret recovery material under separately controlled access. Test restore to an isolated staging location before production use.
+- Define an operator-controlled disable/revoke procedure for Zalo credentials and Founder credentials independently. Key rotation affecting the shared step-up protocol requires a coordinated maintenance window, but does not merge the service identities or data ownership.
+
+### 7.6 Approval gates before provisioning
+
+The following remain open and must be resolved before any privileged host change:
+
+1. Exact Windows service launcher/SCM hosting mechanism and service names.
+2. Exact local account names, password/secret lifecycle, and authorized account custodian.
+3. Approved data-root path, volume characteristics, backup/restore owner, and retention.
+4. Final per-object NTFS DACL, including the narrow read-only Zalo identity-registry requirement and SQLite WAL/SHM validation.
+5. Protected environment/secret injection mechanism and key custody/rotation procedure.
+6. Service logon right, effective token groups/privileges/integrity evidence, and independent recovery policy values.
+7. Staging acceptance evidence for OAuth callback/TLS/proxy, Founder step-up, replay rejection, account-linking authority, backup/restore, and revocation.
+
+**Current M2 evidence remains unchanged:** the read-only audit reported 0/8 Founder variables, 0/7 Zalo variables, no step-up keys, no matching Windows services, and no listeners on ports 5176/5179 in the audited PowerShell context. This is not proof that another process environment is empty, but it is sufficient to classify the audited configuration as not provisioned. No account, service, credential, directory, database, or ACL change is authorized by this specification.
