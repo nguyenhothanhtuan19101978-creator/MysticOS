@@ -2270,3 +2270,16 @@ This closes the dedicated-account token SID and synthetic filesystem DACL allow/
 No production service was installed or started; no real secret, production database, production ACL, OAuth configuration, Caddy/Vite process, or production activation flag was changed. `installAuthorized=false` and `productionActivationAuthorized=false` remain in force. The accepted nested WinSW→host→Node mechanics remain a separate test under `NT AUTHORITY\LocalService`; do not conflate it with a production service acceptance.
 
 Next bounded action: read the two retained role reports and perform a read-only check that the exact probe service names and their process instances are absent. Do not rerun the probe or alter production state.
+
+### M2 synthetic DACL probe read-only cleanup audit — 2026-12-29
+
+Follow-up read-only inspection completed after the prior probe acceptance:
+
+- Both retained role reports were independently re-read. Founder report: exact expected SID `S-1-5-21-3057113196-2164262938-3280137893-1022`, `OVERALL=PASS`, zero `=FAIL` lines.
+- Zalo report: exact expected SID `S-1-5-21-3057113196-2164262938-3280137893-1023`, `OVERALL=PASS`, zero `=FAIL` lines.
+- `PROBE_SERVICES_ABSENT=PASS`: neither exact temporary service name remains registered in SCM.
+- `PROBE_PROCESS_ABSENT=PASS`: no process matching the probe executable remains bound to the retained evidence root; the read-only process check found no unidentifiable candidate.
+
+This supersedes the previous statement that orphan-process verification was NOT REPORTED. The M2 synthetic dedicated-account SID/DACL and temporary-service/process cleanup gates are now **PASS** based on operator-provided output.
+
+No probe was rerun and no machine state was changed during this follow-up. Retained synthetic evidence remains at `C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`. Production install/activation flags remain false; production secrets, databases, ACLs, OAuth and real service operation remain outside this acceptance.
