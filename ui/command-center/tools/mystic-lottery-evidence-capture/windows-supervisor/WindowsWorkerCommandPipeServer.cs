@@ -54,24 +54,32 @@ internal sealed class WindowsWorkerCommandPipeServer : IDisposable
 
     internal async Task<WindowsWorkerCommandPipeConnection> WaitForWorkerConnectionAsync(
         AdmittedProcess worker,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<string>? phaseChanged = null)
     {
         ArgumentNullException.ThrowIfNull(worker);
         var current = Interlocked.Exchange(ref server, null)
             ?? throw new ObjectDisposedException(nameof(WindowsWorkerCommandPipeServer));
         try
         {
+            phaseChanged?.Invoke("worker-command-pipe-wait");
             await current.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
+
+            phaseChanged?.Invoke("worker-command-client-process-validation");
             if (!IsExpectedProcess(current, worker))
                 throw new UnauthorizedAccessException("WORKER_COMMAND_PIPE_PROCESS_REJECTED");
 
             // ImpersonateNamedPipeClient represents the last message read from the pipe.
             // Read the bounded initial READY frame before authenticating the client token.
+            phaseChanged?.Invoke("worker-command-ready-frame-read");
             var initialReadyFrame = await ReadInitialReadyFrameAsync(
                 current, cancellationToken).ConfigureAwait(false);
+
+            phaseChanged?.Invoke("worker-command-client-token-authentication");
             if (!AuthenticateClient(current, worker))
                 throw new UnauthorizedAccessException("WORKER_COMMAND_PIPE_CLIENT_REJECTED");
 
+            phaseChanged?.Invoke("worker-command-authenticated-connect");
             return new WindowsWorkerCommandPipeConnection(current, initialReadyFrame);
         }
         catch
