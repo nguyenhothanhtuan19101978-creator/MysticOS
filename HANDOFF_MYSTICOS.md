@@ -2052,3 +2052,12 @@ P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
 - The M1 WorkerCommand/READY runtime acceptance remains **NOT PASS**. The previous one-time launch authorization has been consumed; do not start the service again without fresh explicit approval.
 - Do not repair the inherited deployment ACL by changing `F:\\` globally. A separately approved, scoped deployment-root remediation and effective-access proof are required.
 - P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No capture was run.
+
+
+### M1 source-smoke correction — 2026-12-28
+
+- Operator ran the new source gates after syncing commit `ae21f5647d57ffe43659d6b4a0e9c094c1658109`.
+- `MAIN_SYNC=PASS` and `SUPERVISOR_RELEASE_BUILD=PASS` (0 warnings, 0 errors).
+- The first `--windows-job-smoke` invocation failed at the pre-existing retained-process reconciliation assertion. Inspection proved the new exit-code probe had been inserted into the original smoke's journal/session, incrementing its launch generation and admitted-process count before the existing exact-count assertion.
+- Correction: run the known-exit-code probe in an independent temporary incarnation journal and Job Object session, then clean up only that exact journal in the existing smoke finally block. The original containment/crash-recovery journal remains unchanged by the new probe.
+- This is a test-isolation correction only. No service, production Worker, ACL, credential or deployment artifact was touched. Re-run Release build and the two non-service smoke commands; all smoke gates remain pending.

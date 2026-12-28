@@ -144,6 +144,7 @@ if (!OperatingSystem.IsWindows())
 }
 
 var journalPath = Path.Combine(Path.GetTempPath(), $"mysticos-incarnation-{Guid.NewGuid():N}.jsonl");
+var exitCodeJournalPath = Path.Combine(Path.GetTempPath(), $"mysticos-exit-code-{Guid.NewGuid():N}.jsonl");
 var probePath = Path.Combine(Path.GetTempPath(), $"mysticos-job-probe-{Guid.NewGuid():N}.json");
 var childProbePath = probePath + ".child";
 var crashJournalPath = Path.Combine(Path.GetTempPath(), $"mysticos-crash-recovery-{Guid.NewGuid():N}.jsonl");
@@ -154,6 +155,22 @@ var supervisorInstanceId = Guid.Empty;
 
 try
 {
+    using (var exitCodeRegistry = new WindowsProcessIncarnationRegistry(exitCodeJournalPath))
+    {
+        using var exitCodeSession = new WindowsJobSession(exitCodeRegistry);
+        if (!exitCodeSession.VerifyContainmentPolicy())
+            throw new InvalidOperationException("The exit-code probe Job Object policy is not compliant.");
+
+        var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        var commandInterpreter = Path.Combine(systemDirectory, "cmd.exe");
+        var exitCodeProbe = exitCodeSession.LaunchSuspendedThenResume(
+            commandInterpreter, "/c exit 37", systemDirectory);
+        var observedExitCode = exitCodeSession.WaitForProcessExitAndGetExitCode(exitCodeProbe);
+        if (observedExitCode != 37)
+            throw new InvalidOperationException("The admitted process exit code was not observed exactly.");
+        Console.WriteLine("WINDOWS_JOB_PROCESS_EXIT_CODE_OBSERVATION=PASS");
+    }
+
     using (var registry = new WindowsProcessIncarnationRegistry(journalPath))
     {
         hostId = registry.HostId;
@@ -163,15 +180,6 @@ try
         using var session = new WindowsJobSession(registry);
         if (!session.VerifyContainmentPolicy())
             throw new InvalidOperationException("The Job Object breakaway/kill-on-close policy is not as required.");
-
-        var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
-        var commandInterpreter = Path.Combine(systemDirectory, "cmd.exe");
-        var exitCodeProbe = session.LaunchSuspendedThenResume(
-            commandInterpreter, "/c exit 37", systemDirectory);
-        var observedExitCode = session.WaitForProcessExitAndGetExitCode(exitCodeProbe);
-        if (observedExitCode != 37)
-            throw new InvalidOperationException("The admitted process exit code was not observed exactly.");
-        Console.WriteLine("WINDOWS_JOB_PROCESS_EXIT_CODE_OBSERVATION=PASS");
 
         var executable = Environment.ProcessPath
             ?? throw new InvalidOperationException("Supervisor apphost path is unavailable.");
@@ -280,6 +288,7 @@ catch (Exception error)
 finally
 {
     try { if (File.Exists(journalPath)) File.Delete(journalPath); } catch { }
+    try { if (File.Exists(exitCodeJournalPath)) File.Delete(exitCodeJournalPath); } catch { }
     try { if (File.Exists(probePath)) File.Delete(probePath); } catch { }
     try { if (File.Exists(childProbePath)) File.Delete(childProbePath); } catch { }
     try { if (File.Exists(crashJournalPath)) File.Delete(crashJournalPath); } catch { }
