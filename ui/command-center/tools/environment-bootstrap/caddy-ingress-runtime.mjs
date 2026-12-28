@@ -5,7 +5,7 @@ export function isCaddyProcessMatch(pid, processInfo) {
     Number(processInfo.ProcessId) === pid &&
     processInfo.Name === "caddy.exe" &&
     typeof processInfo.CommandLine === "string" &&
-    /\\brun\\b/i.test(processInfo.CommandLine)
+    /\brun\b/i.test(processInfo.CommandLine)
   );
 }
 
