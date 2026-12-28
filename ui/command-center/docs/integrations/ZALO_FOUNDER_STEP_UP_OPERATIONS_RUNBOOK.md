@@ -710,3 +710,20 @@ Still NOT DONE:
 - Perform staging-only WinSW install/start/stop acceptance after the service accounts, secret paths and ACLs are separately approved.
 
 No WinSW package was downloaded or executed; no account, service, secret, directory, ACL, or active M2 process was changed by this decision.
+
+
+## 12.7 M2 isolated ESM and WinSW package verification — 2026-12-28
+
+The following non-installing acceptance checks were completed in the isolated `MysticOS-WinSW` workspace:
+
+- Founder Auth and Zalo Auth production ESM compilation: **PASS**; both emitted entrypoints passed `node --check`.
+- Emitted output: 28 JavaScript files; relative import closure complete; zero external runtime imports: **PASS**.
+- Both emitted JavaScript entrypoints started under Node 24.18.0 with synthetic-only configuration and temporary SQLite/credential files. `/_ops/live` and `/_ops/ready` each returned HTTP 200; both test processes exited and temporary files were cleaned: **PASS**.
+- Official WinSW 2.15.0 NUPKG SHA-256 matched the pinned digest `98e240169dcfe1a918fb19c0aa31e8eecef32c0df09d7a7112cc2b349ce8d09e`. Extracted `lib/net462-full/WinSW.NET462.exe` file version is `2.15.0.0`; product version is `2.15.0+944f999ca21ead4f0268f2934c6a704701565bba`.
+- Extracted EXE Authenticode status: **NotSigned**; no signer certificate. Upstream GitHub release marks commit `944f999` verified/signed and publishes the matching NUPKG checksum. This validates the package against the pinned release asset but does not provide an Authenticode signature for the executable.
+
+### SCM stop gate remains open
+
+WinSW v2's documented default stop behavior attempts Ctrl+C for a console process, waits up to 15 seconds, then may forcibly terminate it. The Node isolated harness's SIGTERM cleanup does not prove that WinSW delivers Ctrl+C to the child in a Windows service session or that HTTP and SQLite resources close before timeout. This requires a separately authorized isolated SCM service-session test.
+
+No WinSW command was executed, no service XML was installed, and no service account, secret, ACL, production database, or active M2 service was changed. Keep staging and production installation unauthorized; manifest flags remain false. The two-service identity and data-separation architecture remains unchanged.
