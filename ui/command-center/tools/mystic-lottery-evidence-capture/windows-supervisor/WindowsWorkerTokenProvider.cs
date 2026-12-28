@@ -603,6 +603,251 @@ internal static class WindowsWorkerTokenProvider
         throw new InvalidOperationException(acceptedFailureCode);
     }
 
+    internal static int RunWorkerTokenAccessProbe()
+    {
+        try
+        {
+            var manifest = WindowsDeploymentTrustLoader.LoadAndVerify();
+            Console.WriteLine("WORKER_ACCESS_PROBE_DEPLOYMENT_TRUST=PASS");
+
+            var supervisorPreflight = WindowsWorkerLaunchPreflight.InspectCurrentProcessToken();
+            if (!supervisorPreflight.IsAllowed)
+                throw new UnauthorizedAccessException(supervisorPreflight.ErrorCode);
+            Console.WriteLine("WORKER_ACCESS_PROBE_SUPERVISOR_TOKEN=PASS");
+
+            using var workerToken = AcquireRestrictedPrimaryToken(emitDiagnostics: true);
+            Console.WriteLine("WORKER_ACCESS_PROBE_RESTRICTED_TOKEN=PASS");
+            WriteWorkerPrivilegeDiagnostics(workerToken);
+
+            if (!Native.DuplicateToken(workerToken, 2, out var impersonationToken))
+                throw new Win32Exception(
+                    Marshal.GetLastWin32Error(),
+                    "Could not duplicate the restricted Worker token for AccessCheck.");
+
+            using (impersonationToken)
+            {
+                var targets = new List<(string Path, bool IsDirectory)>();
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                void Add(string path, bool isDirectory)
+                {
+                    if (string.IsNullOrWhiteSpace(path) ||
+                        !Path.IsPathFullyQualified(path) ||
+                        !seen.Add(Path.GetFullPath(path)))
+                        return;
+                    targets.Add((Path.GetFullPath(path), isDirectory));
+                }
+
+                void AddDirectoryChain(string path)
+                {
+                    var current = new DirectoryInfo(Path.GetFullPath(path));
+                    while (current is not null)
+                    {
+                        Add(current.FullName, true);
+                        current = current.Parent;
+                    }
+                }
+
+                AddDirectoryChain(Path.GetDirectoryName(manifest.NodeExecutablePath)
+                    ?? throw new InvalidOperationException("NODE_DIRECTORY_MISSING"));
+                Add(manifest.NodeExecutablePath, false);
+
+                var windowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                var system32 = Path.Combine(windowsDirectory, "System32");
+                AddDirectoryChain(system32);
+                Add(Path.Combine(system32, "ntdll.dll"), false);
+                Add(Path.Combine(system32, "KernelBase.dll"), false);
+
+                AddDirectoryChain(manifest.WorkingDirectory);
+                AddDirectoryChain(Path.GetDirectoryName(manifest.WorkerBundlePath)
+                    ?? throw new InvalidOperationException("WORKER_BUNDLE_DIRECTORY_MISSING"));
+                Add(manifest.WorkerBundlePath, false);
+
+                AddDirectoryChain(Path.GetDirectoryName(manifest.ConfigPath)
+                    ?? throw new InvalidOperationException("WORKER_CONFIG_DIRECTORY_MISSING"));
+                Add(manifest.ConfigPath, false);
+
+                foreach (var target in targets)
+                {
+                    WriteWorkerPathDaclAccessCheck(
+                        impersonationToken, target.Path, target.IsDirectory);
+                    WriteWorkerPathMandatoryLabel(target.Path);
+                }
+            }
+
+            Console.WriteLine("WORKER_TOKEN_ACCESS_PROBE=COMPLETE");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_TOKEN_ACCESS_PROBE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+    }
+
+    private static void WriteWorkerPrivilegeDiagnostics(SafeKernelHandle token)
+    {
+        var changeNotifyLuid = LookupPrivilegeLuid("SeChangeNotifyPrivilege");
+        var buffer = ReadTokenInformation(token, TokenPrivileges);
+        try
+        {
+            var count = Marshal.ReadInt32(buffer);
+            var entrySize = Marshal.SizeOf<LuidAndAttributes>();
+            var found = false;
+            for (var index = 0; index < count; index++)
+            {
+                var entry = Marshal.PtrToStructure<LuidAndAttributes>(
+                    IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
+                if (!entry.Luid.Equals(changeNotifyLuid))
+                    continue;
+
+                found = true;
+                var enabled = (entry.Attributes & 0x00000002) != 0;
+                Console.WriteLine(
+                    $"WORKER_TOKEN_SE_CHANGE_NOTIFY=PRESENT;ATTRIBUTES=0x{entry.Attributes:X8};ENABLED={enabled}");
+            }
+
+            if (!found)
+                Console.WriteLine("WORKER_TOKEN_SE_CHANGE_NOTIFY=MISSING");
+            Console.WriteLine($"WORKER_TOKEN_PRIVILEGE_COUNT={count}");
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static void WriteWorkerPathDaclAccessCheck(
+        SafeKernelHandle impersonationToken, string path, bool isDirectory)
+    {
+        var exists = isDirectory ? Directory.Exists(path) : File.Exists(path);
+        if (!exists)
+        {
+            Console.WriteLine($"WORKER_PATH_ACCESS;PATH={path};EXISTS=False");
+            return;
+        }
+
+        var error = Native.GetNamedSecurityInfoW(
+            path, 1, 0x00000007,
+            out _, out _, out _, out _, out var securityDescriptor);
+        if (error != 0)
+        {
+            Console.WriteLine(
+                $"WORKER_PATH_DACL;PATH={path};QUERY_ERROR={error}");
+            return;
+        }
+
+        try
+        {
+            var mapping = new GenericMapping
+            {
+                GenericRead = 0x00120089,
+                GenericWrite = 0x00120116,
+                GenericExecute = 0x001200A0,
+                GenericAll = 0x001F01FF
+            };
+
+            if (isDirectory)
+            {
+                WriteWorkerAccessCheck(
+                    impersonationToken, securityDescriptor, path,
+                    "DIRECTORY_READ_LIST", 0x00120089, ref mapping);
+                WriteWorkerAccessCheck(
+                    impersonationToken, securityDescriptor, path,
+                    "DIRECTORY_TRAVERSE", 0x001200A0, ref mapping);
+            }
+            else
+            {
+                WriteWorkerAccessCheck(
+                    impersonationToken, securityDescriptor, path,
+                    "FILE_READ", 0x00120089, ref mapping);
+                var extension = Path.GetExtension(path);
+                if (StringComparer.OrdinalIgnoreCase.Equals(extension, ".exe") ||
+                    StringComparer.OrdinalIgnoreCase.Equals(extension, ".dll"))
+                {
+                    WriteWorkerAccessCheck(
+                        impersonationToken, securityDescriptor, path,
+                        "IMAGE_EXECUTE", 0x001200A0, ref mapping);
+                }
+            }
+        }
+        finally
+        {
+            Native.LocalFree(securityDescriptor);
+        }
+    }
+
+    private static void WriteWorkerAccessCheck(
+        SafeKernelHandle impersonationToken,
+        IntPtr securityDescriptor,
+        string path,
+        string operation,
+        uint desiredAccess,
+        ref GenericMapping mapping)
+    {
+        var privilegeSetLength = 4096;
+        var privilegeSet = Marshal.AllocHGlobal(privilegeSetLength);
+        try
+        {
+            var apiSuccess = Native.AccessCheck(
+                securityDescriptor, impersonationToken, desiredAccess,
+                ref mapping, privilegeSet, ref privilegeSetLength,
+                out var grantedAccess, out var accessStatus);
+
+            if (!apiSuccess)
+            {
+                var error = Marshal.GetLastWin32Error();
+                Console.WriteLine(
+                    $"WORKER_ACCESS_CHECK;OP={operation};PATH={path};API_ERROR={error};PRIVILEGE_SET_LENGTH={privilegeSetLength}");
+                return;
+            }
+
+            Console.WriteLine(
+                $"WORKER_ACCESS_CHECK;OP={operation};PATH={path};ALLOWED={accessStatus};GRANTED=0x{grantedAccess:X8};REQUESTED=0x{desiredAccess:X8}");
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(privilegeSet);
+        }
+    }
+
+    private static void WriteWorkerPathMandatoryLabel(string path)
+    {
+        var error = Native.GetNamedSecurityInfoW(
+            path, 1, 0x00000010,
+            out _, out _, out _, out _, out var securityDescriptor);
+        if (error != 0)
+        {
+            Console.WriteLine($"WORKER_PATH_MIC;PATH={path};QUERY_ERROR={error}");
+            return;
+        }
+
+        IntPtr sddlPointer = IntPtr.Zero;
+        try
+        {
+            if (!Native.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                    securityDescriptor, 1, 0x00000010,
+                    out sddlPointer, out var length))
+            {
+                Console.WriteLine(
+                    $"WORKER_PATH_MIC;PATH={path};FORMAT_ERROR={Marshal.GetLastWin32Error()}");
+                return;
+            }
+
+            var sddl = Marshal.PtrToStringUni(sddlPointer, checked((int)length))
+                ?? string.Empty;
+            Console.WriteLine(
+                $"WORKER_PATH_MIC;PATH={path};SDDL={(string.IsNullOrEmpty(sddl) ? "NONE" : sddl)}");
+        }
+        finally
+        {
+            if (sddlPointer != IntPtr.Zero)
+                Native.LocalFree(sddlPointer);
+            Native.LocalFree(securityDescriptor);
+        }
+    }
+
     internal static int RunTokenAcquisitionProbe()
     {
         try
@@ -1552,6 +1797,18 @@ internal static class WindowsWorkerTokenProvider
             IntPtr securityDescriptor, SafeKernelHandle clientToken, uint desiredAccess,
             ref GenericMapping genericMapping, IntPtr privilegeSet, ref int privilegeSetLength,
             out uint grantedAccess, [MarshalAs(UnmanagedType.Bool)] out bool accessStatus);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        internal static extern uint GetNamedSecurityInfoW(
+            string objectName, int objectType, uint securityInfo,
+            out IntPtr owner, out IntPtr group, out IntPtr dacl, out IntPtr sacl,
+            out IntPtr securityDescriptor);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            IntPtr securityDescriptor, uint stringSdRevision, uint securityInformation,
+            out IntPtr stringSecurityDescriptor, out uint stringSecurityDescriptorLength);
 
         [DllImport("advapi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
