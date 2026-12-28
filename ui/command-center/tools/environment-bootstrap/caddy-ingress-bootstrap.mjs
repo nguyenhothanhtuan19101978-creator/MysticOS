@@ -83,7 +83,7 @@ export async function startCaddyIngress({
   });
   const executable =
     environment.MYSTICOS_CADDY_EXECUTABLE?.trim() ||
-    (where.status === 0 ? where.stdout.split(/\\r?\\n/).find(Boolean) : null);
+    (where.status === 0 ? where.stdout.split(/\r?\n/).find(Boolean) : null);
   if (!executable)
     fail("Caddyfile exists but caddy.exe could not be resolved from PATH.");
 
