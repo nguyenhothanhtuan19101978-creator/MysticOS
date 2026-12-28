@@ -1860,3 +1860,19 @@ Command: `npm run test:zalo-auth`.
 - Production OAuth credentials/callback/TLS/proxy, Founder↔Zalo step-up and account linking remain unconfigured or unapproved. No GitHub Actions CI was run.
 
 Next bounded action: design an isolated WinSW service-session stop test plan and obtain explicit authorization before registering even temporary SCM services. Keep manifest `installAuthorized=false` and `productionActivationAuthorized=false`.
+
+
+## M2 isolated WinSW SCM stop acceptance — 2026-12-28
+
+The separately authorized temporary Windows service-session probe completed both stop paths with WinSW 2.15.0 (.NET Framework binary, pinned NUPKG digest recorded above). This is wrapper/SCM mechanics evidence only; it is not Founder/Zalo production service acceptance.
+
+- **Graceful Ctrl+C path: PASS.** The Node probe received the stop signal, closed its HTTP listener, logged graceful exit, and exited in **1.02 seconds** (WINSW_CTRL_C_GRACEFUL=PASS).
+- **Timeout/forced-termination path: PASS.** The corrected retry waited for the Node READY marker before requesting SCM stop. Node logged SIGINT_RECEIVED and SIGINT_INTENTIONALLY_IGNORED; WinSW logged Process <pid> terminated followed by Finished. XML specified <stoptimeout>5sec</stoptimeout>. Measured stop duration was **5.55 seconds** (WINSW_TIMEOUT_READY=PASS, WINSW_TIMEOUT_CTRL_C_IGNORED=PASS, WINSW_TIMEOUT_FORCE_KILL=PASS).
+- **Retry service cleanup: PASS.** The temporary retry service was uninstalled; its Node PID was confirmed absent. Retry evidence directory was retained at C:\ProgramData\MysticOS-WinSW-Probe-268f70f891d7\retry-de3a1954.
+- The initial timeout attempt was not used as acceptance evidence: the harness requested stop before confirming Node readiness, producing an empty Node log and an inconclusive first cleanup. A subsequent diagnostic found no matching service or probe process, but its original probe folder and logs remained on disk at C:\ProgramData\MysticOS-WinSW-Probe-268f70f891d7.
+
+### Scope and remaining gates
+
+This confirms WinSW v2.15.0 can deliver Ctrl+C to a Node console child in the tested isolated Windows service session, wait for graceful exit, and force-terminate a child that deliberately ignores Ctrl+C after the configured timeout. It does **not** verify the Founder/Zalo dedicated local service accounts, DPAPI secret bootstrap, production XML, service-specific ACLs, SQLite shutdown/backup behavior, independent recovery policy, live OAuth, or production account linking. No Founder/Zalo production service, account, credential, database, ACL, Caddy/Vite process, or port was changed. Keep installAuthorized=false and productionActivationAuthorized=false; no GitHub Actions CI was run.
+
+Next bounded work: review/approve the per-service secret bootstrap and deployment identities/ACLs before preparing any Founder/Zalo staging service definitions. Preserve the two-independent-service architecture.
