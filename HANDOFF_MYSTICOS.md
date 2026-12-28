@@ -1448,3 +1448,42 @@ Preservation checks explicitly reported:
 After 18:35 (+07:00) on 2026-12-28, perform the previously specified read-only verification of task LastRunTime/LastTaskResult/NextRunTime, principal LocalAppData snapshot/status, 27-result schema and canonical content hash, then check the endpoint for `SOURCE=LIVE`, `DATE=2026-12-28`, and `COUNT=27/27`. Preserve exact observed evidence; if any condition is absent, keep the result **NOT VERIFIED** and do not modify the task or manufacture a snapshot.
 
 M1 P1-A2 remains a separate workstream and **OPEN — NOT PASS — PRODUCTION BLOCKED**. This M2 cleanup does not authorize any M1 identity, credential, ACL, service, broker or live-capture operation.
+
+## M2 Environment Bootstrap — Caddy HTTPS ingress reuse checkpoint — 2026-12-28
+
+### Source and implementation state
+
+- Reviewed current main implementation: ui/command-center/tools/environment-bootstrap/bootstrap.mjs, services.manifest.mjs, services.manifest.test.mjs and README.md.
+- Phase 1 bootstrap/manifest changes and formatting were already published to main; latest recorded formatting commit: e0b9a1cd8 (style: format environment bootstrap).
+- Existing service manifest tests cover port resolution and conflicts. They do not exercise the Caddy process-reuse branch.
+- bootstrap.mjs verifies Vite port availability before invoking startCaddyIngress(). Therefore, normal bootstrap start while the existing Vite listener owns port 5174 fails at the Vite availability check before reaching Caddy reuse. mysticos:bootstrap:check is read-only preflight and does not execute the reuse branch.
+
+### M2 runtime evidence supplied by operator — 2026-12-28
+
+- Caddy listener PID: 12052.
+- Process identity: caddy.exe; command line contains standalone run; marker CADDY_REUSE_IDENTITY=PASS.
+- Parent process: PID 3380, powershell.exe. Parent identity is informational and is not a rejection condition in the current bootstrap matcher.
+- Caddy Admin API: ADMIN_CONFIG_READ=PASS; one HTTP server, srv0, listens on 127.0.0.1:5173.
+- Active route: host matcher localhost; reverse proxy upstream 127.0.0.1:5174.
+- HTTPS probe: https://localhost:5173/ returned HTTP 200.
+- These observations confirm the current Caddy process and active ingress route satisfy the bootstrap reuse identity/configuration checks. They do not prove that the bootstrap itself has executed the reuse branch.
+
+### Current deployment status
+
+- Existing Caddy HTTPS ingress on localhost:5173 → Vite 127.0.0.1:5174: RUNTIME VERIFIED by operator-provided process, Admin API, route and HTTP probes.
+- Caddy reuse eligibility based on current source predicates and observed runtime state: PASS.
+- Actual execution of startCaddyIngress() reuse path through bootstrap: NOT VERIFIED.
+- No service was started, stopped, killed, restarted or reconfigured during this checkpoint. No Caddyfile, ACL, credential, identity or SQLite data was changed.
+- Do not run npm run dev or bootstrap start while Vite already occupies 5174: the current startup sequence checks that port before reaching Caddy reuse. Do not stop PID 12052 or the existing Node/Vite process merely to force this test.
+
+### Next deployment actions — ordered and bounded
+
+1. Add a narrow automated test seam for Caddy reuse in bootstrap.mjs (or extract the smallest testable Caddy runtime helper) so tests can supply controlled listener PID/process metadata, Admin API route data, TCP readiness and TLS readiness. Keep production behavior and current fail-closed checks unchanged.
+2. Add targeted tests for exact caddy.exe + run identity; PID mismatch; missing/incorrect localhost route; incorrect upstream; occupied but unverifiable port; verified reuse without registering the existing process as a managed child; and TLS readiness failure. Do not add a permissive fallback.
+3. Run only the relevant Prettier, ESLint, Node syntax and targeted Vitest checks for changed files. Commit and push directly to main; fetch updated file(s) back to verify publication. Do not run or monitor GitHub Actions.
+4. On M2, synchronize main with fast-forward while preserving all local changes, untracked files, backups and stashes. Run targeted tests locally if the source change requires it; do not stage unrelated paths, especially either case-distinct docs/README.md and docs/readme.md.
+5. For runtime acceptance, use an isolated test harness with separate temporary ports/configuration and a test-owned Caddy process only after confirming the harness cannot affect current 5173/5174 services or existing data. If isolation cannot be demonstrated, retain the runtime reuse branch as NOT VERIFIED; do not stop or replace active Caddy/Vite processes without separate explicit authorization.
+
+### Scope boundary
+
+This checkpoint does not authorize any change to Caddy runtime configuration, service lifecycle, ports currently in use, Founder/Zalo credentials, Windows identities, ACLs, Reality Proof trust material, SQLite databases, scheduled tasks, or live capture. M1 LotteryEvidenceCapture P1-A2 remains a separate workstream and OPEN — NOT PASS — PRODUCTION BLOCKED.
