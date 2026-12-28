@@ -1694,3 +1694,44 @@ Subsequent PowerShell errors in the operator transcript occurred because status-
 ### Next action
 
 The two branches of the extracted Caddy ingress orchestrator are runtime-verified. Do not rerun these tests or their gates without a relevant source change. The only remaining boundary in this Caddy workstream is full `bootstrap.mjs main()` + Vite startup integration; leave it **NOT VERIFIED** while the currently active Vite owns port 5174. If future verification is required, first create a dedicated end-to-end bootstrap harness that controls the Vite launcher and Caddy runtime together on isolated ports and supplies temporary service configuration without reading or mutating production auth/SQLite/credential data. Do not use the live M2 workspace's normal start command to force the test.
+
+## M2 Environment Bootstrap — Vite startup seam and local gate acceptance — 2026-12-28
+
+### Source publication
+
+The final Vite/Excel launcher sequence in `tools/environment-bootstrap/bootstrap.mjs` was extracted into the dependency-injected `bootstrap-vite-startup.mjs` seam. The production bootstrap delegates the existing sequence without changing the launcher or child-process lifecycle:
+
+- Check the configured Vite port before starting anything.
+- Resolve and verify the existing `tools/excel-encryption-server/dev.mjs` wrapper.
+- Start that existing wrapper with the existing preview argument only in preview mode.
+- Wait for the configured Vite port to become ready.
+- Start Caddy ingress only in normal start mode, after Vite readiness.
+- Return the existing launcher child handle.
+
+Published on `main`:
+- `9ce7406530c3b560118609ed087c1db0e5233498` — add the Vite startup seam.
+- `a4c71d96ad5154355dcd2b837d16feb3af3e2bcd` — delegate production bootstrap to the seam.
+- `4b6c1abc4b46548a114108f5a74c8ecde3b5a26c` — add six focused orchestration tests.
+- `0ff32205b19391be7142d17c272e2f9e2e73f51a` — local formatting adjustment to the startup test; operator push succeeded. Commit contains only `ui/command-center/tools/environment-bootstrap/bootstrap-vite-startup.test.mjs`.
+
+### M2 operator verification
+
+Operator output on 2026-12-28:
+- `BOOTSTRAP_VITE_STARTUP_GATES=PASS`.
+- Vitest: 3 files / 25 tests PASS — Vite startup seam 6/6, Caddy ingress bootstrap 11/11, Caddy ingress runtime helper 8/8.
+- `npm run mysticos:bootstrap:check`: PASS. Output explicitly states runtime/repository checks passed; Reality Proof authority, Founder Auth and optional Zalo Login are not configured and remain fail-closed/unavailable as described by the preflight; no services were started and no files were changed by check mode.
+- Git commit `0ff32205b` and `git push origin main`: PASS; push advanced `main` from `4b6c1abc4` to `0ff32205b`.
+- The operator's final marker confirms the scoped Prettier, ESLint, Node syntax, Vitest and bootstrap-check sequence completed successfully. Git LF→CRLF warnings were emitted during staging/commit; they did not prevent the commit or push.
+
+### Acceptance boundary
+
+- Vite startup orchestration seam and its unit tests: **SOURCE/GATE PASS**.
+- Caddy ingress helper and extracted orchestrator reuse/spawn runtime branches: **PASS**, per the isolated runtime evidence above.
+- Full production `bootstrap.mjs start` including the real `dev.mjs`, Excel service and Vite child-process tree: **NOT VERIFIED**. The active M2 Vite process owns the production upstream port 5174; do not run the normal start path in this workspace or disrupt the active Caddy/Vite services to force acceptance.
+- The unit seam tests prove ordering, fail-closed behavior, preview behavior and the injected readiness/child contract. They are not a substitute for isolated full-stack E2E.
+- No active production service/process, Caddyfile, port, credentials, ACL, identity, SQLite data, scheduled task or live-capture state was changed by this verification. No GitHub Actions CI was run.
+- Preserve M2 local-only `docs/readme.md`, `release-backups/`, existing stashes and unrelated local data. M1 P1-A2 remains a separate workstream and **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+### Next action
+
+Keep the full bootstrap/Vite integration **NOT VERIFIED** until a dedicated isolated workspace can run the real launcher with a separate Vite optimizer cache, isolated temporary user-data paths, controlled ports and test-owned child-process cleanup. Do not execute `bootstrap.mjs start` in the active M2 workspace. No further changes to the completed Vite startup seam are indicated unless new evidence exposes a defect.
