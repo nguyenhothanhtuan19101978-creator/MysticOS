@@ -2250,3 +2250,23 @@ A task that merely runs `Start-Service MysticOSSupervisor` is **not sufficient**
 **Next action:** extract the retained M1 ETL and startup diagnostic, identify the exact Node access-denied operation, and close the Worker READY gate before implementing the scheduled request producer or registering the 18:35 task.
 
 No M2 task was modified. No M1 account, credential, deployment manifest, service configuration, Trust file, data file or capture artifact was changed by this documentation update.
+
+## M2 dedicated service-account synthetic DACL acceptance — 2026-12-29
+
+The operator-provided elevated PowerShell result confirms that the two approved temporary SCM probes ran under the actual dedicated local service identities:
+
+- Founder: `Founder_TOKEN_AND_DACL=PASS`; observed token SID `S-1-5-21-3057113196-2164262938-3280137893-1022`; `OVERALL=PASS`.
+- Zalo: `Zalo_TOKEN_AND_DACL=PASS`; observed token SID `S-1-5-21-3057113196-2164262938-3280137893-1023`; `OVERALL=PASS`.
+- Aggregate: `SYNTHETIC_DACL_PROBE=PASS`.
+- Exact temporary service cleanup: `MysticOSFounderDaclProbe_REMOVED=PASS` and `MysticOSZaloDaclProbe_REMOVED=PASS`.
+
+The probe's aggregate assertions cover each role's own synthetic DPAPI payload read access, cross-service payload denial, own-payload write/create denial, Founder credential/session/nonce isolation, Zalo synthetic SQLite DB/WAL/SHM file access isolation, and Zalo read-only access to the synthetic Founder identity registry. The SQLite checks are filesystem ACL checks only, not SQLite engine, transaction, WAL recovery, or concurrency acceptance.
+
+Retained synthetic evidence directory:
+`C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`.
+
+This closes the dedicated-account token SID and synthetic filesystem DACL allow/deny gate on M2. SCM reports both temporary services removed. The supplied console excerpt does not include a separate process-tree/orphan audit marker; treat orphan-process verification as **NOT REPORTED**, not as an additional PASS.
+
+No production service was installed or started; no real secret, production database, production ACL, OAuth configuration, Caddy/Vite process, or production activation flag was changed. `installAuthorized=false` and `productionActivationAuthorized=false` remain in force. The accepted nested WinSW→host→Node mechanics remain a separate test under `NT AUTHORITY\LocalService`; do not conflate it with a production service acceptance.
+
+Next bounded action: read the two retained role reports and perform a read-only check that the exact probe service names and their process instances are absent. Do not rerun the probe or alter production state.
