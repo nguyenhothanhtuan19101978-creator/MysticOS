@@ -159,3 +159,15 @@ No production installation or real secret provisioning is allowed until the gate
 - WinSW 2.15.0 default StopParentProcessFirst and stop timeout: https://github.com/winsw/winsw/blob/944f999ca21ead4f0268f2934c6a704701565bba/src/WinSW.Core/Configuration/DefaultSettings.cs
 - WinSW 2.15.0 SCM stop invocation: https://github.com/winsw/winsw/blob/944f999ca21ead4f0268f2934c6a704701565bba/src/WinSW/WrapperService.cs
 - WinSW 2.15.0 XML override parser: https://github.com/winsw/winsw/blob/944f999ca21ead4f0268f2934c6a704701565bba/src/WinSW.Core/Configuration/XmlServiceConfig.cs
+
+
+## 8.1 Nested SCM mechanics test result — 2026-12-28
+
+The isolated v3.3 M2 WinSW → bootstrap host → Node SCM acceptance **PASSED** under `NT AUTHORITY\LocalService` (test-only):
+
+- Parent-first graceful stop: SCM `Stopped` in 1.33 s; Node graceful shutdown/SQLite recovery and exact temporary service uninstall passed.
+- Parent-first timeout stop: Node logged that it received and intentionally ignored SIGINT; WinSW force-terminated the nested process tree; SCM `Stopped` in 5.87 s; SQLite recovery and exact temporary service uninstall passed.
+- Aggregate markers: `NESTED_SCM_GRACEFUL_SQLITE_CLOSE=PASS`, `NESTED_SCM_TIMEOUT_FORCE_KILL=PASS`, `NESTED_SCM_NO_ORPHAN_PROCESS=PASS`, `NESTED_SCM_ALL_TESTS=PASS`.
+- Earlier v3.2 timeout logs were also reconciled and the exact stopped test service uninstalled; evidence was retained.
+
+This supersedes the earlier statement in §2 and §8 that corrected nested SCM acceptance was pending. Parent-first ordering is accepted for the isolated test topology only. The tested identity was built-in LocalService, not either production dedicated account. Actual service SID validation, cross-service DACL denial, real secret provisioning, production data ACLs, restore/rotation, and production activation remain unverified and separately gated. The five-second timeout remains a mechanics-test setting, not a production timeout approval. No production installation or provisioning is authorized.
