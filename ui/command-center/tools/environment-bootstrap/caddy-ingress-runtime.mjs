@@ -67,7 +67,9 @@ export async function reuseVerifiedCaddyIngress({
     (await hasApprovedRuntimeConfig(ingressPort, vitePort));
   if (!approvedRuntime) {
     fail(
-      "Port 5173 is occupied but its owner and active Caddy route could not be verified; refusing to spawn or attach.",
+      "Port " +
+        ingressPort +
+        " is occupied but its owner and active Caddy route could not be verified; refusing to spawn or attach.",
     );
   }
   log(
