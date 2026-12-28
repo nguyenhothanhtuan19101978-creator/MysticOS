@@ -1911,3 +1911,31 @@ v3.3 results on M2:
 - Both v3.3 test services reached SCM `Stopped` before exact-service uninstall. Evidence roots retained under `C:\ProgramData\MysticOS-AuthBootstrap-Nested-ebb511702e\{Graceful,Timeout}`.
 
 This closes only the nested process-tree mechanics gate for the isolated LocalService test identity. It does not prove actual Founder/Zalo service-account token/SID behavior, cross-service ACL denial, real secret provisioning, production SQLite/data ACLs, backup/restore, rotation, or production readiness. The two-service/two-dedicated-account architecture remains unchanged. No production service, account, secret, ACL, Caddy/Vite, or manifest activation setting was changed; manifest authorization flags remain false. Next: continue isolated, source-backed acceptance for actual service-account/DACL behavior only after its separately authorized provisioning boundary is satisfied.
+
+## M2 dedicated Founder/Zalo service-account provisioning and DACL probe checkpoint — 2026-12-28 11:44 +07:00
+
+### Completed with explicit operator approval
+
+- Created local service account `MysticOSFounderSvc`; observed SID `S-1-5-21-3057113196-2164262938-3280137893-1022`; Enabled=True; not a member of local Administrators.
+- Created local service account `MysticOSZaloSvc`; observed SID `S-1-5-21-3057113196-2164262938-3280137893-1023`; Enabled=True; not a member of local Administrators.
+- Granted `SeServiceLogonRight` to each account. The corrected LSA policy-open request succeeded; both account right-grant markers were reported PASS.
+- Operator separately authorized temporary, synthetic-only SCM probe services under those two accounts, including exact cleanup. This authorization does not extend to production service installation, production data/ACL changes, real secret provisioning, or production activation.
+- Read-only prerequisite inventory confirmed both account SIDs and located WinSW .NET Framework executable at `%TEMP%\MysticOS-WinSW-Verify\package\lib\net462-full\WinSW.NET462.exe`. No pre-existing matching probe service was found.
+
+### Probe execution status — NOT RUN
+
+The full PowerShell probe script was rejected by the PowerShell parser at the interpolation `"$serviceName:..."` in its cleanup catch block (invalid variable reference before the colon). Parse-time rejection means none of that submitted script's statements executed; no probe service was installed or started by that attempt, and no probe DACL result exists.
+
+Review also identified a second defect in the submitted script: the report path was placed directly under `Results`, while the ACL grants write access only to the role-specific `Results\Founder` / `Results\Zalo` directory. The report path must be corrected to the role-specific directory. The service binary command line must quote path-valued arguments containing spaces. These corrections have not yet been applied to a complete, verified script artifact.
+
+### Current security and production boundary
+
+- Dedicated local identities and service-logon rights now exist on M2. This is a real host configuration change explicitly approved by the operator; do not describe the host as unchanged.
+- No production service was installed/started/reconfigured. No real secret or DPAPI payload was provisioned. No production database, production ACL, Caddy/Vite process, or manifest authorization flag was changed.
+- Nested WinSW → bootstrap host → Node lifecycle mechanics remain PASS only under test identity `NT AUTHORITY\LocalService` (v3.3); they have not been re-run under either dedicated account.
+- Dedicated-account SID/DACL isolation, cross-service denial, Founder private-file isolation, Zalo DB/WAL/SHM access, and read-only Founder identity-registry access remain **NOT TESTED**.
+- Manifest `installAuthorized=false` and `productionActivationAuthorized=false` remain unchanged.
+
+### Next bounded action
+
+Prepare and inspect a complete corrected synthetic-only PowerShell probe script before execution. It must use the verified account SIDs, place each report inside its role-specific writable result directory, quote all path-bearing SCM arguments, and correct the PowerShell interpolation. Then execute only the two explicitly authorized temporary probes, verify their actual token SIDs and all allow/deny assertions, wait for SCM Stopped, delete only the exact created temporary services, and retain the synthetic evidence directory. Do not create production services or modify production ACL/data/secret state.
