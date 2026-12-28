@@ -1939,3 +1939,35 @@ Review also identified a second defect in the submitted script: the report path 
 ### Next bounded action
 
 Prepare and inspect a complete corrected synthetic-only PowerShell probe script before execution. It must use the verified account SIDs, place each report inside its role-specific writable result directory, quote all path-bearing SCM arguments, and correct the PowerShell interpolation. Then execute only the two explicitly authorized temporary probes, verify their actual token SIDs and all allow/deny assertions, wait for SCM Stopped, delete only the exact created temporary services, and retain the synthetic evidence directory. Do not create production services or modify production ACL/data/secret state.
+<!-- P1-A2-M1-TOKEN-POLICY-CLASSIFICATION-2026-12-28 -->
+## P1-A2 M1 Worker token policy classification checkpoint — 2026-12-28 16:02 +07:00
+
+### Source change and verification
+
+- Direct main commit: 1bbd1af0abc3741478299dc1f5446e3cccff3b59.
+- WindowsWorkerTokenProvider.cs blob SHA: 061bcdff8ea2340dfd4826939486880fd2bb6f0b.
+- The validator now classifies Worker identity, primary group, authorization groups, the four observed M1 context SIDs, the single logon SID, and the single integrity SID independently. Unknown and duplicate SIDs continue to fail closed.
+- The authorization allowlist remains exactly Everyone, Batch, Authenticated Users, Local account and BUILTIN\Users. The restricting SID set remains exactly Worker SID plus BUILTIN\Users. Privilege allowlist and Medium-integrity requirement are unchanged.
+- Exact observed M1 token attributes are enforced: ordinary enabled/context/primary groups 0x00000007, logon SID 0xC0000007, and Medium integrity SID 0x00000060. The integrity SID must also match TokenIntegrityLevel.
+- Synthetic smoke now includes all 12 observed Worker TokenGroups entries and negative cases for missing/unknown context SID, bad group attributes, duplicate/missing integrity SID, malformed/multiple logon SID, and Administrator membership.
+
+### M1 results supplied by operator
+
+- Source synchronization matched the verified baseline and preserved a local backup: WORKER_TOKEN_SOURCE_SYNC=PASS.
+- Release build: PASS, 0 warnings, 0 errors.
+- WORKER_TOKEN_AUTHORIZATION_GROUPS=PASS.
+- WORKER_TOKEN_CONTEXT_GROUPS=PASS.
+- WORKER_TOKEN_LOGON_SID=PASS.
+- WORKER_TOKEN_INTEGRITY_GROUP=PASS.
+- WORKER_TOKEN_RESTRICTING_SIDS_EXACT=PASS.
+- WORKER_TOKEN_PRIVILEGE_ALLOWLIST=PASS.
+- WORKER_TOKEN_MEDIUM_INTEGRITY=PASS.
+- Supervisor state after the test: Stopped.
+
+### Security and acceptance boundary
+
+The earlier real Supervisor-context token-only attempt failed closed on S-1-2-1. The updated implementation has not yet been tested against a newly acquired real Worker token. This checkpoint proves source synchronization, Release compilation and synthetic policy behavior only; it does not prove real token acquisition, restricted-token creation, Worker process launch, Node readiness, pipe relay, graceful drain or capture.
+
+The read-only DACL audit inspected 278 objects in Data, Supervisor, Trust, Config and ReleaseSigning; it found zero ACEs for S-1-2-0, S-1-2-1, S-1-5-15 or S-1-5-64-10, with zero ACL read errors. This is scoped evidence only, not a global access-check proof. S-1-5-15 remains unexplained against the confirmed WORKGROUP / not joined device state, even though its observed token entry is now separately classified and constrained by exact SID and attributes.
+
+No authorization allowlist or restricting SID expansion, account/group/user-right change, credential/ACL change, Worker process, Node launch or capture occurred. Supervisor remains Stopped. Obtain separate explicit approval before another real token-only service diagnostic; Worker launch and live capture require their own approvals. P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
