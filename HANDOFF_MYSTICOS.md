@@ -2092,3 +2092,39 @@ Exact supplied results:
 - The operator's gate script confirmed `MysticOSSupervisor` remained `Stopped`; no production Worker or capture was run.
 - The inherited `Authenticated Users: Modify` deployment-root ACL risk remains unresolved and unchanged. Do not repair it globally at `F:\\`; deployment-root remediation requires a separately approved scope and effective-access verification.
 - P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. The previous one-time production launch approval has been consumed; another launch requires fresh explicit authorization.
+
+
+<!-- P1-A2-M1-WORKER-DEPLOYMENT-ACL-SCOPE-2026-12-28 -->
+## P1-A2 M1 Worker deployment ACL scope — read-only audit — 2026-12-28
+
+### Operator-supplied evidence
+
+- Target subtree: `F:\\MysticOS-D-Backup\\MysticOS-Máy 1\\ui\\command-center\\dist\\lottery-capture-worker`.
+- Parent `dist` DACL is unprotected and contains inherited `NT AUTHORITY\\Authenticated Users: Modify, Synchronize`; the operator's decoded access-mask check reports `DeleteSubdirectoriesAndFiles=False` for that parent ACE.
+- All 8 objects in the Worker subtree (root, `evidence` directory and 6 files) are non-reparse-point objects.
+- All 8 objects currently have unprotected DACLs and zero explicit ACEs. Their current broad grants arrive through inheritance.
+- Worker subtree owner: root `ADMIN\\Admin`; evidence directory and files `BUILTIN\\Administrators`. No ownership changes were performed.
+- Authenticated Users Allow ACE inventory count across the subtree: 10 (two inherited entries on each of the two directories, one inherited entry on each of six files).
+- `WORKER_MANIFEST_HASH_MATCH=True`; the on-disk worker bundle SHA-256 matches the signed deployment manifest at audit time.
+- `MysticOSSupervisor=Stopped`, Manual.
+- No ACL, owner, file content, manifest, signature, artifact path, credential or service state was changed.
+
+### Narrow remediation candidate — not yet authorized or applied
+
+The audit supports considering a protected DACL on the Worker deployment directory only, leaving `F:\\`, `dist`, the repository, Node installation and config/Trust paths unchanged. The root directory's current owner would be preserved. A proposed inheritable ACL would contain only:
+- `NT AUTHORITY\\SYSTEM`: Full Control.
+- `BUILTIN\\Administrators`: Full Control.
+- Dedicated Worker SID `S-1-5-21-3186558592-541748550-4220945294-1008`: Read & Execute.
+- Supervisor service SID `S-1-5-80-1981394911-4285399649-182206739-3858481678-1332187504`: Read & Execute.
+
+With the Worker root DACL protected, the 7 child objects (each currently having zero explicit ACEs) would inherit only those four principals from the Worker root. This is designed to remove the inherited Authenticated Users Modify grant from the subtree without changing its parent. The result must be read back on all 8 objects, confirming no broad/unknown ACEs, expected rights, owner preservation, no reparse points and unchanged signed bundle hash.
+
+This is a proposal only. No permission to apply ACL changes is recorded in this checkpoint. A separate explicit approval of this exact target and ACE policy is required before provisioning.
+
+### Status
+
+- Read-only ACL scope audit: COMPLETE.
+- Signed Worker bundle hash: PASS at audit time.
+- Scoped ACL remediation: NOT AUTHORIZED / NOT APPLIED.
+- Production Worker launch and READY: NOT VERIFIED.
+- P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
