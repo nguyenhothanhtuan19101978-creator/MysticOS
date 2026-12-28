@@ -1681,6 +1681,16 @@ Subsequent PowerShell errors in the operator transcript occurred because status-
 - Active production Caddy/Vite was not stopped, killed, restarted or reconfigured. No GitHub Actions CI was run.
 - M1 LotteryEvidenceCapture P1-A2 remains separate and **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 
+
+
+### Full bootstrap/Vite E2E feasibility review — source-only
+
+- `tools/excel-encryption-server/dev.mjs` starts the Excel Encryption HTTP service on a dynamically allocated loopback port with an ephemeral 32-byte service token, waits for its TCP readiness, then launches Vite with `--strictPort`. The configured Vite port comes from `MYSTICOS_VITE_PORT`.
+- The current bootstrap production Caddy profile deliberately enforces ingress 5173 and Vite upstream 5174. The active M2 Vite process already owns 5174, so executing the real `bootstrap.mjs start` in this workspace is blocked before Caddy reuse is reached.
+- Vite loads the repository `vite.config.ts`; its default dependency optimizer cache is under the repository's `node_modules/.vite`. Starting a second real Vite instance on an alternate port in this same working copy could share/mutate that cache while the active Vite instance is using it. Do not do this as an isolation shortcut.
+- The XSMB Vite plugin reads its snapshot/status from `LOCALAPPDATA` when its endpoint is requested; it does not write these files. The Council Reality Inspection plugin can instantiate a file-backed idempotency store when its target, directory and encryption-key environment variables are configured, so any future E2E environment must explicitly sanitize these variables and redirect `LOCALAPPDATA` to a temporary directory.
+- Therefore, no real `dev.mjs` or full bootstrap/Vite start was attempted. A future full E2E requires a separate workspace with an isolated `node_modules/.vite` cache and temporary/sanitized user-data paths, plus controlled ports and child-process tree ownership. Keep this boundary **NOT VERIFIED** until that dedicated environment exists.
+
 ### Next action
 
 The two branches of the extracted Caddy ingress orchestrator are runtime-verified. Do not rerun these tests or their gates without a relevant source change. The only remaining boundary in this Caddy workstream is full `bootstrap.mjs main()` + Vite startup integration; leave it **NOT VERIFIED** while the currently active Vite owns port 5174. If future verification is required, first create a dedicated end-to-end bootstrap harness that controls the Vite launcher and Caddy runtime together on isolated ports and supplies temporary service configuration without reading or mutating production auth/SQLite/credential data. Do not use the live M2 workspace's normal start command to force the test.
