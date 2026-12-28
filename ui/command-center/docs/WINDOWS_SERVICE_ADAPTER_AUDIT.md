@@ -176,3 +176,15 @@ The isolated M2 operator verification completed the non-installing package and N
 - Both emitted entrypoints passed isolated runtime readiness checks using synthetic credentials and temporary SQLite data. This is not an SCM service-session or production acceptance.
 
 **Still blocked:** WinSW Ctrl+C delivery and graceful Node/SQLite shutdown under SCM have not been tested. WinSW v2 documentation says it waits 15 seconds by default after attempting Ctrl+C before forced termination. The test harness's SIGTERM cleanup is not equivalent evidence. No WinSW command was executed, no service was installed, and no service account, secret, XML, ACL or production runtime was changed. Keep `installAuthorized=false` and `productionActivationAuthorized=false`.
+
+
+## WinSW 2.15.0 isolated SCM stop acceptance — 2026-12-28
+
+A temporary, isolated Windows service-session probe was executed under separate authorization. Results below apply only to WinSW/Node process-control mechanics:
+
+- Graceful path: **PASS**, WINSW_CTRL_C_GRACEFUL=PASS, elapsed **1.02 s**. Node handled Ctrl+C, closed its HTTP listener, and exited cleanly.
+- Timeout path: **PASS**, corrected retry waited for the Node READY marker before SCM stop. Node logged SIGINT_RECEIVED and SIGINT_INTENTIONALLY_IGNORED; WinSW logged Process <pid> terminated and Finished. XML used <stoptimeout>5sec</stoptimeout>; measured stop was **5.55 s**.
+- Retry service was uninstalled successfully; the child PID was absent. The retry logs were retained under C:\ProgramData\MysticOS-WinSW-Probe-268f70f891d7\retry-de3a1954.
+- The first timeout attempt was inconclusive because stop was requested before the Node READY marker; its empty Node log is excluded from acceptance. The first probe folder remains on disk for evidence; an earlier read-only diagnostic found no service or matching process for that original probe.
+
+This closes the isolated WinSW Ctrl+C/graceful/timeout mechanics gate. It does not close production deployment gates: no Founder/Zalo dedicated service account, secret bootstrap, service-specific XML, ACL, production database, OAuth, or production linking behavior was exercised. Do not infer SQLite shutdown/restore acceptance from the HTTP-only probe. Keep the manifest staging-only with installAuthorized=false and productionActivationAuthorized=false.
