@@ -85,6 +85,9 @@ if (args.Length == 1 && args[0] == "--windows-worker-token-policy-smoke")
 if (args.Length == 1 && args[0] == "--windows-worker-environment-smoke")
     return WindowsWorkerEnvironmentBlock.RunSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-worker-command-initial-frame-smoke")
+    return WindowsWorkerCommandPipeServer.RunInitialFrameSmoke();
+
 if (args.Length == 1 && args[0] == "--windows-worker-preflight-smoke")
     return WindowsWorkerLaunchPreflight.RunSmoke();
 

@@ -698,20 +698,18 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
-    internal static void VerifyProcessToken(SafeKernelHandle process)
+    internal static void VerifyPrimaryToken(SafeKernelHandle primaryToken)
     {
-        ArgumentNullException.ThrowIfNull(process);
+        ArgumentNullException.ThrowIfNull(primaryToken);
         EnsureWindows();
-        var expectedSid = ResolveWorkerSid();
-        if (!Native.OpenProcessToken(process, 0x0008, out var processToken))
-            throw new Win32Exception(Marshal.GetLastWin32Error(),
-                "Could not inspect the suspended worker process token.");
+        if (primaryToken.IsInvalid || primaryToken.IsClosed)
+            throw new ArgumentException("A valid Worker primary token is required.", nameof(primaryToken));
+        if (ReadTokenInt32(primaryToken, TokenType) != 1)
+            throw new UnauthorizedAccessException("WORKER_TOKEN_NOT_PRIMARY");
 
-        using (processToken)
-        {
-            VerifyWorkerIdentityAndGroups(processToken, expectedSid);
-            VerifyRestrictedToken(processToken, expectedSid);
-        }
+        var expectedSid = ResolveWorkerSid();
+        VerifyWorkerIdentityAndGroups(primaryToken, expectedSid);
+        VerifyRestrictedToken(primaryToken, expectedSid);
     }
 
     internal static SecurityIdentifier ResolveWorkerSidForPublication() => ResolveWorkerSid();

@@ -85,16 +85,24 @@ internal sealed class WindowsObjectPublicationPipeServer : IDisposable
 
                 try
                 {
+                    if (!IsExpectedProcess(pipe, worker))
+                        continue;
+
+                    // Read one bounded request before RunAsClient so the impersonation
+                    // token represents a message actually received from this client.
+                    var initialFrame = await ReadFrameAsync(
+                        pipe, maximumFrameBytes, cancellationToken).ConfigureAwait(false);
                     if (!AuthenticateClient(pipe, worker))
                         continue;
 
-                    await HandleAuthenticatedConnectionAsync(pipe, cancellationToken).ConfigureAwait(false);
+                    await HandleAuthenticatedConnectionAsync(
+                        pipe, initialFrame, cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     break;
                 }
-                catch (IOException)
+                catch (Exception error) when (error is IOException || error is InvalidDataException)
                 {
                     // A disconnected or malformed client gets no second operation on this instance.
                 }
@@ -142,17 +150,8 @@ internal sealed class WindowsObjectPublicationPipeServer : IDisposable
 
     private bool AuthenticateClient(NamedPipeServerStream pipe, AdmittedProcess worker)
     {
-        if (!NativePublicationPipe.GetNamedPipeClientProcessId(
-                pipe.SafePipeHandle, out var clientProcessId) ||
-            clientProcessId != worker.ProcessId)
+        if (!IsExpectedProcess(pipe, worker))
             return false;
-
-        if (Native.WaitForSingleObject(worker.Handle, 0) != 0x00000102 ||
-            !Native.GetProcessTimes(worker.Handle, out var creation, out _, out _, out _) ||
-            creation.Value != worker.CreationFileTime)
-            return false;
-
-        WindowsWorkerTokenProvider.VerifyProcessToken(worker.Handle);
 
         string? impersonatedUserSid = null;
         pipe.RunAsClient(() =>
@@ -164,15 +163,24 @@ internal sealed class WindowsObjectPublicationPipeServer : IDisposable
         return StringComparer.Ordinal.Equals(impersonatedUserSid, workerSid.Value);
     }
 
+    private static bool IsExpectedProcess(NamedPipeServerStream pipe, AdmittedProcess worker)
+    {
+        return NativePublicationPipe.GetNamedPipeClientProcessId(
+                pipe.SafePipeHandle, out var clientProcessId) &&
+            clientProcessId == worker.ProcessId &&
+            Native.WaitForSingleObject(worker.Handle, 0) == 0x00000102 &&
+            Native.GetProcessTimes(worker.Handle, out var creation, out _, out _, out _) &&
+            creation.Value == worker.CreationFileTime;
+    }
+
     private async Task HandleAuthenticatedConnectionAsync(
         NamedPipeServerStream pipe,
+        byte[] frame,
         CancellationToken cancellationToken)
     {
         string requestId = string.Empty;
         try
         {
-            var frame = await ReadFrameAsync(pipe, maximumFrameBytes, cancellationToken)
-                .ConfigureAwait(false);
             using var document = JsonDocument.Parse(
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
                     .GetString(frame),

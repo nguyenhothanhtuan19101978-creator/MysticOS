@@ -172,7 +172,7 @@ public static class WindowsSupervisorServiceHost
                 StopRequested, (_, _) => startupStop.Cancel(), null, Timeout.Infinite, executeOnlyOnce: true);
             using var publicationStop = new CancellationTokenSource();
             var publicationTask = publicationServer.RunAsync(worker, publicationStop.Token);
-            System.IO.Pipes.NamedPipeServerStream? workerCommand = null;
+            WindowsWorkerCommandPipeConnection? workerCommandConnection = null;
             WindowsSupervisorControlPipeServer? controlServer = null;
             WindowsSupervisorControlPipeConnection? controlConnection = null;
             WindowsSupervisorControlClient? controlClient = null;
@@ -183,7 +183,7 @@ public static class WindowsSupervisorServiceHost
             try
             {
                 stage = "worker-command-authenticated-connect";
-                workerCommand = await commandPipeServer.WaitForWorkerConnectionAsync(
+                workerCommandConnection = await commandPipeServer.WaitForWorkerConnectionAsync(
                     worker, startupStop.Token).WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token)
                     .ConfigureAwait(false);
                 Console.WriteLine("WINDOWS_WORKER_COMMAND_AUTHENTICATION=PASS");
@@ -198,9 +198,10 @@ public static class WindowsSupervisorServiceHost
                 stage = "worker-ready-and-control-relay";
                 relayTask = WindowsSupervisorControlPipeProtocol.RunRelayAsync(
                     controlConnection,
-                    workerCommand,
+                    workerCommandConnection.Pipe,
                     worker.ProcessId,
                     deploymentManifest,
+                    workerCommandConnection.InitialReadyFrame,
                     CancellationToken.None,
                     () => readyValidated.TrySetResult(true));
                 var firstCompletion = await Task.WhenAny(readyValidated.Task, relayTask)
@@ -250,8 +251,8 @@ public static class WindowsSupervisorServiceHost
                     await relayTask.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
                     Console.WriteLine("WINDOWS_CONTROL_RELAY_EOF=PASS");
                     stage = "worker-command-eof";
-                    workerCommand.Dispose();
-                    workerCommand = null;
+                    workerCommandConnection.Dispose();
+                    workerCommandConnection = null;
                     stage = "worker-process-graceful-exit";
                     if (!session.WaitForProcessExit(worker, TimeSpan.FromSeconds(25)))
                     {
@@ -267,7 +268,7 @@ public static class WindowsSupervisorServiceHost
                 if (workerFenced)
                 {
                     stage = "worker-job-fence";
-                    workerCommand?.Dispose();
+                    workerCommandConnection?.Dispose();
                     workerCommand = null;
                     session.TerminateAndObserve(TimeSpan.FromSeconds(25));
                     Console.Error.WriteLine("WINDOWS_WORKER_DRAIN=FORCED_JOB_FENCE");
@@ -292,7 +293,7 @@ public static class WindowsSupervisorServiceHost
                 controlClient?.Dispose();
                 controlConnection?.Dispose();
                 controlServer?.Dispose();
-                workerCommand?.Dispose();
+                workerCommandConnection?.Dispose();
                 stopRegistration.Unregister(null);
                 if (relayTask is not null)
                 {

@@ -353,7 +353,12 @@ public sealed class WindowsJobSession : IDisposable
                 if (!Native.AssignProcessToJobObject(job, process))
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Job assignment failed; worker remains suspended.");
                 if (primaryToken is not null)
-                    WindowsWorkerTokenProvider.VerifyProcessToken(process);
+                {
+                    // CreateProcessWithTokenW creates this process in the supplied token's
+                    // security context. Revalidate that retained token handle directly;
+                    // reopening the process token performs a separate token-object DACL check.
+                    WindowsWorkerTokenProvider.VerifyPrimaryToken(primaryToken);
+                }
                 if (!Native.GetProcessTimes(process, out var creation, out _, out _, out _))
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not bind process incarnation.");
                 record = new AdmittedProcess(info.ProcessId, creation.Value, generation, process);

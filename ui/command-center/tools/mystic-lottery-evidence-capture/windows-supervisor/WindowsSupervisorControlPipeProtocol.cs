@@ -31,6 +31,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         Stream workerCommand,
         uint admittedNodeProcessId,
         WindowsDeploymentManifest deploymentManifest,
+        ReadOnlyMemory<byte> initialWorkerReadyFrame,
         CancellationToken cancellationToken,
         Action? readyValidated = null)
     {
@@ -55,9 +56,10 @@ internal static class WindowsSupervisorControlPipeProtocol
         var workerReader = new JsonLineFrameReader(
             workerCommand, MaximumResponseFrameBytes, "BROKER_RESPONSE_FRAME_TOO_LARGE");
 
-        var readyFrame = await workerReader.ReadFrameAsync(cancellationToken).ConfigureAwait(false);
-        if (readyFrame is null)
-            throw new ProtocolException("BROKER_READY_FRAME_MISSING");
+        if (initialWorkerReadyFrame.IsEmpty ||
+            initialWorkerReadyFrame.Length > MaximumFrameBytes)
+            throw new ProtocolException("BROKER_READY_FRAME_SIZE_INVALID");
+        var readyFrame = initialWorkerReadyFrame.ToArray();
         if (TryValidateFatalFrame(readyFrame, out _))
         {
             await WriteFrameAsync(control.Server, readyFrame, cancellationToken).ConfigureAwait(false);

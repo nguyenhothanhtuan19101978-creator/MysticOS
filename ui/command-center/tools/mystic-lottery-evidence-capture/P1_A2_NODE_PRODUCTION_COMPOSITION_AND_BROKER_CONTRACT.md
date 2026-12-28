@@ -918,3 +918,43 @@ The one-shot probe path exits before deployment trust loading, Job/session initi
 The five-SID authorization allowlist, exact Worker SID + BUILTIN\Users restricting SID set, privilege allowlist, Batch logon mode, Medium integrity requirement and all ACL/credential/service configuration remain unchanged. No Worker process or Node process was created. No pipe relay, READY, graceful STOP or lottery/XOSOMB capture was tested. S-1-5-15 provenance remains unexplained; classification of its observed SID/attributes does not claim to explain its origin or grant it application authorization.
 
 Next: obtain separate approval before Worker process launch and broker lifecycle acceptance. Obtain a distinct approval before any live capture. Supervisor final state is Stopped. P1-A2 real token-only gate is PASS; overall P1-A2 remains OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED.
+
+## 9.12 M1 suspended Worker token-query denial and broker authentication correction — 2026-12-28
+
+### Runtime evidence
+
+The latest M1 read-only audit reports:
+
+- MysticOSSupervisor: Stopped, Manual, service account NT SERVICE\\MysticOSSupervisor, PID 0, service exit code 5.
+- The configured service binary path does not resolve to an existing file (SERVICE_BINARY_EXISTS=False); no binary version or hash could be read.
+- NODE_PROCESS_COUNT=0.
+- The retained startup diagnostic from 2026-12-28 records stage=worker-launch and Win32 error 5 at WindowsWorkerTokenProvider.VerifyProcessToken, line 707: Could not inspect the suspended worker process token.
+- No new Worker process, Node process, READY frame or capture was produced by this audit.
+
+The earlier attempt created the Worker suspended, assigned it to the Job Object, then failed closed during token inspection. Its cleanup left no Worker/Node process. The service remains Stopped. The query that selected processes with ParentProcessId 0 also returned the Windows System Idle/System pseudo-processes; those are not evidence of Supervisor child processes.
+
+### API/security analysis
+
+CreateProcessWithTokenW documents that the new process runs in the security context of the supplied primary token and that the returned process/thread handles receive full access. OpenProcessToken separately checks the requested access against the DACL of the token object. Therefore error 5 at OpenProcessToken(..., TOKEN_QUERY, ...) is consistent with a token-object DACL denial on the newly created process token. M1 did not read that token object's security descriptor, so this is an evidence-supported explanation, not a proven DACL diagnosis.
+
+References:
+- https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
+- https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-openprocesstoken
+- https://learn.microsoft.com/en-us/windows/desktop/SecAuthZ/access-rights-for-access-token-objects
+
+### Source correction on main
+
+The native broker source now:
+
+1. Revalidates the already-held Worker primary-token handle directly (TokenType must be Primary; Worker SID/primary group/authorization and context groups; exact restricting SIDs; privileges; Medium integrity) after Job assignment and before ResumeThread. It no longer tries to acquire a second TOKEN_QUERY handle through OpenProcessToken on the suspended process.
+2. Relies on the documented CreateProcessWithTokenW token-to-process security-context contract, then binds each named-pipe client to the retained admitted process handle using exact PID and process creation time.
+3. Reads the first bounded WorkerCommand READY frame or object-publication request before calling RunAsClient, so the impersonation context is tied to a message actually received from that client. The WorkerCommand READY frame is passed to the relay for the existing strict manifest/schema/process-ID validation.
+4. Keeps the Worker SID check, process-incarnation check, Job assignment-before-resume, exact group/restricting-SID/privilege/integrity policy and fail-closed rejection behavior unchanged.
+
+No process-token DACL, filesystem ACL, pipe DACL, account, logon right, SID allowlist, credential or service configuration was changed.
+
+### Verification and acceptance boundary
+
+This source change requires M1 native Release compilation and targeted smoke execution. The new switch --windows-worker-command-initial-frame-smoke exercises bounded READY-frame parsing, truncation, trailing-data and size-limit rejection without starting a service or Worker process.
+
+Next: synchronize main, perform the native Release build and run only the non-launch WorkerCommand frame smoke plus the already-relevant synthetic token-policy/control-protocol smokes. Do not launch a Worker or Node process, start/restart the Supervisor, or run live capture without separate explicit authorization. P1-A2 remains OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED.

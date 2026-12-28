@@ -1996,3 +1996,32 @@ The updated source successfully performed DPAPI credential read, LOGON32_LOGON_B
 No Worker process was created; Node was not launched; no WorkerCommand/publication/control pipe, READY relay, graceful STOP or capture was exercised. The unexplained provenance of S-1-5-15 remains an investigation item even though its exact observed token SID/attributes are now separately classified. No authorization allowlist or restricting SID expansion, account/group/user-right change, credential/ACL change or service configuration change occurred.
 
 Next boundary requires separate approval: Worker process launch and broker lifecycle test. Live lottery/XOSOMB capture requires its own explicit authorization. Supervisor remains Stopped. P1-A2 is still OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED.
+
+## M1 native broker follow-up — repository and runtime checkpoint — 2026-12-28
+
+### Repository normalization completed
+
+- GitHub main removed the six duplicate lowercase paths deployment/readme.md, docs/readme.md, mobile/readme.md, plugins/readme.md, services/readme.md, and tests/readme.md; each directory now contains only its canonical uppercase README.md.
+- Uppercase README blob hashes were preserved. The original six lowercase files remain in the local backup F:/MysticOS-D-Backup/README-case-recovery-20261228-171333.
+- M1 local branch synchronized to 6d02d8fe850a8f4aca89d2c016e2f12fb3348355; the operator's final read-only evidence showed git diff-files --quiet exit 0, empty numstat and empty git status --short. Repository/worktree synchronization was reported PASS. This is a source-workspace checkpoint, not a P1-A2 acceptance result.
+
+### M1 runtime evidence
+
+- MysticOSSupervisor: Stopped, Manual, service account NT SERVICE\\MysticOSSupervisor, PID 0, exit code 5 from the previously failed attempt.
+- The configured executable path did not resolve to an existing file (SERVICE_BINARY_EXISTS=False); binary hash/version are therefore NOT AVAILABLE.
+- NODE_PROCESS_COUNT=0.
+- The retained startup diagnostic is timestamped 2026-12-28T09:31:54.2662374+00:00, stage worker-launch, and records Win32 error 5 when VerifyProcessToken calls OpenProcessToken(..., TOKEN_QUERY, ...) on the suspended Worker.
+- The process query filtered by ParentProcessId 0 and returned System Idle Process and System; these do not represent actual children of a service with PID 0.
+- No new Worker/Node launch, service start, ACL change, credential operation or capture occurred in this audit.
+
+### Source-level response to the launch failure
+
+The native code correction is included in the associated direct-main broker follow-up commit. It validates the retained Worker primary-token handle rather than reopening the child process token, keeps exact token policy and Job containment, validates PID/process-creation identity on both worker pipes, and impersonates only after reading the first bounded frame. The initial Worker READY frame is carried into strict broker READY validation. This is a source change; M1 runtime path has not yet been retested.
+
+### Remaining gates / next action
+
+1. Synchronize the updated main source and complete a native Release compile plus non-launch frame/token/control smokes.
+2. Inspect the configured service image path and signed deployment-artifact availability read-only. Do not install/copy a binary or reconfigure the service without separate approval.
+3. Obtain separate explicit authorization before the next Worker process/Node launch acceptance. Live capture requires a distinct authorization.
+
+P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
