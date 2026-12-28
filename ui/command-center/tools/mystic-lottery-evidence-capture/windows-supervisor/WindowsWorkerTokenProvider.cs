@@ -722,13 +722,6 @@ internal static class WindowsWorkerTokenProvider
     private static void WriteWorkerPathDaclAccessCheck(
         SafeKernelHandle impersonationToken, string path, bool isDirectory)
     {
-        var exists = isDirectory ? Directory.Exists(path) : File.Exists(path);
-        if (!exists)
-        {
-            Console.WriteLine($"WORKER_PATH_ACCESS;PATH={path};EXISTS=False");
-            return;
-        }
-
         var error = Native.GetNamedSecurityInfoW(
             path, 1, 0x00000007,
             out _, out _, out _, out _, out var securityDescriptor);
