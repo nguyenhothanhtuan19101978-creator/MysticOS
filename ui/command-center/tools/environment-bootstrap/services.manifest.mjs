@@ -83,10 +83,7 @@ export function resolveServicePort(serviceId, environment = process.env) {
   const service = MYSTICOS_SERVICES.find(({ id }) => id === serviceId);
   if (!service) throw new Error("Unknown MysticOS service: " + serviceId);
   const raw = environment[service.portEnv];
-  if (
-    (raw === undefined || raw === "") &&
-    service.defaultPort === null
-  ) {
+  if ((raw === undefined || raw === "") && service.defaultPort === null) {
     return null;
   }
   if (raw === undefined || raw === "") return service.defaultPort;
@@ -115,10 +112,7 @@ export function resolveServicePorts({
     environment,
   );
   if (verifierPort === vitePort) {
-    if (
-      configuredVerifierPort !== undefined &&
-      configuredVerifierPort !== ""
-    ) {
+    if (configuredVerifierPort !== undefined && configuredVerifierPort !== "") {
       throw new Error(
         "MYSTICOS_REALITY_VERIFIER_PORT conflicts with the Vite port.",
       );
