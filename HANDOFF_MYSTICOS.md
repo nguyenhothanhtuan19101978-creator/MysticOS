@@ -1487,3 +1487,48 @@ M1 P1-A2 remains a separate workstream and **OPEN — NOT PASS — PRODUCTION BL
 ### Scope boundary
 
 This checkpoint does not authorize any change to Caddy runtime configuration, service lifecycle, ports currently in use, Founder/Zalo credentials, Windows identities, ACLs, Reality Proof trust material, SQLite databases, scheduled tasks, or live capture. M1 LotteryEvidenceCapture P1-A2 remains a separate workstream and OPEN — NOT PASS — PRODUCTION BLOCKED.
+
+## M2 Environment Bootstrap — Caddy reuse test seam implementation — 2026-12-28
+
+### Source changes published to main
+
+The Caddy reuse branch has been isolated behind a dependency-injected runtime helper. The production adapters remain responsible for Windows listener PID discovery, CIM process inspection, Caddy Admin API retrieval, TCP readiness and TLS readiness.
+
+Files added or changed:
+- `ui/command-center/tools/environment-bootstrap/caddy-ingress-runtime.mjs`
+  - Exact process predicate: PID equality, case-sensitive `caddy.exe`, standalone `run` command token.
+  - Pure active-route predicate: listener `127.0.0.1:<ingress>`, host matcher `localhost`, reverse-proxy upstream `127.0.0.1:<vite>`; nested subroutes retain inherited host matching.
+  - Reuse orchestration is injected with the existing process/config/readiness adapters and fails closed for an occupied but unverifiable port.
+  - Existing Caddy is passed to TLS readiness with `child=null`; the helper has no child-registration or process-stop dependency.
+- `ui/command-center/tools/environment-bootstrap/caddy-ingress-runtime.test.mjs`
+  - Eight focused tests cover exact executable/command identity, PID mismatch, missing/wrong host route, wrong upstream, occupied unverifiable port, verified reuse without child ownership, TLS readiness failure, and unused port.
+- `ui/command-center/tools/environment-bootstrap/bootstrap.mjs`
+  - Production startup now delegates the reuse decision to the helper.
+  - CIM lookup returns process metadata for the PID; the shared predicate enforces the exact executable and command identity. The existing Windows listener lookup, Admin API endpoint/timeout, TCP probe and TLS probe remain in use.
+  - Caddy spawn still occurs only when the helper reports that the ingress port is unused.
+
+Publication commits, in order:
+- `7518715f0dfc6464a891898630498f6afd7ae241` — add runtime helper.
+- `2114ffd00dd0f05e56ac360b546a2370820b5122` — correct standalone `run` token matcher.
+- `999e2c8104714355f3b660b5febc8c307ee2038d` — integrate helper into bootstrap.
+- `ffc366e902dbaae127db00379fb58d4900a8a971` — add focused tests.
+
+The files were fetched again from GitHub `main` after publication. Current fetched blob SHAs:
+- `bootstrap.mjs`: `6d8e345820ecd9d004203a0406c071b9746298eb`
+- `caddy-ingress-runtime.mjs`: `485a8bf21702ea63659f5ef91dfd04df599dbdb7`
+- `caddy-ingress-runtime.test.mjs`: `8f80caee2f0b93b6ce91cdac107181e4ac5736e5`
+
+### Verification status
+
+- GitHub source review and fetch-back: PASS.
+- Local M2 Prettier, ESLint, Node syntax, targeted Vitest and bootstrap check after this change: **PENDING operator execution**.
+- Runtime reuse execution against the existing active Caddy/Vite: **NOT VERIFIED**.
+- No runtime service/process was started, stopped, killed or restarted. No Caddyfile, port, credential, identity, ACL, SQLite, scheduled task or live-capture state was changed.
+
+### Next action
+
+On M2, fast-forward the existing workspace to `origin/main` without stashing, resetting, cleaning or discarding local work; then run only the changed-file Prettier/ESLint/Node syntax checks, the new Caddy helper test plus the existing service manifest test, and `npm run mysticos:bootstrap:check`. If the fast-forward refuses because of local changes, stop and preserve the workspace; do not resolve conflicts by overwriting. If all checks pass, record local gate PASS. Do not execute bootstrap start while active Vite owns port 5174. Runtime acceptance remains separate and must use an isolated test-owned Caddy harness, or stay NOT VERIFIED.
+
+### Scope boundary
+
+No changes to active M2 Caddy/Vite services or ports. No broad test suite, GitHub Actions, runtime config edits, service lifecycle changes, credentials, ACLs, identities, Reality Proof trust material, SQLite, scheduled tasks or live capture. M1 P1-A2 remains separate and OPEN — NOT PASS — PRODUCTION BLOCKED.
