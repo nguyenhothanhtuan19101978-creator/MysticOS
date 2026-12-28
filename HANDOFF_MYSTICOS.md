@@ -2166,3 +2166,34 @@ Exact operator output:
 Run the existing verify-only deployment trust command to revalidate the real trust ACL, Ed25519 attestation, manifest and all three artifact hashes after the ACL remediation. This command does not start the service or Worker.
 
 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED** until live broker launch, authenticated pipes, READY, graceful drain and all remaining acceptance criteria pass.
+
+
+<!-- P1-A2-M1-POST-ACL-DEPLOYMENT-TRUST-PASS-2026-12-28 -->
+## P1-A2 M1 post-ACL deployment Trust verification — PASS — 2026-12-28
+
+### Operator-supplied runtime evidence
+
+After the scoped Worker deployment ACL remediation and handoff commit `0a3afe7ddbf88a9f17dfa9db059e3d3d1cfd1f8e`, the operator ran the existing verify-only executable command. Exact output:
+
+- `WINDOWS_DEPLOYMENT_TRUST_SIGNATURE=PASS`
+- `WINDOWS_DEPLOYMENT_ARTIFACT_HASHES=PASS`
+- `WINDOWS_DEPLOYMENT_TRUST_VERIFY_ONLY=PASS`
+- `P1_A2_POST_ACL_DEPLOYMENT_TRUST=PASS`
+
+The command was the `--windows-deployment-trust-verify` path. It invokes the Trust loader and returns without starting the Windows service or launching Worker. The preceding script also checked that MysticOSSupervisor remained Stopped.
+
+### Interpretation
+
+- The actual Trust directory and trust-file ACL validation, Ed25519 detached attestation/keyring verification and signed manifest validation still pass after the Worker subtree ACL change.
+- The manifest's Node executable, Worker bundle and config SHA-256 values still match the signed manifest.
+- The Worker subtree ACL remediation did not invalidate deployment trust or artifact integrity.
+- This verifies deployment Trust only. It does not verify Worker token acquisition in this invocation, process launch, WorkerCommand connection, pipe SID authentication, READY, publication, control relay, graceful drain or capture.
+
+### Remaining prerequisite before another runtime attempt
+
+- The Worker deployment subtree no longer inherits Authenticated Users Modify and has the exact four-principal DACL recorded in the previous checkpoint.
+- The separate production Data Root/object-store ACL boundary remains to be re-audited. In particular, the P1-A2 contract warns that BUILTIN\\Users write access to protected state would let the restricted Worker token bypass the publication pipe, and that the Supervisor's narrow object-publication rights must be proven against the actual object tree.
+- Do not infer that the previous WorkerCommand timeout is fixed merely from Trust verification.
+- The prior one-time service/Worker launch approval has been consumed. A new explicit authorization is required before any production service start or Worker launch. No live capture is authorized.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
