@@ -1578,3 +1578,62 @@ Conclusion: **isolated helper runtime reuse path PASS**. The helper identified t
 - No GitHub Actions CI was run or monitored.
 - Preserve `docs/readme.md`, `release-backups/`, existing stashes and other unrelated local work. Do not remove trust-store certificates without explicit authorization.
 - M1 LotteryEvidenceCapture P1-A2 remains separate and **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## M2 Environment Bootstrap — production Caddy orchestrator reuse branch runtime acceptance — 2026-12-28
+
+### Source publication and local gates
+
+The Caddy startup branch was extracted from `bootstrap.mjs` into the dependency-injected `caddy-ingress-bootstrap.mjs`, and bootstrap now delegates its Caddy startup call to that module. The extracted module preserves the Windows-only guard, absent-Caddyfile behavior, production profile defaults (ingress 5173 / Vite 5174 / Admin API 2019), Caddy executable resolution, Caddyfile validation, verified reuse, fail-closed behavior for occupied/unverifiable ingress, child spawn when ingress is unused, and TLS readiness.
+
+Relevant source publication history on `main`:
+- `8304ae3314a1f7db56808d0323ae8d8b1bbfd7c4` — create Caddy ingress orchestration module.
+- `88cb7558c97556d75cd1c12a501e1518b074b356` — use the shared route predicate rather than duplicating it.
+- `022008c787ce4638ffea15298a06a3c73e50b5aa` — route bootstrap through the Caddy startup orchestrator.
+- `c5524cfffd9fe16d54a65389ab9107404b776790` — correct Windows `where.exe` output line splitting.
+- `27b734c1be6b21d4332f99cae35444c46774a18f` — add 11 startup orchestration tests.
+- `7187004c53eae2acf719834de9220ac68ff137a9` — normalize isolated test root path.
+- `b52e2663f5790a89a0c5f3c3f5db9cb30fa9871b` — report the actual configured ingress port in fail-closed errors.
+- M2 local format commit `ece56af854ec326c30d6fc9b7936c6a07d3eb963` — `style: format Caddy startup orchestration`; pushed successfully.
+
+M2 operator evidence:
+- Prettier: PASS.
+- ESLint: PASS.
+- Node syntax checks for the four scoped files: PASS.
+- Vitest: 2 files / 19 tests PASS (11 orchestrator tests + 8 runtime helper tests).
+- `npm run mysticos:bootstrap:check`: PASS; preflight reported no services started and no files changed.
+- Commit `ece56af85` push succeeded from `b52e2663f`; fetch-back confirmed changed file `caddy-ingress-bootstrap.mjs` only. The three other source/test files matched `main`; unrelated `docs/readme.md` and `release-backups/` were preserved.
+
+### Production orchestrator reuse branch — isolated runtime evidence
+
+The operator ran `startCaddyIngress()` from the extracted production module with an isolated test-owned Caddy 2.11.9 process:
+- Test ports: ingress `25273`, upstream `25274`, Admin API `25279`.
+- Harness-specific Caddyfile and Caddy storage; `skip_install_trust` was enabled.
+- Listener PID discovery and fallback both resolved test-owned Caddy PID `10804`; CIM identity was `caddy.exe` with command line containing the exact harness Caddyfile.
+- Admin API returned HTTP 200 and showed listener `127.0.0.1:25273`, host matcher `localhost`, reverse proxy upstream `127.0.0.1:25274`.
+- Runtime markers:
+  - `CADDY_ORCHESTRATOR_STATE=reused`
+  - `CADDY_PRODUCTION_ORCHESTRATOR=PASS`
+  - `TEST_CADDY_PID=10804`
+  - `TEST_CADDY_REUSE_STATE=reused`
+  - `TEST_CADDY_TLS_HTTP=200`
+  - `TEST_CADDY_UPSTREAM_BODY=PASS`
+  - `TEST_CADDY_SECOND_SPAWN=NOT_ATTEMPTED`
+  - `CADDY_TEST_CLEANUP=PASS`
+  - `HARNESS_EXIT=0`
+  - `NEW_CADDY_TRUST_CERTIFICATES=0`
+
+Conclusion: **the extracted production `startCaddyIngress()` reuse branch is runtime PASS**. An intermediate failed harness attempt was caused by its test upstream using `node:net` while treating the callback argument as an HTTP response; the corrected harness used `node:http`. The final run returned an actual HTTP 200 with the expected upstream body.
+
+### Boundaries and next action
+
+- Caddy helper reuse runtime: **PASS**.
+- Extracted Caddy startup orchestrator reuse branch: **PASS**.
+- Orchestrator spawn-new-Caddy branch runtime: **NOT YET VERIFIED** (unit tests cover its decision/spawn call and TLS wait).
+- Full `bootstrap.mjs main()` startup including Vite launch: **NOT VERIFIED**. Do not run it against the active M2 Vite port 5174.
+- The final harness cleanup reported no remaining test listener/process and no new CurrentUser Caddy trust certificate.
+- Existing CurrentUser Caddy certificate thumbprints from the earlier failed, pre-`skip_install_trust` harness remain a separately tracked trust-store cleanup issue; do not delete without separate approval.
+- No production Caddy/Vite service was started, stopped, killed, restarted or reconfigured. No GitHub Actions CI was used.
+- M1 LotteryEvidenceCapture P1-A2 remains a separate workstream and **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+Next bounded action: exercise the extracted `startCaddyIngress()` spawn-new-Caddy branch with the same isolated ports, temporary config/storage and test-owned process cleanup. Only after that branch passes should the Caddy orchestrator be considered runtime-verified for both reuse and spawn paths; full bootstrap/Vite launch remains a separate acceptance boundary.
