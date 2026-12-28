@@ -203,8 +203,8 @@ internal static class Program
         if (hasSigning != hasService)
             throw new InvalidOperationException("Step-up keys must be configured together.");
 
-        if (serviceId == Founder && secrets.Count == 0)
-            throw new InvalidOperationException("Founder payload must contain the enabled step-up key pair.");
+        if (serviceId == Founder && secrets.Count != 0 && !hasSigning)
+            throw new InvalidOperationException("Founder payload must contain the complete enabled step-up key pair.");
         if (serviceId == Zalo)
         {
             string appSecret;
