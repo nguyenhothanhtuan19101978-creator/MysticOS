@@ -9,10 +9,7 @@ import {
   resolveServicePort,
   resolveServicePorts,
 } from "./services.manifest.mjs";
-import {
-  hasApprovedCaddyRoute,
-  reuseVerifiedCaddyIngress,
-} from "./caddy-ingress-runtime.mjs";
+import { startCaddyIngress as startCaddyIngressRuntime } from "./caddy-ingress-bootstrap.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageJson = JSON.parse(
@@ -524,23 +521,6 @@ function inspectCaddyProcess(pid) {
     return null;
   }
 }
-async function hasApprovedCaddyRuntimeConfig(ingressPort, vitePort) {
-  try {
-    const response = await fetch(
-      "http://127.0.0.1:2019/config/apps/http/servers",
-      {
-        headers: { Origin: "http://127.0.0.1:2019" },
-        signal: AbortSignal.timeout(1500),
-      },
-    );
-    if (!response.ok) return false;
-    const servers = await response.json();
-    return hasApprovedCaddyRoute(servers, ingressPort, vitePort);
-  } catch {
-    return false;
-  }
-  return false;
-}
 function startExternal(executable, args, label) {
   const child = spawn(executable, args, {
     cwd: root,
@@ -559,63 +539,24 @@ function startExternal(executable, args, label) {
   return child;
 }
 async function startCaddyIngress(vitePort) {
-  if (process.platform !== "win32") return;
-  const configPath = resolve(root, "data", "auth-local", "caddy", "Caddyfile");
-  if (!existsSync(configPath)) {
-    log(
-      "Local Caddyfile is absent; HTTPS ingress is not enabled in this workspace.",
-    );
-    return;
-  }
-  const ingressPort = resolveServicePort("caddy-https-ingress");
-  if (ingressPort !== 5173 || vitePort !== 5174) {
-    fail(
-      "The approved local Caddy profile requires ingress 5173 and Vite upstream 5174.",
-    );
-  }
-  const where = spawnSync("where.exe", ["caddy.exe"], {
-    encoding: "utf8",
-    windowsHide: true,
-  });
-  const executable =
-    process.env.MYSTICOS_CADDY_EXECUTABLE?.trim() ||
-    (where.status === 0 ? where.stdout.split(/\r?\n/).find(Boolean) : null);
-  if (!executable)
-    fail("Caddyfile exists but caddy.exe could not be resolved from PATH.");
-  const validation = spawnSync(
-    executable,
-    ["validate", "--config", configPath, "--adapter", "caddyfile"],
-    {
-      cwd: root,
-      encoding: "utf8",
-      windowsHide: true,
-    },
-  );
-  if (validation.error || validation.status !== 0) {
-    fail(
-      "Caddy rejected the local ingress configuration: " +
-        (validation.stderr || validation.stdout || "validation failed").trim(),
-    );
-  }
-  const reused = await reuseVerifiedCaddyIngress({
-    ingressPort,
+  await startCaddyIngressRuntime({
+    platform: process.platform,
+    root,
     vitePort,
+    resolvePath: resolve,
+    existsSync,
+    resolveServicePort,
+    spawnSync,
+    environment: process.env,
     getListenerPid: getCaddyListenerPid,
     inspectProcess: inspectCaddyProcess,
     canConnect,
-    hasApprovedRuntimeConfig: hasApprovedCaddyRuntimeConfig,
     waitForTls,
+    startExternal,
+    fetchImpl: fetch,
     log,
     fail,
   });
-  if (reused) return;
-  const child = startExternal(
-    executable,
-    ["run", "--config", configPath, "--adapter", "caddyfile"],
-    "Caddy HTTPS ingress",
-  );
-  await waitForTls(ingressPort, child, "Caddy HTTPS ingress");
-  log("Caddy HTTPS ingress is ready on 127.0.0.1:" + ingressPort + ".");
 }
 function stopChildren() {
   if (stopping) return;
