@@ -122,6 +122,23 @@ function Get-LoopbackProcessEndpoint {
     }
 }
 
+# Reuse only a Caddy process whose --config argument resolves to the exact
+# MysticOS-approved Caddyfile, not merely a file with the same basename.
+function Test-ApprovedCaddyProcess {
+    param([Parameter()][object]$Process)
+
+    if (-not $Process -or $Process.Name -cne "caddy.exe" -or -not $Process.CommandLine) {
+        return $false
+    }
+
+    $ExpectedConfigPath = [System.IO.Path]::GetFullPath($CaddyfilePath)
+    $ConfigPattern = '(?i)(?:^|\s)--config\s+"?' + [regex]::Escape($ExpectedConfigPath) + '"?(?=\s|$)'
+    return (
+        $Process.CommandLine -match '(?i)\bcaddy\.exe"?\s+run\b' -and
+        $Process.CommandLine -match $ConfigPattern
+    )
+}
+
 if ($env:NODE_ENV -eq "production" -or $env:MYSTICOS_ENVIRONMENT -eq "production") {
     Stop-LocalAuth "MysticOS local Auth check refuses to run in production."
 }
@@ -171,11 +188,7 @@ else {
     # real loopback TCP connection before accepting the fallback.
     $CaddyCandidates = @(
         Get-CimInstance Win32_Process -Filter "Name = 'caddy.exe'" |
-            Where-Object {
-                $_.Name -ceq "caddy.exe" -and
-                $_.CommandLine -match "caddy\.exe.*run" -and
-                $_.CommandLine -match "Caddyfile"
-            }
+            Where-Object { Test-ApprovedCaddyProcess -Process $_ }
     )
     foreach ($Candidate in $CaddyCandidates) {
         $EndpointRows = @(Get-LoopbackProcessEndpoint -Port $CaddyPort -ProcessId ([int]$Candidate.ProcessId))
@@ -201,7 +214,7 @@ if ($CaddyListeners.Count -lt 1) {
     Write-Host "[INFO] Caddy is not running; bootstrap will start the approved loopback ingress."
 }
 else {
-    if (-not $ExistingCaddyProcess -or $ExistingCaddyProcess.Name -cne "caddy.exe" -or $ExistingCaddyProcess.CommandLine -notmatch "caddy\.exe.*run" -or $ExistingCaddyProcess.CommandLine -notmatch "Caddyfile") {
+    if (-not $ExistingCaddyProcess -or -not (Test-ApprovedCaddyProcess -Process $ExistingCaddyProcess)) {
         Stop-LocalAuth "Port 5173 is not owned by the expected Caddy process. Refusing to trust an unknown listener."
     }
     Write-Host "[PASS] Caddy is listening on loopback port 5173."
