@@ -475,3 +475,27 @@ Operator-supplied M1 verification: WORKER_TOKEN_SOURCE_SYNC=PASS; Release build 
 A separate read-only ACL audit covered 278 objects across Data, Supervisor, Trust, Config and ReleaseSigning: zero ACEs for the four context SIDs and zero read errors. This scoped DACL result is not a global access-check proof. The S-1-5-15 provenance remains unexplained on the WORKGROUP / not joined host; exact classification does not prove the SID is absent from other security descriptors.
 
 Not yet verified: a newly acquired real Worker token passing the updated validator, restricted-token creation after that acquisition, Worker process launch, Node READY, live pipe relay, graceful STOP or capture. The previous real token-only attempt failed closed before this code change and must not be re-labelled PASS. No production launch has occurred. P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Obtain fresh approval for a real token-only diagnostic before starting the Supervisor for that bounded test.
+<!-- P1-A2-M1-REAL-WORKER-TOKEN-ONLY-PASS-2026-12-28 -->
+## P1-A2 — M1 real Worker token-only acquisition — PASS — 2026-12-28
+
+This is the latest runtime result and supersedes the prior failed real token-only attempt recorded above. The failure remains historical; it is not the current result.
+
+Tested source: main commit 1bbd1af0abc3741478299dc1f5446e3cccff3b59; WindowsWorkerTokenProvider.cs blob 061bcdff8ea2340dfd4826939486880fd2bb6f0b.
+
+Operator-supplied runtime evidence:
+
+- Worker primary group SID: S-1-5-21-3186558592-541748550-4220945294-513.
+- Token SessionId: 0; AuthenticationId: 0x00000000006B7959.
+- TokenGroups: 12 entries; includes the five unchanged authorization groups, four separately classified context SIDs, one Logon SID S-1-5-5-0-7043416 (0xC0000007), and Medium integrity S-1-16-8192 (0x00000060).
+- DPAPI credential read and LOGON32_LOGON_BATCH: PASS.
+- Worker group policy and exact restricted SID policy: PASS.
+- Privilege and integrity policy: PASS.
+- Token handle closed: PASS.
+- WORKER_TOKEN_ONLY_PROBE=PASS and REAL_WORKER_TOKEN_ONLY_PROBE=PASS.
+- Supervisor final state: Stopped.
+
+This real probe exercised credential-to-restricted-primary-token acquisition and validation using the updated source. It did not create a Worker process. No Node process, command/publication/control pipe, READY relay, graceful STOP or capture was run. No authorization allowlist/restricting SID expansion, account, group, user-right, credential, ACL or service configuration change occurred.
+
+S-1-5-15 remains unexplained in provenance on the WORKGROUP / not-joined M1 device; its exact observed SID and attributes are separately classified and constrained, not added to the authorization allowlist.
+
+**Gate disposition:** real Worker token acquisition/validation is PASS. Worker launch, broker lifecycle and production capture remain unverified; P1-A2 remains OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED. Obtain separate approval before Worker process launch or any capture.
