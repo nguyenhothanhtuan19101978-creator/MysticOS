@@ -509,7 +509,7 @@ function inspectCaddyProcess(pid) {
   if (pid === null) return null;
   const script = [
     '$p = Get-CimInstance Win32_Process -Filter "ProcessId = ' + pid + '"',
-    "| Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match '(?i)\\bcaddy\\.exe\\"?\\s+run\\b' }",
+    "| Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match '(?i)\\brun\\b' }",
     "| Select-Object -First 1 ProcessId,Name,CommandLine;",
     "if ($p) { $p | ConvertTo-Json -Compress }",
   ].join(" ");
