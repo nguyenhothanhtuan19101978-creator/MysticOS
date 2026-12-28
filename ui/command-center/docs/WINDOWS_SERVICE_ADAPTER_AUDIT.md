@@ -188,3 +188,16 @@ A temporary, isolated Windows service-session probe was executed under separate 
 - The first timeout attempt was inconclusive because stop was requested before the Node READY marker; its empty Node log is excluded from acceptance. The first probe folder remains on disk for evidence; an earlier read-only diagnostic found no service or matching process for that original probe.
 
 This closes the isolated WinSW Ctrl+C/graceful/timeout mechanics gate. It does not close production deployment gates: no Founder/Zalo dedicated service account, secret bootstrap, service-specific XML, ACL, production database, OAuth, or production linking behavior was exercised. Do not infer SQLite shutdown/restore acceptance from the HTTP-only probe. Keep the manifest staging-only with installAuthorized=false and productionActivationAuthorized=false.
+
+
+## Per-service DPAPI bootstrap candidate — 2026-12-28
+
+Detailed specification: `docs/WINDOWS_SERVICE_SECRET_BOOTSTRAP_DESIGN.md`.
+
+Recommended (not approved/implemented): a small .NET Framework console bootstrap host is WinSW's direct child, unprotects its own LocalMachine-DPAPI payload under the dedicated local service account, and launches the Node ESM child with a minimal allowlisted environment. Founder and Zalo have separate payload files and directories. The Founder verifier file and SQLite data remain separate ACL-protected data objects; the payload does not contain the original Founder credential or database content.
+
+Security constraint: Microsoft defines LocalMachine DPAPI as machine-scoped and permits any process on that computer to unprotect the blob. Per-service NTFS DACLs are therefore mandatory and must deny the other service identity and ordinary users. SYSTEM and local Administrators are explicitly trusted recovery principals. CurrentUser DPAPI remains unselected pending service-profile and password-rotation tests.
+
+Process-lifecycle constraint: WinSW 2.15.0 defaults to parent-first tree shutdown. A nested bootstrap host requires explicit `<stopparentprocessfirst>false</stopparentprocessfirst>` so Node is signalled first. Direct Node service-session signaling passed, but the host→Node nested tree and SQLite/WAL close behavior remain untested.
+
+No host source, DPAPI payload, service account, secret, ACL, XML, or production runtime was created or changed. Manifest remains staging-inventory-only with both authorization flags false.
