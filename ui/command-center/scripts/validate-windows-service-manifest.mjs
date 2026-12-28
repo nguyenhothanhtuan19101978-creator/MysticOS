@@ -32,6 +32,40 @@ export function validateServiceManifest(manifest, root = repoRoot) {
       manifest.policy.healthMonitorIntervalSeconds > 3600) {
     error("healthMonitorIntervalSeconds must be an integer between 5 and 3600.");
   }
+
+  const adapter = manifest.serviceAdapter;
+  const expectedAdapterScope = ["MysticOS-FounderAuth", "MysticOS-ZaloAuth"];
+  if (!adapter || typeof adapter !== "object" || Array.isArray(adapter)) {
+    error("serviceAdapter metadata is required.");
+  } else {
+    if (adapter.name !== "WinSW" || adapter.version !== "2.15.0" ||
+        adapter.releaseCommit !== "944f999" || adapter.license !== "MIT") {
+      error("serviceAdapter must pin the reviewed WinSW 2.15.0 release.");
+    }
+    if (adapter.status !== "pinned-candidate-needs-M2-framework-and-runtime-validation") {
+      error("serviceAdapter must remain a non-installable candidate until M2 validation passes.");
+    }
+    if (JSON.stringify(adapter.scope) !== JSON.stringify(expectedAdapterScope)) {
+      error("serviceAdapter scope must be exactly Founder Auth and Zalo Auth.");
+    }
+    const packageMetadata = adapter.package;
+    if (!packageMetadata || typeof packageMetadata !== "object" ||
+        packageMetadata.format !== "nupkg" ||
+        packageMetadata.url !== "https://github.com/winsw/winsw/releases/download/v2.15.0/WinSW.2.15.0.nupkg" ||
+        packageMetadata.sha256 !== "98e240169dcfe1a918fb19c0aa31e8eecef32c0df09d7a7112cc2b349ce8d09e" ||
+        packageMetadata.executablePath !== "lib/net462-full/WinSW.NET462.exe" ||
+        packageMetadata.targetFramework !== "net462" ||
+        packageMetadata.minimumWindowsFramework !== "4.6.2" ||
+        packageMetadata.architecture !== "x64") {
+      error("serviceAdapter package must pin the verified x64 WinSW .NET Framework executable and package digest.");
+    }
+    if (adapter.accountProvisioning !== "interactive-prompt" ||
+        adapter.credentialsEmbeddedInXml !== false ||
+        adapter.installAuthorized !== false) {
+      error("serviceAdapter must require interactive account prompting, exclude XML credentials, and remain non-installable.");
+    }
+  }
+
   if (!Array.isArray(manifest.services)) {
     error("services must be an array.");
     return { errors, warnings };
