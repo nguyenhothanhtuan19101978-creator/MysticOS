@@ -11,13 +11,10 @@ export async function readApprovedCaddyRuntimeConfig({
 }) {
   try {
     const origin = "http://127.0.0.1:" + adminPort;
-    const response = await fetchImpl(
-      origin + "/config/apps/http/servers",
-      {
-        headers: { Origin: origin },
-        signal: AbortSignal.timeout(1500),
-      },
-    );
+    const response = await fetchImpl(origin + "/config/apps/http/servers", {
+      headers: { Origin: origin },
+      signal: AbortSignal.timeout(1500),
+    });
     if (!response.ok) return false;
     const servers = await response.json();
     return hasApprovedCaddyRoute(servers, ingressPort, vitePort);
@@ -64,10 +61,7 @@ export async function startCaddyIngress({
   }
 
   const ingressPort = resolveServicePort("caddy-https-ingress");
-  if (
-    ingressPort !== approvedIngressPort ||
-    vitePort !== approvedVitePort
-  ) {
+  if (ingressPort !== approvedIngressPort || vitePort !== approvedVitePort) {
     fail(
       "The approved local Caddy profile requires ingress " +
         approvedIngressPort +
