@@ -218,3 +218,16 @@ Do not use the earlier child-first recommendation. The M2 v3.1 probe explicitly 
 - v3.2 timeout evidence independently reconciled: Node emitted `APP_SECRET_CHECK=PASS`, `PARENT_SENTINEL=ABSENT`, `SIGINT_RECEIVED`, `SIGINT_IGNORED`; WinSW terminated host and Node; SQLite recovery passed. The exact stopped v3.2 test service was uninstalled and its evidence retained.
 
 This supersedes the earlier pending nested SCM status in §12.10: parent-first ordering is now accepted for the isolated test topology. It does not establish behavior under the actual Founder/Zalo dedicated local service accounts or validate service-SID DACL isolation, genuine secrets, production data ACLs, or production activation. No production resources were modified; manifest authorization flags remain false.
+
+## Dedicated Founder/Zalo service-account provisioning boundary — 2026-12-28
+
+M2 operator-approved provisioning has now created two independent local service identities and granted their service-logon rights:
+
+- Founder: `MysticOSFounderSvc`, SID `S-1-5-21-3057113196-2164262938-3280137893-1022`, enabled, not a local Administrator; `SeServiceLogonRight` grant PASS.
+- Zalo: `MysticOSZaloSvc`, SID `S-1-5-21-3057113196-2164262938-3280137893-1023`, enabled, not a local Administrator; `SeServiceLogonRight` grant PASS.
+
+The operator separately authorized temporary SCM DACL probes using synthetic data and exact cleanup. The initial PowerShell probe submission failed during parsing at the cleanup string interpolation `"$serviceName:..."`; it therefore did not install or start either probe service. No dedicated-account SID or DACL assertion has passed yet.
+
+Before execution, correct the cleanup interpolation, place reports beneath the corresponding role-writable result directories, and quote path-bearing service arguments containing spaces. The probe must verify actual token SID, own payload read/no-write, opposite payload denial, Founder private credential/session/nonce isolation, Zalo DB/WAL/SHM access, and Zalo read-only access to the synthetic Founder registry.
+
+The prior nested SCM lifecycle acceptance remains valid only for `NT AUTHORITY\LocalService`; do not attribute it to these dedicated accounts. No production service, real secret, production ACL/database, or Caddy/Vite process was changed by the account/probe preparation. Keep manifest flags `installAuthorized=false` and `productionActivationAuthorized=false`.
