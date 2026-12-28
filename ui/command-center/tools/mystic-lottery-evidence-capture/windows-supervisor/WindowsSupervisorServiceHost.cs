@@ -269,7 +269,7 @@ public static class WindowsSupervisorServiceHost
                 {
                     stage = "worker-job-fence";
                     workerCommandConnection?.Dispose();
-                    workerCommand = null;
+                    workerCommandConnection = null;
                     session.TerminateAndObserve(TimeSpan.FromSeconds(25));
                     Console.Error.WriteLine("WINDOWS_WORKER_DRAIN=FORCED_JOB_FENCE");
                 }
