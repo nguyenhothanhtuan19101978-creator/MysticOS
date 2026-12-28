@@ -569,3 +569,29 @@ Before any SCM installation or credential provisioning:
 7. Verify both Node services bind only to loopback and run under their exact expected local account SIDs.
 
 **Current status:** native service hosts are not implemented; .NET 10 availability on M2 is not verified; no services/accounts/credentials/DPAPI blobs/ACLs have been provisioned. The preferred design does not change the approved architecture of two independent services and two independent local service accounts.
+
+## 9. M2 prerequisite audit — 2026-12-28
+
+Read-only terminal evidence supplied from `T:\MysticOs Máy 2\ui\command-center`:
+
+| Item | Observed result | Assessment |
+|---|---|---|
+| Node executable | `C:\Program Files\nodejs\node.exe` | Present |
+| Node version | `v24.18.0` | Matches repository engine requirement |
+| npm executable | `C:\Program Files\nodejs\npm.cmd` | Present |
+| npm version | `11.16.0` | Matches repository packageManager requirement |
+| .NET executable | `C:\Program Files\dotnet\dotnet.exe` | Present |
+| .NET SDK | `8.0.428` only | .NET 10 SDK prerequisite NOT MET |
+| .NET runtimes | `Microsoft.NETCore.App 8.0.34`, `Microsoft.AspNetCore.App 8.0.34`, `Microsoft.WindowsDesktop.App 8.0.34` | No .NET 10 runtime/SDK observed |
+| Windows edition/build | OS identification line was not present in the supplied output excerpt | NOT VERIFIED |
+
+As of this audit date, Microsoft's official .NET download page lists .NET 10 SDK `10.0.405` and runtime patch `10.0.16`, released 2026-12-08. .NET 10 is the supported LTS target; .NET 8 reached end of support on 2026-11-10. Keep the installed .NET 8 components untouched until any dependent software is inventoried; their presence does not satisfy the new host's .NET 10 build prerequisite.
+
+**Windows compatibility is a separate blocking check:** Microsoft's current Windows installation matrix states that modern .NET 10 support on Windows 10 is limited to LTSC and Enterprise editions; it lists supported Windows 10 LTSC/Enterprise releases, Windows 11 editions, and supported Windows Server releases. Therefore, do not install the .NET 10 SDK on M2 until its exact Windows edition, release, build, and architecture have been confirmed against the official matrix. If M2 is Windows 10 Pro, .NET 10 is not listed as a supported OS configuration; use a supported Windows build host/target OS or revisit the service-host platform decision rather than treating installation success as support acceptance.
+
+Official evidence (checked 2026-12-28):
+- .NET 10.0 download and SDK patch: https://dotnet.microsoft.com/en-us/download/dotnet/10.0
+- .NET support lifecycle: https://dotnet.microsoft.com/en-us/platform/support/policy
+- Windows OS compatibility and installation guidance: https://learn.microsoft.com/dotnet/core/install/windows
+
+No SDK/runtime was installed or removed, no service or process was changed, and no project source or active runtime was modified by this audit.
