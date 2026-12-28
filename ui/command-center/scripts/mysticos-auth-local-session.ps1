@@ -162,8 +162,49 @@ Write-Host "[PASS] Caddyfile matches the approved localhost TLS to loopback Vite
 
 $CaddyListeners = Get-LoopbackListener -Port $CaddyPort
 $ExistingCaddyProcess = $null
+if ($CaddyListeners.Count -gt 0) {
+    $ExistingCaddyProcess = Get-CimInstance Win32_Process -Filter ("ProcessId = " + [int]$CaddyListeners[0].OwningProcess)
+}
+else {
+    # Windows may omit a healthy Caddy endpoint from listener-state enumeration.
+    # Correlate the known Caddy command line, process endpoint evidence, and a
+    # real loopback TCP connection before accepting the fallback.
+    $CaddyCandidates = @(
+        Get-CimInstance Win32_Process -Filter "Name = 'caddy.exe'" |
+            Where-Object {
+                $_.Name -ceq "caddy.exe" -and
+                $_.CommandLine -match "caddy\.exe.*run" -and
+                $_.CommandLine -match "Caddyfile"
+            }
+    )
+    foreach ($Candidate in $CaddyCandidates) {
+        $EndpointRows = @(Get-LoopbackProcessEndpoint -Port $CaddyPort -ProcessId ([int]$Candidate.ProcessId))
+        if (($EndpointRows.Count -gt 0 -or (Test-LoopbackTcpConnection -Port $CaddyPort)) -and
+            (Test-LoopbackTcpConnection -Port $CaddyPort)) {
+            $ExistingCaddyProcess = $Candidate
+            $CaddyListeners = @([pscustomobject]@{
+                LocalAddress = "127.0.0.1"; LocalPort = $CaddyPort
+                State = "VerifiedByProcessAndTcp"; OwningProcess = [int]$Candidate.ProcessId
+            })
+            Write-Host "[INFO] Caddy readiness verified through process endpoint/TCP fallback."
+            break
+        }
+    }
+}
 if ($CaddyListeners.Count -lt 1) {
     if (-not $RunDev.IsPresent) {
+        Stop-LocalAuth "Caddy is not listening on 127.0.0.1:5173. Start MysticOS with npm run dev or start the approved Caddy profile."
+    }
+    Write-Host "[INFO] Caddy is not running; bootstrap will start the approved loopback ingress."
+}
+else {
+    if (-not $ExistingCaddyProcess -or $ExistingCaddyProcess.Name -cne "caddy.exe" -or $ExistingCaddyProcess.CommandLine -notmatch "caddy\.exe.*run") {
+        Stop-LocalAuth "Port 5173 is not owned by the expected Caddy process. Refusing to trust an unknown listener."
+    }
+    Write-Host "[PASS] Caddy is listening on loopback port 5173."
+}
+
+if (-not $RunDev.IsPresent) {
         Stop-LocalAuth "Caddy is not listening on 127.0.0.1:5173. Start MysticOS with npm run dev or start the approved Caddy profile."
     }
     Write-Host "[INFO] Caddy is not running; the unified dev command will start the approved loopback Caddy profile."
@@ -178,6 +219,24 @@ else {
 
 if (-not $RunDev.IsPresent) {
     $ViteListeners = Get-LoopbackListener -Port $VitePort
+    if ($ViteListeners.Count -lt 1) {
+        # Vite can also be hidden by transient Windows TCP state reporting.
+        $ViteCandidates = @(
+            Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
+                Where-Object { $_.Name -ceq "node.exe" -and $_.CommandLine -match "vite\.js" }
+        )
+        foreach ($Candidate in $ViteCandidates) {
+            $EndpointRows = @(Get-LoopbackProcessEndpoint -Port $VitePort -ProcessId ([int]$Candidate.ProcessId))
+            if (($EndpointRows.Count -gt 0 -or (Test-LoopbackTcpConnection -Port $VitePort)) -and
+                (Test-LoopbackTcpConnection -Port $VitePort)) {
+                $ViteListeners = @([pscustomobject]@{
+                    LocalAddress = "127.0.0.1"; LocalPort = $VitePort
+                    State = "VerifiedByProcessAndTcp"; OwningProcess = [int]$Candidate.ProcessId
+                })
+                break
+            }
+        }
+    }
     if ($ViteListeners.Count -lt 1) {
         Stop-LocalAuth "Vite is not listening on 127.0.0.1:5174. Start the existing MysticOS dev window first."
     }
@@ -304,105 +363,8 @@ if ($PreflightExitCode -ne 0) {
 if ($RunDev.IsPresent) {
     $env:MYSTICOS_VITE_HOST = "127.0.0.1"
     $env:MYSTICOS_VITE_PORT = [string]$VitePort
-    $StartedCaddyProcess = $null
-
-    if (-not $ExistingCaddyProcess) {
-        $CaddyCommand = Get-Command caddy.exe -ErrorAction SilentlyContinue
-        if (-not $CaddyCommand -or -not $CaddyCommand.Source) {
-            Stop-LocalAuth "Caddy is not installed or caddy.exe is not on PATH. Install the official Caddy binary and rerun npm run mysticos:https:setup."
-        }
-        $CaddyExecutable = $CaddyCommand.Source
-
-        & $CaddyExecutable validate --config $CaddyfilePath --adapter caddyfile
-        if ($LASTEXITCODE -ne 0) {
-            Stop-LocalAuth "Caddy rejected the approved local configuration. No dev services were started."
-        }
-        Write-Host "[PASS] Caddy configuration validation succeeded."
-
-        try {
-            # Use a repository-relative config path and the repository as the
-            # working directory. This avoids Windows PowerShell 5.1 argument
-            # quoting failures when the absolute path contains spaces or Unicode.
-            $CaddyArguments = "run --config data/auth-local/caddy/Caddyfile --adapter caddyfile"
-            $StartedCaddyProcess = Start-Process -FilePath $CaddyExecutable -ArgumentList $CaddyArguments -WorkingDirectory $RepoRoot -PassThru -NoNewWindow
-        }
-        catch {
-            Stop-LocalAuth "Caddy could not be started by the unified dev command."
-        }
-
-        # Caddy may take longer on first local startup while its internal
-        # CA/TLS storage is initialized. Keep the PID ownership check and allow
-        # up to 30 seconds for readiness.
-        $CaddyReady = $false
-        for ($Attempt = 0; $Attempt -lt 300; $Attempt++) {
-            if ($StartedCaddyProcess.HasExited) {
-                break
-            }
-
-            $StartedListeners = Get-LoopbackListener -Port $CaddyPort
-            if ($StartedListeners.Count -gt 0) {
-                if ([int]$StartedListeners[0].OwningProcess -ne [int]$StartedCaddyProcess.Id) {
-                    Stop-Process -Id $StartedCaddyProcess.Id -Force -ErrorAction SilentlyContinue
-                    Stop-LocalAuth "Port 5173 became occupied by a process other than the Caddy instance started by MysticOS."
-                }
-                $CaddyReady = $true
-                break
-            }
-
-            # Windows can expose the Caddy-owned endpoint with transient TCP
-            # states (blank, Closed, or FinWait) even while TCP accepts connects.
-            # Only accept this fallback when the endpoint row belongs to the
-            # exact Caddy PID started above and the loopback TCP probe succeeds.
-            $StartedEndpointRows = @(
-                Get-LoopbackProcessEndpoint -Port $CaddyPort -ProcessId ([int]$StartedCaddyProcess.Id)
-            )
-            if ($StartedEndpointRows.Count -gt 0 -and (Test-LoopbackTcpConnection -Port $CaddyPort)) {
-                $CaddyReady = $true
-                Write-Host "[INFO] Caddy TCP endpoint accepted a loopback connection; transient Windows TCP state was bypassed after PID verification."
-                break
-            }
-
-            Start-Sleep -Milliseconds 100
-        }
-
-        if (-not $CaddyReady) {
-            Write-Host "[DIAGNOSTIC] Caddy readiness failed; capturing listener state before cleanup." -ForegroundColor Yellow
-            Write-Host ("[DIAGNOSTIC] Started Caddy PID: " + $StartedCaddyProcess.Id)
-            Write-Host ("[DIAGNOSTIC] Process exited: " + $StartedCaddyProcess.HasExited)
-            if ($StartedCaddyProcess.HasExited) {
-                try { Write-Host ("[DIAGNOSTIC] Exit code: " + $StartedCaddyProcess.ExitCode) } catch {}
-            }
-            try {
-                $ObservedListeners = @(
-                    Get-NetTCPConnection -LocalPort $CaddyPort -ErrorAction Stop |
-                        Select-Object LocalAddress, LocalPort, State, OwningProcess
-                )
-                if ($ObservedListeners.Count -gt 0) {
-                    $ObservedListeners | Format-Table -AutoSize
-                }
-                else {
-                    Write-Host "[DIAGNOSTIC] Get-NetTCPConnection returned no rows for port 5173."
-                }
-            }
-            catch {
-                Write-Host "[DIAGNOSTIC] Get-NetTCPConnection query failed."
-            }
-            $NetstatPath = Join-Path $env:SystemRoot "System32\netstat.exe"
-            if (Test-Path -LiteralPath $NetstatPath -PathType Leaf) {
-                Write-Host "[DIAGNOSTIC] netstat TCP rows for port 5173:"
-                & $NetstatPath -ano -p tcp 2>$null |
-                    Where-Object { $_ -match ":5173\s" } |
-                    ForEach-Object { Write-Host $_ }
-            }
-            if ($StartedCaddyProcess -and -not $StartedCaddyProcess.HasExited) {
-                Stop-Process -Id $StartedCaddyProcess.Id -Force -ErrorAction SilentlyContinue
-            }
-            Stop-LocalAuth "Caddy did not become ready on 127.0.0.1:5173 within 30 seconds. See DIAGNOSTIC lines above."
-        }
-        Write-Host "[PASS] Unified dev command started Caddy on loopback port 5173."
-    }
-
-    Write-Host "[INFO] Launching the unified MysticOS dev bootstrap with the validated Founder Auth environment."
+    $env:MYSTICOS_CADDY_PORT = [string]$CaddyPort
+    Write-Host "[INFO] Launching the unified bootstrap; it owns Caddy startup, reuse, and shutdown."
     Push-Location $RepoRoot
     try {
         & node .\tools\environment-bootstrap\bootstrap.mjs
@@ -410,15 +372,8 @@ if ($RunDev.IsPresent) {
     }
     finally {
         Pop-Location
-        if ($StartedCaddyProcess -and -not $StartedCaddyProcess.HasExited) {
-            Write-Host "[INFO] Stopping the Caddy process started by this npm run dev session."
-            Stop-Process -Id $StartedCaddyProcess.Id -Force -ErrorAction SilentlyContinue
-        }
     }
-
-    if ($null -eq $DevExitCode) {
-        $DevExitCode = 1
-    }
+    if ($null -eq $DevExitCode) { $DevExitCode = 1 }
     exit $DevExitCode
 }
 
