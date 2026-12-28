@@ -64,6 +64,43 @@ public static class WindowsSupervisorServiceHost
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
+            stage = "worker-token-access-probe";
+            if (TryConsumeWorkerTokenAccessProbeSignal())
+            {
+                if (!Directory.Exists(journalDirectory))
+                    throw new DirectoryNotFoundException(
+                        "The supervisor diagnostic directory must exist before the Worker token access probe.");
+
+                using var standardOutput = new StringWriter();
+                using var standardError = new StringWriter();
+                var previousOutput = Console.Out;
+                var previousError = Console.Error;
+                int probeExitCode;
+                try
+                {
+                    Console.SetOut(standardOutput);
+                    Console.SetError(standardError);
+                    Console.WriteLine(workerTokenAccessProbeSignalAccessDenied
+                        ? "WORKER_ACCESS_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
+                        : "WORKER_ACCESS_PROBE_SIGNAL=EVENT_PRESENT");
+                    probeExitCode = WindowsWorkerTokenProvider.RunWorkerTokenAccessProbe();
+                }
+                finally
+                {
+                    Console.SetOut(previousOutput);
+                    Console.SetError(previousError);
+                }
+
+                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=worker-token-access-probe{Environment.NewLine}" +
+                    standardOutput + standardError + Environment.NewLine + "---" + Environment.NewLine;
+                File.AppendAllText(
+                    Path.Combine(journalDirectory, "startup-diagnostics.log"),
+                    probeLog, new System.Text.UTF8Encoding(false));
+                Console.WriteLine($"SUPERVISOR_WORKER_TOKEN_ACCESS_PROBE_EXIT={probeExitCode}");
+                SetStatus(ServiceStopped, 0, 0, checked((uint)probeExitCode));
+                return;
+            }
+
             stage = "worker-node-startup-probe";
             if (TryConsumeWorkerNodeStartupProbeSignal())
             {
@@ -444,6 +481,30 @@ public static class WindowsSupervisorServiceHost
         {
             Console.Error.WriteLine(
                 $"WINDOWS_WORKER_COMMAND_CONNECT_CLEANUP={error.GetType().Name}:{error.Message}");
+        }
+    }
+
+    private const string WorkerTokenAccessProbeEventName =
+        @"Global\MysticOSSupervisor.WorkerTokenAccessProbe.20261228";
+
+    private static bool workerTokenAccessProbeSignalAccessDenied;
+
+    private static bool TryConsumeWorkerTokenAccessProbeSignal()
+    {
+        try
+        {
+            using var signal = EventWaitHandle.OpenExisting(WorkerTokenAccessProbeEventName);
+            return true;
+        }
+        catch (WaitHandleCannotBeOpenedException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Signal existence is sufficient; do not broaden the event DACL.
+            workerTokenAccessProbeSignalAccessDenied = true;
+            return true;
         }
     }
 
