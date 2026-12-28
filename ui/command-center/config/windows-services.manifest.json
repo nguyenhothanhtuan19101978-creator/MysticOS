@@ -466,5 +466,28 @@
         "tools/excel-csdl-server/start.ts"
       ]
     }
-  ]
+  ],
+  "serviceAdapter": {
+    "name": "WinSW",
+    "version": "2.15.0",
+    "releaseCommit": "944f999",
+    "license": "MIT",
+    "status": "pinned-candidate-needs-M2-framework-and-runtime-validation",
+    "scope": [
+      "MysticOS-FounderAuth",
+      "MysticOS-ZaloAuth"
+    ],
+    "package": {
+      "format": "nupkg",
+      "url": "https://github.com/winsw/winsw/releases/download/v2.15.0/WinSW.2.15.0.nupkg",
+      "sha256": "98e240169dcfe1a918fb19c0aa31e8eecef32c0df09d7a7112cc2b349ce8d09e",
+      "executablePath": "lib/net462-full/WinSW.NET462.exe",
+      "targetFramework": "net462",
+      "minimumWindowsFramework": "4.6.2",
+      "architecture": "x64"
+    },
+    "accountProvisioning": "interactive-prompt",
+    "credentialsEmbeddedInXml": false,
+    "installAuthorized": false
+  }
 }
