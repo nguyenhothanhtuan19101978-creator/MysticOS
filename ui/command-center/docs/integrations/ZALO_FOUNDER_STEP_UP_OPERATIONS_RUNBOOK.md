@@ -807,3 +807,16 @@ Evidence is retained on M2 at:
 `C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`.
 
 This result validates only the synthetic NTFS access boundary under the actual dedicated account tokens. SQLite file access is not SQLite transaction/recovery validation. Production secrets, production data ACLs, DPAPI payload creation/rotation, production service installation/activation, live OAuth, and real account linking remain NOT VERIFIED / NOT AUTHORIZED. Do not change either production authorization flag. Separate no-orphan-process verification was not present in the supplied output.
+
+### M2 follow-up cleanup audit — 2026-12-29
+
+A subsequent read-only audit closed the cleanup verification that was previously marked not reported:
+
+- Founder retained report: expected SID matches, `OVERALL=PASS`, zero failure lines.
+- Zalo retained report: expected SID matches, `OVERALL=PASS`, zero failure lines.
+- `PROBE_SERVICES_ABSENT=PASS`.
+- `PROBE_PROCESS_ABSENT=PASS`.
+
+Both exact temporary SCM service entries and all matching probe processes are absent. This supersedes the prior statement that no-orphan-process verification was not present in the original probe output. The synthetic dedicated-account NTFS boundary and cleanup gates are now **PASS**; no probe was rerun.
+
+Evidence remains at `C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`. This does not change production authorization or establish real secret/DPAPI, SQLite recovery, OAuth or production service acceptance.
