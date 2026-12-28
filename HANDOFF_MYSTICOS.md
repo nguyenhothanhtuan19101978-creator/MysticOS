@@ -2197,3 +2197,56 @@ The command was the `--windows-deployment-trust-verify` path. It invokes the Tru
 - The prior one-time service/Worker launch approval has been consumed. A new explicit authorization is required before any production service start or Worker launch. No live capture is authorized.
 
 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+<!-- M1-1835-DAILY-TASK-OBJECTIVE-2026-12-28 -->
+## M1 — Daily 18:35 Lottery Evidence Capture task objective and execution checkpoint — 2026-12-28
+
+### Operational objective
+
+The target operating behaviour for Machine 1 is a **daily scheduled run at 18:35 Asia/Ho_Chi_Minh**, analogous in schedule and unattended execution to the Machine 2 `MysticOS-XSMB-Live-Collector` task.
+
+This is a separate M1 workload. Do not copy the M2 XSMB collector action, data paths, principal assumptions, or collector semantics onto M1. M1's scheduled workload is the source-owned Lottery Evidence Capture production composition behind `MysticOSSupervisor`, with the exact Worker identity, signed deployment manifest, restricted-token launch, authenticated WorkerCommand/Publication pipes, and Supervisor-owned control loopback.
+
+A task that merely runs `Start-Service MysticOSSupervisor` is **not sufficient**. The Windows service currently starts the Node Worker and waits for authenticated READY, but the source-owned service-internal request producer/call sites for `health`, `lottery.capture`, or `xosomb.capture` are not implemented/identified. SCM STOP is a lifecycle signal, not a capture request. The eventual scheduled execution therefore needs a reviewed, fixed, service-owned request path and an explicit request/payload source; it must not widen the control-pipe DACL or introduce an unapproved external control client.
+
+### Current M1 operator evidence — 2026-12-28
+
+- `MysticOSSupervisor` exists, configured `Manual`, identity `NT SERVICE\MysticOSSupervisor`; its image points to the local Release executable under the M1 command-center workspace.
+- Read-only Task Scheduler inventory on M1 returned `MATCHING_TASK_COUNT=0` for names/paths matching MysticOS, Lottery, EvidenceCapture, XOSOMB and Supervisor. No M1 18:35 task has been established by that inventory.
+- Node process inventory returned `NODE_PROCESS_COUNT=0` after the failed attempt.
+- Supervisor binary ProductVersion matched source commit `1.0.0+66c200cc9539c599f315029e6a89c188b0c639ea`.
+- The exact Node installation directory DACL on `C:\Program Files\nodejs` was restored to protected state. Operator evidence: `DACL_PROTECTED=True`, owner and existing ACE semantics preserved, and the explicit `ADMIN\MysticLotteryWorker` ReadAndExecute ACE present. The earlier native `icacls` task reported a verification failure only because its verification expected the DACL to remain protected; subsequent readback confirmed the Worker ACE and exposed the inherited-DACL state. A later SYSTEM task protected the DACL while preserving the ACE set; operator output confirmed `DACL_OWNER_AND_ALL_ACE_SEMANTICS_PRESERVED=PASS` and `WORKER_RX_ACE=PASS`.
+- A subsequent Supervisor startup attempt used the binary matching commit `66c200cc`. Service returned to `Stopped`, `WIN32_EXIT=1`, `SERVICE_EXIT=0`. Startup diagnostic: stage `worker-command-pipe-wait`; Worker PID `14372` exited `3221225506 / 0xC0000022` before WorkerCommand connection. No READY, authenticated pipe connection, control dispatch, publication relay, capture or graceful runtime drain was established.
+- A FileIO/Registry ETW trace was started for that startup attempt. The operator supplied only the service state/version output; ETL path, converted event inventory and a matching denied object/operation have **not yet been supplied**. The root cause of `0xC0000022` therefore remains unproven. Do not infer a specific filesystem, registry, DLL or policy object from the exit code alone.
+
+### Source and design boundary
+
+- Current reviewed `main` HEAD at this checkpoint: `66c200cc9539c599f315029e6a89c188b0c639ea`.
+- `WindowsSupervisorServiceHost` launches the fixed Node executable and signed Worker bundle with the restricted Worker primary token and minimal environment; it waits for the WorkerCommand connection and validates READY before publishing service state `Running`.
+- `WindowsSupervisorControlClient` has in-process `health`, `lottery.capture`, and `xosomb.capture` APIs. The contract describes a same-process Supervisor control loopback and explicitly keeps the Supervisor service SID as the sole broker client. It does not approve an external task process, desktop process, CLI, or remote client on that pipe.
+- The source review found no implemented service-owned capture request producer/call site that invokes the control client. No fixed production request payload/source for the 18:35 execution has been identified in the reviewed source.
+- The Node Worker startup failure occurs before the capture-request boundary. Fixing Worker bootstrap is necessary but not sufficient to deliver a scheduled capture.
+- No M1 Scheduled Task was created or modified in this checkpoint. No capture request was issued and no evidence object was created.
+
+### Required implementation and acceptance sequence
+
+1. **Resolve Worker bootstrap denial:** extract and inspect the ETW trace from the failed launch, correlate Node PID/process start with FileIO/Registry events, and identify the exact denied operation/object. Make only a justified, narrowly scoped correction; preserve the signed deployment/trust contract and all unrelated ACLs. Re-run non-capture startup verification until WorkerCommand authentication and READY pass.
+2. **Complete the service-owned capture request path:** implement and test the fixed producer/dispatcher inside the approved Supervisor process boundary. Define where the validated Lottery request and any XOSOMB authorization input come from, how they are selected for the scheduled run, and how request IDs/idempotency are generated. Do not fabricate source, publisher, station, lottery-definition or XOSOMB authorization facts. Keep the existing exact control-pipe SID boundary and JSONL schema.
+3. **Define scheduled-run lifecycle:** decide and test whether each 18:35 run starts a transient Supervisor instance, sends the fixed service-owned request, drains the active request, and stops, or uses another explicitly reviewed service-owned schedule mechanism. A task that only starts a long-running service must not be represented as a completed capture. Enforce one-instance behavior, bounded runtime, deterministic exit status and observable run result.
+4. **Provision the M1 daily 18:35 Task Scheduler task:** only after steps 1–3 have passed. Use the reviewed least-privilege principal/logon design and fixed executable/arguments/working directory. Set daily recurrence at 18:35 Asia/Ho_Chi_Minh, explicit multiple-instance and execution-time-limit policy, and a durable result/log path. Preserve existing data and configuration; do not copy M2 task credentials, identity or path.
+5. **Verify a real scheduled execution:** read back task XML and registration, then verify LastRunTime/LastTaskResult/NextRunTime, Worker authenticated connection, READY validation, the intended capture response, exact evidence artifacts and hashes, status, and graceful shutdown. Do not label the task operational until the 18:35 scheduled invocation itself has completed with a successful result. Distinguish a broker/health-only start from a Lottery capture and from XOSOMB capture.
+
+### Status and next action
+
+- Daily M1 18:35 operating objective: **CONFIRMED**.
+- M1 Scheduled Task: **NOT CREATED**.
+- Node Worker bootstrap / authenticated WorkerCommand / READY: **FAIL — 0xC0000022 before pipe connect**.
+- Service-owned capture request producer: **NOT IMPLEMENTED / NOT IDENTIFIED**.
+- Validated fixed capture request source/payload: **NOT ESTABLISHED**.
+- Scheduled real capture and recurring result evidence: **NOT VERIFIED**.
+- P1-A2 / M1 production acceptance: **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+**Next action:** extract the retained M1 ETL and startup diagnostic, identify the exact Node access-denied operation, and close the Worker READY gate before implementing the scheduled request producer or registering the 18:35 task.
+
+No M2 task was modified. No M1 account, credential, deployment manifest, service configuration, Trust file, data file or capture artifact was changed by this documentation update.
