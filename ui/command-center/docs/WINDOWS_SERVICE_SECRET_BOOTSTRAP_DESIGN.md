@@ -213,3 +213,16 @@ Evidence directory retained on M2:
 The output confirms both SCM service entries were removed. A separate no-orphan process audit was not included in the supplied output and remains **NOT REPORTED**.
 
 This closes the dedicated-account identity/DACL synthetic gate only. It does not authorize or prove production DPAPI payload creation, real secret provisioning/rotation, production directory ACLs, service installation/activation, OAuth callback/TLS/proxy readiness, Founder↔Zalo linking, real SQLite shutdown/recovery, backup/restore, or live traffic. Keep both authorization manifest flags false.
+
+## 12.13 M2 synthetic probe report and orphan-process audit — 2026-12-29
+
+The follow-up was read-only and did not rerun the probe:
+
+- Founder report re-read: expected dedicated SID `S-1-5-21-3057113196-2164262938-3280137893-1022`, `OVERALL=PASS`, zero failure lines.
+- Zalo report re-read: expected dedicated SID `S-1-5-21-3057113196-2164262938-3280137893-1023`, `OVERALL=PASS`, zero failure lines.
+- `PROBE_SERVICES_ABSENT=PASS`: neither exact temporary SCM service remains.
+- `PROBE_PROCESS_ABSENT=PASS`: no probe executable process remains associated with the evidence root and no candidate had an unverifiable process identity.
+
+This supersedes section 12.12's contemporaneous note that the separate no-orphan process audit was not yet included. The synthetic identity/DACL and temporary SCM/process cleanup acceptance is now **PASS**.
+
+Evidence remains at `C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`. No service/probe rerun, production secret operation, production ACL change, or production activation occurred. Real DPAPI payload interoperability, SQLite engine/recovery behavior, production service readiness, OAuth, backup/restore and live traffic remain separate open gates.
