@@ -2025,3 +2025,30 @@ The native code correction is included in the associated direct-main broker foll
 3. Obtain separate explicit authorization before the next Worker process/Node launch acceptance. Live capture requires a distinct authorization.
 
 P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
+
+
+<!-- P1-A2-M1-WORKER-EXIT-DIAGNOSTICS-2026-12-28 -->
+## P1-A2 M1 Worker startup-exit diagnostics — 2026-12-28
+
+### Runtime evidence supplied by operator
+
+- The one-time Supervisor/Worker launch was attempted after explicit approval. Supervisor returned to `Stopped`; no Node process remained.
+- Process-incarnation journal recorded Worker PID 5392, launch generation 2, as `process-admitted`.
+- The subsequent `worker-command-authenticated-connect` stage ended in a 30-second timeout. There was no evidence of WorkerCommand authentication or READY validation.
+- A separate earlier generation 1 had no `process-admitted` event and was recovered after its Job Object owner exited.
+- Read-only ACL inspection found an inherited `NT AUTHORITY\\Authenticated Users: Modify` grant on `F:\\` that propagates through the deployment directory to `dist\\lottery-capture-worker\\worker.mjs`. This is a deployment-artifact integrity risk; no ACL was changed.
+
+### Source change on main
+
+- The Supervisor now waits for the admitted Worker process handle concurrently with the WorkerCommand connection and reports the exact process ID, creation FILETIME and exit code if the Worker exits before connecting.
+- A genuine command-pipe timeout now records the same process-incarnation identifiers and the timeout bound.
+- The process-exit monitor is also included in the READY-validation and steady-state races, so early Worker termination is surfaced rather than inferred from a pipe timeout.
+- `WindowsJobSession.WaitForProcessExitAndGetExitCode` obtains the exit code from the retained process handle after the handle is signaled. The native `--windows-job-smoke` path includes a known-exit-code assertion.
+- This instrumentation does not alter token policy, pipe ACLs, account/credentials, deployment ACLs, trust files, artifact paths or capture behavior.
+
+### Verification and boundary
+
+- Source commit: pending local Release build and non-service smoke verification.
+- The M1 WorkerCommand/READY runtime acceptance remains **NOT PASS**. The previous one-time launch authorization has been consumed; do not start the service again without fresh explicit approval.
+- Do not repair the inherited deployment ACL by changing `F:\\` globally. A separately approved, scoped deployment-root remediation and effective-access proof are required.
+- P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No capture was run.

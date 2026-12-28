@@ -164,6 +164,15 @@ try
         if (!session.VerifyContainmentPolicy())
             throw new InvalidOperationException("The Job Object breakaway/kill-on-close policy is not as required.");
 
+        var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        var commandInterpreter = Path.Combine(systemDirectory, "cmd.exe");
+        var exitCodeProbe = session.LaunchSuspendedThenResume(
+            commandInterpreter, "/c exit 37", systemDirectory);
+        var observedExitCode = session.WaitForProcessExitAndGetExitCode(exitCodeProbe);
+        if (observedExitCode != 37)
+            throw new InvalidOperationException("The admitted process exit code was not observed exactly.");
+        Console.WriteLine("WINDOWS_JOB_PROCESS_EXIT_CODE_OBSERVATION=PASS");
+
         var executable = Environment.ProcessPath
             ?? throw new InvalidOperationException("Supervisor apphost path is unavailable.");
         var probeToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(probePath));

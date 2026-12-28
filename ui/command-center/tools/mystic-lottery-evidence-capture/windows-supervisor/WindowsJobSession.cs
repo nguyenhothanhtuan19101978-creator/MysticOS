@@ -257,6 +257,28 @@ public sealed class WindowsJobSession : IDisposable
         }
     }
 
+    public uint WaitForProcessExitAndGetExitCode(AdmittedProcess process)
+    {
+        ArgumentNullException.ThrowIfNull(process);
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            if (!processes.Contains(process))
+                throw new InvalidOperationException("The process is not owned by this Job session.");
+        }
+
+        var wait = Native.WaitForSingleObject(process.Handle, uint.MaxValue);
+        if (wait == WaitFailed)
+            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                "The admitted process exit wait failed.");
+        if (wait != WaitObject0)
+            throw new InvalidOperationException("The admitted process exit wait returned an unexpected result.");
+        if (!Native.GetExitCodeProcess(process.Handle, out var exitCode))
+            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                "The admitted process exit code could not be read.");
+        return exitCode;
+    }
+
     public static bool IsCurrentProcessInJob()
     {
         EnsureWindows();
@@ -569,6 +591,9 @@ internal static class Native
     internal static extern bool TerminateJobObject(SafeJobHandle job, uint exitCode);
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern uint WaitForSingleObject(SafeHandle handle, uint milliseconds);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool GetExitCodeProcess(SafeKernelHandle process, out uint exitCode);
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool TerminateProcess(SafeKernelHandle process, uint exitCode);

@@ -177,15 +177,46 @@ public static class WindowsSupervisorServiceHost
             WindowsSupervisorControlPipeConnection? controlConnection = null;
             WindowsSupervisorControlClient? controlClient = null;
             Task? relayTask = null;
-            Task? workerExitTask = null;
+            var workerExitTask = Task.Run(() =>
+                session.WaitForProcessExitAndGetExitCode(worker));
             var workerFenced = false;
 
             try
             {
                 stage = "worker-command-authenticated-connect";
-                workerCommandConnection = await commandPipeServer.WaitForWorkerConnectionAsync(
-                    worker, startupStop.Token).WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token)
+                using var workerConnectionStop =
+                    CancellationTokenSource.CreateLinkedTokenSource(startupStop.Token);
+                var workerConnectionTask = commandPipeServer.WaitForWorkerConnectionAsync(
+                    worker, workerConnectionStop.Token);
+                var workerConnectionTimeoutTask = Task.Delay(
+                    TimeSpan.FromSeconds(30), startupStop.Token);
+                var connectionCompletion = await Task.WhenAny(
+                    workerConnectionTask, workerExitTask, workerConnectionTimeoutTask)
                     .ConfigureAwait(false);
+
+                if (startupStop.IsCancellationRequested)
+                    throw new OperationCanceledException(startupStop.Token);
+
+                if (connectionCompletion == workerExitTask)
+                {
+                    await CancelAndObserveWorkerConnectionWaitAsync(
+                        workerConnectionTask, workerConnectionStop).ConfigureAwait(false);
+                    var exitCode = await workerExitTask.ConfigureAwait(false);
+                    throw new InvalidOperationException(
+                        $"WORKER_EXITED_BEFORE_COMMAND_PIPE_CONNECT:pid={worker.ProcessId}:" +
+                        $"creationFileTime={worker.CreationFileTime}:exitCode={exitCode}");
+                }
+
+                if (connectionCompletion == workerConnectionTimeoutTask)
+                {
+                    await CancelAndObserveWorkerConnectionWaitAsync(
+                        workerConnectionTask, workerConnectionStop).ConfigureAwait(false);
+                    throw new TimeoutException(
+                        $"WORKER_COMMAND_PIPE_CONNECT_TIMEOUT:pid={worker.ProcessId}:" +
+                        $"creationFileTime={worker.CreationFileTime}:timeoutMs=30000");
+                }
+
+                workerCommandConnection = await workerConnectionTask.ConfigureAwait(false);
                 Console.WriteLine("WINDOWS_WORKER_COMMAND_AUTHENTICATION=PASS");
 
                 stage = "supervisor-control-loopback";
@@ -204,8 +235,15 @@ public static class WindowsSupervisorServiceHost
                     workerCommandConnection.InitialReadyFrame,
                     CancellationToken.None,
                     () => readyValidated.TrySetResult(true));
-                var firstCompletion = await Task.WhenAny(readyValidated.Task, relayTask)
+                var firstCompletion = await Task.WhenAny(
+                    readyValidated.Task, relayTask, workerExitTask)
                     .WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token).ConfigureAwait(false);
+                if (firstCompletion == workerExitTask)
+                {
+                    var exitCode = await workerExitTask.ConfigureAwait(false);
+                    throw new InvalidOperationException(
+                        $"WORKER_EXITED_BEFORE_READY_VALIDATION:pid={worker.ProcessId}:exitCode={exitCode}");
+                }
                 if (firstCompletion != readyValidated.Task)
                 {
                     await relayTask.ConfigureAwait(false);
@@ -228,6 +266,12 @@ public static class WindowsSupervisorServiceHost
                 });
                 var runtimeCompletion = await Task.WhenAny(
                     stopTask, relayTask, publicationTask, workerExitTask).ConfigureAwait(false);
+                if (runtimeCompletion == workerExitTask)
+                {
+                    var exitCode = await workerExitTask.ConfigureAwait(false);
+                    throw new InvalidOperationException(
+                        $"WORKER_EXITED_UNEXPECTEDLY:pid={worker.ProcessId}:exitCode={exitCode}");
+                }
                 if (runtimeCompletion != stopTask)
                 {
                     await runtimeCompletion.ConfigureAwait(false);
@@ -320,16 +364,14 @@ public static class WindowsSupervisorServiceHost
                     session.CloseLaunchGate();
                     session.TerminateAndObserve(TimeSpan.FromSeconds(25));
                 }
-                if (workerExitTask is not null)
+                try
                 {
-                    try
-                    {
-                        await workerExitTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
-                    }
-                    catch (Exception workerWaitError)
-                    {
-                        Console.Error.WriteLine($"WINDOWS_WORKER_EXIT_MONITOR={workerWaitError.GetType().Name}");
-                    }
+                    _ = await workerExitTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                }
+                catch (Exception workerWaitError)
+                {
+                    Console.Error.WriteLine(
+                        $"WINDOWS_WORKER_EXIT_MONITOR={workerWaitError.GetType().Name}:{workerWaitError.Message}");
                 }
             }
         }
@@ -352,6 +394,25 @@ public static class WindowsSupervisorServiceHost
                 TryWriteStartupDiagnostic(journalDirectory, "service-status-reporting",
                     statusError);
             }
+        }
+    }
+
+    private static async Task CancelAndObserveWorkerConnectionWaitAsync(
+        Task<WindowsWorkerCommandPipeConnection> connectionTask,
+        CancellationTokenSource cancellation)
+    {
+        cancellation.Cancel();
+        try
+        {
+            (await connectionTask.ConfigureAwait(false)).Dispose();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WINDOWS_WORKER_COMMAND_CONNECT_CLEANUP={error.GetType().Name}:{error.Message}");
         }
     }
 
