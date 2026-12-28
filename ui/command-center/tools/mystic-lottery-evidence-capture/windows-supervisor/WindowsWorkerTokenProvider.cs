@@ -18,8 +18,16 @@ internal static class WindowsWorkerTokenProvider
     private const uint MaximumAllowed = 0x02000000;
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
+    private const uint GroupMandatory = 0x00000001;
+    private const uint GroupEnabledByDefault = 0x00000002;
     private const uint GroupEnabled = 0x00000004;
+    private const uint GroupIntegrity = 0x00000020;
+    private const uint GroupIntegrityEnabled = 0x00000040;
     private const uint GroupLogonId = 0xC0000000;
+    private const uint EnabledGroupAttributes =
+        GroupMandatory | GroupEnabledByDefault | GroupEnabled;
+    private const uint LogonGroupAttributes = GroupLogonId | EnabledGroupAttributes;
+    private const uint IntegrityGroupAttributes = GroupIntegrity | GroupIntegrityEnabled;
     private const int TokenUser = 1;
     private const int TokenGroups = 2;
     private const int TokenPrimaryGroup = 5;
@@ -40,6 +48,14 @@ internal static class WindowsWorkerTokenProvider
         "S-1-5-11",         // Authenticated Users
         "S-1-5-113",        // Local account
         "S-1-5-32-545"      // BUILTIN\Users
+    };
+
+    private static readonly HashSet<string> ExpectedContextGroups = new(StringComparer.Ordinal)
+    {
+        "S-1-2-0",          // Local
+        "S-1-2-1",          // Console Logon
+        "S-1-5-15",         // This Organization; observed on the standalone M1 tokens
+        "S-1-5-64-10"       // NTLM Authentication
     };
 
     internal static int RunLsaApiSurfaceSmoke()
@@ -427,41 +443,91 @@ internal static class WindowsWorkerTokenProvider
             var workerPrimaryGroupSid = new SecurityIdentifier(
                 workerSid.AccountDomainSid!.Value + "-" + LocalAccountPrimaryGroupRid);
             var usersSid = new SecurityIdentifier("S-1-5-32-545");
+            var logonSid = new SecurityIdentifier("S-1-5-5-0-1001");
             var validGroups = new (SecurityIdentifier Sid, uint Attributes)[]
             {
-                (new SecurityIdentifier("S-1-1-0"), GroupEnabled),
-                (new SecurityIdentifier("S-1-5-3"), GroupEnabled),
-                (new SecurityIdentifier("S-1-5-11"), GroupEnabled),
-                (new SecurityIdentifier("S-1-5-113"), GroupEnabled),
-                (usersSid, GroupEnabled),
-                (workerPrimaryGroupSid, GroupEnabled),
-                (new SecurityIdentifier("S-1-5-5-0-1001"), GroupEnabled | GroupLogonId)
+                (workerPrimaryGroupSid, EnabledGroupAttributes),
+                (new SecurityIdentifier("S-1-1-0"), EnabledGroupAttributes),
+                (usersSid, EnabledGroupAttributes),
+                (new SecurityIdentifier("S-1-5-3"), EnabledGroupAttributes),
+                (new SecurityIdentifier("S-1-2-1"), EnabledGroupAttributes),
+                (new SecurityIdentifier("S-1-5-11"), EnabledGroupAttributes),
+                (new SecurityIdentifier("S-1-5-15"), EnabledGroupAttributes),
+                (new SecurityIdentifier("S-1-5-113"), EnabledGroupAttributes),
+                (new SecurityIdentifier("S-1-2-0"), EnabledGroupAttributes),
+                (logonSid, LogonGroupAttributes),
+                (new SecurityIdentifier("S-1-5-64-10"), EnabledGroupAttributes),
+                (new SecurityIdentifier(MediumIntegritySid), IntegrityGroupAttributes)
             };
+
             VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups);
             ExpectPolicyRejection(
                 () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups.Append((
                     new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
-                    GroupEnabled)).ToArray()),
+                    EnabledGroupAttributes)).ToArray()),
                 "WORKER_TOKEN_POLICY_ADMIN_GROUP_ACCEPTED");
             ExpectPolicyRejection(
                 () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
                     validGroups.Where(group => !group.Sid.Equals(usersSid)).ToArray()),
                 "WORKER_TOKEN_POLICY_MISSING_USERS_ACCEPTED");
             ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Where(group => group.Sid.Value != "S-1-2-1").ToArray()),
+                "WORKER_TOKEN_POLICY_MISSING_CONTEXT_GROUP_ACCEPTED");
+            ExpectPolicyRejection(
                 () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups.Append((
-                    new SecurityIdentifier("S-1-5-5-0-1002"),
-                    GroupEnabled | GroupLogonId)).ToArray()),
+                    new SecurityIdentifier("S-1-5-4"),
+                    EnabledGroupAttributes)).ToArray()),
+                "WORKER_TOKEN_POLICY_UNEXPECTED_CONTEXT_GROUP_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Select(group => (
+                        Sid: group.Sid,
+                        Attributes: group.Sid.Value == "S-1-5-15"
+                            ? GroupEnabled
+                            : group.Attributes)).ToArray()),
+                "WORKER_TOKEN_POLICY_CONTEXT_GROUP_ATTRIBUTES_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Append((
+                        new SecurityIdentifier("S-1-5-5-0-1002"),
+                        LogonGroupAttributes)).ToArray()),
                 "WORKER_TOKEN_POLICY_MULTIPLE_LOGON_SIDS_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Select(group => (
+                        Sid: group.Sid,
+                        Attributes: group.Sid.Equals(logonSid)
+                            ? GroupLogonId
+                            : group.Attributes)).ToArray()),
+                "WORKER_TOKEN_POLICY_LOGON_SID_ATTRIBUTES_ACCEPTED");
             ExpectPolicyRejection(
                 () => VerifyWorkerGroupPolicy(workerSid,
                     new SecurityIdentifier(workerSid.AccountDomainSid!.Value + "-514"), validGroups),
                 "WORKER_TOKEN_POLICY_UNEXPECTED_PRIMARY_GROUP_ACCEPTED");
             ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups.Append((
+                    new SecurityIdentifier(workerSid.AccountDomainSid!.Value + "-515"),
+                    EnabledGroupAttributes)).ToArray()),
+                "WORKER_TOKEN_POLICY_EXTRA_PRIMARY_DOMAIN_GROUP_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Where(group => group.Sid.Value != MediumIntegritySid).ToArray()),
+                "WORKER_TOKEN_POLICY_MISSING_INTEGRITY_GROUP_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Select(group => (
+                        Sid: group.Sid,
+                        Attributes: group.Sid.Value == MediumIntegritySid
+                            ? GroupEnabled
+                            : group.Attributes)).ToArray()),
+                "WORKER_TOKEN_POLICY_INTEGRITY_GROUP_ATTRIBUTES_ACCEPTED");
+            ExpectPolicyRejection(
                 () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
                     validGroups.Append((
-                        new SecurityIdentifier(workerSid.AccountDomainSid!.Value + "-515"),
-                        GroupEnabled)).ToArray()),
-                "WORKER_TOKEN_POLICY_EXTRA_PRIMARY_DOMAIN_GROUP_ACCEPTED");
+                        new SecurityIdentifier(MediumIntegritySid),
+                        IntegrityGroupAttributes)).ToArray()),
+                "WORKER_TOKEN_POLICY_DUPLICATE_INTEGRITY_GROUP_ACCEPTED");
 
             VerifyRestrictedSidPolicy([workerSid, usersSid], workerSid);
             ExpectPolicyRejection(
@@ -506,7 +572,10 @@ internal static class WindowsWorkerTokenProvider
                 () => VerifyWorkerIntegrity(new SecurityIdentifier("S-1-16-12288")),
                 "WORKER_TOKEN_POLICY_HIGH_INTEGRITY_ACCEPTED");
 
-            Console.WriteLine("WORKER_TOKEN_GROUP_ALLOWLIST=PASS");
+            Console.WriteLine("WORKER_TOKEN_AUTHORIZATION_GROUPS=PASS");
+            Console.WriteLine("WORKER_TOKEN_CONTEXT_GROUPS=PASS");
+            Console.WriteLine("WORKER_TOKEN_LOGON_SID=PASS");
+            Console.WriteLine("WORKER_TOKEN_INTEGRITY_GROUP=PASS");
             Console.WriteLine("WORKER_TOKEN_RESTRICTING_SIDS_EXACT=PASS");
             Console.WriteLine("WORKER_TOKEN_PRIVILEGE_ALLOWLIST=PASS");
             Console.WriteLine("WORKER_TOKEN_MEDIUM_INTEGRITY=PASS");
@@ -794,55 +863,81 @@ internal static class WindowsWorkerTokenProvider
             AllowedGroups.Contains(primaryGroupSid.Value))
             throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_MISMATCH");
 
+        var seenTokenGroups = new HashSet<string>(StringComparer.Ordinal);
+        var seenAuthorizationGroups = new HashSet<string>(StringComparer.Ordinal);
+        var seenContextGroups = new HashSet<string>(StringComparer.Ordinal);
         var usersEnabled = false;
         var primaryGroupEnabled = false;
         var logonSidCount = 0;
-        var seenGroups = new HashSet<string>(StringComparer.Ordinal);
+        var integrityGroupCount = 0;
+
         foreach (var group in groups)
         {
             var sid = group.Sid;
             if (sid.Equals(expectedSid))
                 continue;
+            if (!seenTokenGroups.Add(sid.Value))
+                throw new UnauthorizedAccessException("WORKER_TOKEN_DUPLICATE_GROUP:" + sid.Value);
 
             if ((group.Attributes & GroupLogonId) == GroupLogonId)
             {
-                if (!sid.Value.StartsWith("S-1-5-5-", StringComparison.Ordinal))
+                if (!sid.Value.StartsWith("S-1-5-5-", StringComparison.Ordinal) ||
+                    group.Attributes != LogonGroupAttributes)
                     throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_INVALID");
                 logonSidCount++;
                 continue;
             }
 
+            if (sid.Value.StartsWith("S-1-16-", StringComparison.Ordinal))
+            {
+                if (!StringComparer.Ordinal.Equals(sid.Value, MediumIntegritySid) ||
+                    group.Attributes != IntegrityGroupAttributes)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_INTEGRITY_GROUP_INVALID");
+                integrityGroupCount++;
+                continue;
+            }
+
             if (sid.Equals(primaryGroupSid))
             {
-                if ((group.Attributes & GroupEnabled) == 0)
-                    throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_DISABLED");
+                if (group.Attributes != EnabledGroupAttributes)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_ATTRIBUTES_INVALID");
                 primaryGroupEnabled = true;
+                continue;
             }
-            else if (!AllowedGroups.Contains(sid.Value))
+
+            if (ExpectedContextGroups.Contains(sid.Value))
             {
-                throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_GROUP:" + sid.Value);
+                if (group.Attributes != EnabledGroupAttributes)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_CONTEXT_GROUP_ATTRIBUTES_INVALID:" + sid.Value);
+                seenContextGroups.Add(sid.Value);
+                continue;
             }
 
-            if (!seenGroups.Add(sid.Value))
-                throw new UnauthorizedAccessException("WORKER_TOKEN_DUPLICATE_GROUP:" + sid.Value);
+            if (AllowedGroups.Contains(sid.Value))
+            {
+                if (group.Attributes != EnabledGroupAttributes)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_AUTHORIZATION_GROUP_ATTRIBUTES_INVALID:" + sid.Value);
+                seenAuthorizationGroups.Add(sid.Value);
+                if (StringComparer.Ordinal.Equals(sid.Value, "S-1-5-32-545"))
+                    usersEnabled = true;
+                continue;
+            }
 
-            if (StringComparer.Ordinal.Equals(sid.Value, "S-1-5-32-545") &&
-                (group.Attributes & GroupEnabled) != 0)
-                usersEnabled = true;
+            throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_GROUP:" + sid.Value);
         }
 
         if (!usersEnabled)
             throw new UnauthorizedAccessException("WORKER_TOKEN_USERS_GROUP_MISSING");
         if (!primaryGroupEnabled)
             throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_MISSING");
-        var requiredGroups = new HashSet<string>(AllowedGroups, StringComparer.Ordinal)
-        {
-            primaryGroupSid.Value
-        };
-        if (!seenGroups.SetEquals(requiredGroups))
+        if (!seenAuthorizationGroups.SetEquals(AllowedGroups))
             throw new UnauthorizedAccessException("WORKER_TOKEN_REQUIRED_GROUP_SET_MISMATCH");
+        if (!seenContextGroups.SetEquals(ExpectedContextGroups))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_CONTEXT_GROUP_SET_MISMATCH");
         if (logonSidCount != 1)
             throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_COUNT_INVALID");
+        if (integrityGroupCount != 1)
+            throw new UnauthorizedAccessException("WORKER_TOKEN_INTEGRITY_GROUP_COUNT_INVALID");
     }
 
     private static SecurityIdentifier ReadPrimaryGroupSid(SafeKernelHandle token)
