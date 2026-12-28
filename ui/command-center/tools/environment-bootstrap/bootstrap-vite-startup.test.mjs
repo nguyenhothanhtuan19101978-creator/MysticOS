@@ -103,10 +103,7 @@ describe("bootstrap Vite startup orchestration", () => {
       "Vite preview",
     );
     expect(dependencies.startNode).toHaveBeenCalledWith(
-      [
-        "C:/mysticos-test/tools/excel-encryption-server/dev.mjs",
-        "preview",
-      ],
+      ["C:/mysticos-test/tools/excel-encryption-server/dev.mjs", "preview"],
       "Vite/Excel development server",
     );
     expect(dependencies.waitForPort).toHaveBeenCalledWith(
