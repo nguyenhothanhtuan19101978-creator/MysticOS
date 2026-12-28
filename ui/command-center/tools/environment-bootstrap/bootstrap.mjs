@@ -4,6 +4,8 @@ import { createPrivateKey, createPublicKey } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { connect as connectTls } from "node:tls";
+import { resolveServicePort } from "./services.manifest.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
@@ -74,7 +76,7 @@ function assertRuntime() {
   run("git", ["rev-parse", "--show-toplevel"]);
   log("Runtime and repository checks passed (Node " + node + ", npm " + npm + ").");
 }
-function loadProofConfig() {
+function loadProofConfig(vitePort) {
   const present = proofVariables.filter((name) => Boolean(process.env[name]?.trim()));
   if (present.length === 0) {
     if (process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE === "true") {
@@ -109,8 +111,15 @@ function loadProofConfig() {
       fail("Plain HTTP is allowed only for loopback Council bridge origins.");
     }
   }
-  const verifierPort = Number(process.env.MYSTICOS_REALITY_VERIFIER_PORT ?? "5174");
-  const bridgePort = Number(process.env.MYSTICOS_REALITY_COUNCIL_BRIDGE_PORT ?? "5175");
+  const configuredVerifierPort = process.env.MYSTICOS_REALITY_VERIFIER_PORT;
+  const defaultVerifierPort = resolveServicePort("reality-proof-verifier");
+  const verifierPort = configuredVerifierPort === undefined && defaultVerifierPort === vitePort
+    ? 5180
+    : Number(configuredVerifierPort ?? defaultVerifierPort);
+  if (verifierPort !== defaultVerifierPort) {
+    log("Reality Proof verifier port resolved to " + verifierPort + " to avoid the Vite port collision.");
+  }
+  const bridgePort = resolveServicePort("reality-proof-council-bridge");
   for (const [label, port] of [["verifier", verifierPort], ["Council bridge", bridgePort]]) {
     if (!Number.isInteger(port) || port < 1 || port > 65535) fail("Reality Proof " + label + " port must be a valid TCP port.");
   }
@@ -236,6 +245,110 @@ function startNode(args, label) {
   });
   return child;
 }
+function canConnect(port) {
+  return new Promise((resolvePromise) => {
+    const socket = createConnection({ host: "127.0.0.1", port });
+    socket.setTimeout(500);
+    socket.once("connect", () => { socket.destroy(); resolvePromise(true); });
+    socket.once("error", () => resolvePromise(false));
+    socket.once("timeout", () => { socket.destroy(); resolvePromise(false); });
+  });
+}
+function waitForTls(port, child, label) {
+  return new Promise((resolvePromise, reject) => {
+    let attempts = 0;
+    const check = () => {
+      if (stopping || (child && (child.exitCode !== null || child.signalCode !== null))) {
+        reject(new Error(label + " exited before HTTPS became ready."));
+        return;
+      }
+      const socket = connectTls({ host: "127.0.0.1", port, servername: "localhost", rejectUnauthorized: false });
+      socket.setTimeout(500);
+      socket.once("secureConnect", () => { socket.destroy(); resolvePromise(); });
+      const retry = () => {
+        socket.destroy();
+        attempts += 1;
+        if (attempts >= 300) reject(new Error(label + " did not become TLS-ready within 30 seconds."));
+        else setTimeout(check, 100);
+      };
+      socket.once("error", retry);
+      socket.once("timeout", retry);
+    };
+    check();
+  });
+}
+function runPowerShell(script) {
+  const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script], {
+    cwd: root, encoding: "utf8", windowsHide: true,
+  });
+  return result.error || result.status !== 0 ? null : (result.stdout ?? "").trim();
+}
+function getCaddyListenerPid(port) {
+  const result = spawnSync("netstat.exe", ["-ano", "-p", "tcp"], { encoding: "utf8", windowsHide: true });
+  if (result.status !== 0) return null;
+  for (const line of (result.stdout ?? "").split(/\r?\n/)) {
+    const match = line.match(/^\s*TCP\s+127\.0\.0\.1:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$/i);
+    if (match && Number(match[1]) === port) return Number(match[2]);
+  }
+  return null;
+}
+function inspectCaddyProcess(pid, configPath) {
+  const filter = pid === null ? "-Filter \"Name = 'caddy.exe'\"" : "-Filter \"ProcessId = " + pid + "\"";
+  const script = "$p = Get-CimInstance Win32_Process " + filter +
+    " | Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match 'caddy\\.exe.*run' -and $_.CommandLine -like '*" +
+    configPath + "*' } | Select-Object -First 1 ProcessId,Name,CommandLine; if ($p) { $p | ConvertTo-Json -Compress }";
+  const output = runPowerShell(script);
+  if (!output) return null;
+  try { return JSON.parse(output); } catch { return null; }
+}
+function startExternal(executable, args, label) {
+  const child = spawn(executable, args, { cwd: root, env: process.env, stdio: "inherit", windowsHide: false });
+  children.push(child);
+  child.once("exit", (code, signal) => {
+    if (!stopping) {
+      console.error("[mysticos-bootstrap] " + label + " exited unexpectedly.");
+      process.exitCode = code ?? (signal ? 1 : 0);
+      stopChildren();
+    }
+  });
+  return child;
+}
+async function startCaddyIngress(vitePort) {
+  if (process.platform !== "win32") return;
+  const configPath = resolve(root, "data", "auth-local", "caddy", "Caddyfile");
+  if (!existsSync(configPath)) {
+    log("Local Caddyfile is absent; HTTPS ingress is not enabled in this workspace.");
+    return;
+  }
+  const ingressPort = resolveServicePort("caddy-https-ingress");
+  if (ingressPort !== 5173 || vitePort !== 5174) {
+    fail("The approved local Caddy profile requires ingress 5173 and Vite upstream 5174.");
+  }
+  const where = spawnSync("where.exe", ["caddy.exe"], { encoding: "utf8", windowsHide: true });
+  const executable = process.env.MYSTICOS_CADDY_EXECUTABLE?.trim() ||
+    (where.status === 0 ? where.stdout.split(/\r?\n/).find(Boolean) : null);
+  if (!executable) fail("Caddyfile exists but caddy.exe could not be resolved from PATH.");
+  const validation = spawnSync(executable, ["validate", "--config", configPath, "--adapter", "caddyfile"], {
+    cwd: root, encoding: "utf8", windowsHide: true,
+  });
+  if (validation.error || validation.status !== 0) {
+    fail("Caddy rejected the local ingress configuration: " + (validation.stderr || validation.stdout || "validation failed").trim());
+  }
+  const pid = getCaddyListenerPid(ingressPort);
+  const processInfo = inspectCaddyProcess(pid, "data\\auth-local\\caddy\\Caddyfile");
+  const connected = await canConnect(ingressPort);
+  if (pid !== null || connected) {
+    if (!processInfo || (pid !== null && Number(processInfo.ProcessId) !== pid) || !connected) {
+      fail("Port 5173 is occupied but its owner is not the approved Caddy process; refusing to spawn or attach.");
+    }
+    log("Reusing the existing approved Caddy process (PID " + processInfo.ProcessId + "); it will not be stopped by this bootstrap.");
+    await waitForTls(ingressPort, null, "Existing Caddy ingress");
+    return;
+  }
+  const child = startExternal(executable, ["run", "--config", configPath, "--adapter", "caddyfile"], "Caddy HTTPS ingress");
+  await waitForTls(ingressPort, child, "Caddy HTTPS ingress");
+  log("Caddy HTTPS ingress is ready on 127.0.0.1:" + ingressPort + ".");
+}
 function stopChildren() {
   if (stopping) return;
   stopping = true;
@@ -249,7 +362,8 @@ process.once("SIGTERM", () => { stopChildren(); });
 async function main() {
   if (!["start", "check", "preview"].includes(mode)) fail("Usage: npm run mysticos:bootstrap [-- check|preview]");
   assertRuntime();
-  const proof = loadProofConfig();
+  const vitePort = resolveServicePort("vite");
+  const proof = loadProofConfig(vitePort);
   const founderAuth = loadFounderAuthConfig();
   const zalo = loadZaloConfig();
   if (zalo && !founderAuth) {
@@ -293,13 +407,14 @@ async function main() {
     log("Reality Proof Council bridge is listening on loopback port " + proof.bridgePort + ".");
     process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE = "true";
   }
-  const vitePort = Number(process.env.MYSTICOS_VITE_PORT ?? (mode === "preview" ? "4173" : "5173"));
-  if (!Number.isInteger(vitePort) || vitePort < 1 || vitePort > 65535) fail("MYSTICOS_VITE_PORT must be a valid TCP port.");
+  if (mode === "preview" && vitePort === 5173) fail("Preview must use port 4173 or an explicit MYSTICOS_VITE_PORT.");
+  if (proof && [proof.verifierPort, proof.bridgePort].includes(vitePort)) fail("Vite and Reality Proof services must use distinct TCP ports.");
   await assertPortAvailable(vitePort, mode === "preview" ? "Vite preview" : "Vite development server");
   const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
   if (!existsSync(viteWrapper)) fail("Existing Excel/Vite development launcher is missing.");
   log("Starting the existing Excel service and Vite launcher.");
   startNode([viteWrapper, ...(mode === "preview" ? ["preview"] : [])], "Vite/Excel development server");
+  if (mode === "start") await startCaddyIngress(vitePort);
 }
 main().catch((error) => {
   console.error("[mysticos-bootstrap] BLOCKED: " + (error instanceof Error ? error.message : String(error)));
