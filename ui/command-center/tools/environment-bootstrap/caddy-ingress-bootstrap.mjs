@@ -1,4 +1,7 @@
-import { reuseVerifiedCaddyIngress } from "./caddy-ingress-runtime.mjs";
+import {
+  hasApprovedCaddyRoute,
+  reuseVerifiedCaddyIngress,
+} from "./caddy-ingress-runtime.mjs";
 
 export async function readApprovedCaddyRuntimeConfig({
   adminPort = 2019,
@@ -21,43 +24,6 @@ export async function readApprovedCaddyRuntimeConfig({
   } catch {
     return false;
   }
-}
-
-function hasApprovedCaddyRoute(servers, ingressPort, vitePort) {
-  for (const server of Object.values(servers ?? {})) {
-    if (
-      !Array.isArray(server.listen) ||
-      !server.listen.includes("127.0.0.1:" + ingressPort)
-    )
-      continue;
-    const inspectRoutes = (routes, inheritedHostMatch = false) => {
-      for (const route of routes ?? []) {
-        const hostMatch =
-          inheritedHostMatch ||
-          (route.match ?? []).some((matcher) =>
-            (matcher.host ?? []).includes("localhost"),
-          );
-        for (const handler of route.handle ?? []) {
-          if (
-            hostMatch &&
-            handler.handler === "reverse_proxy" &&
-            (handler.upstreams ?? []).some(
-              (upstream) => upstream.dial === "127.0.0.1:" + vitePort,
-            )
-          )
-            return true;
-          if (
-            handler.handler === "subroute" &&
-            inspectRoutes(handler.routes, hostMatch)
-          )
-            return true;
-        }
-      }
-      return false;
-    };
-    if (inspectRoutes(server.routes)) return true;
-  }
-  return false;
 }
 
 export async function startCaddyIngress({
