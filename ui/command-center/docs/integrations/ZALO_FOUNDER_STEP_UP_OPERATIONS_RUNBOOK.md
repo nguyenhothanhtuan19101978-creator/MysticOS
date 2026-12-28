@@ -595,3 +595,31 @@ Official evidence (checked 2026-12-28):
 - Windows OS compatibility and installation guidance: https://learn.microsoft.com/dotnet/core/install/windows
 
 No SDK/runtime was installed or removed, no service or process was changed, and no project source or active runtime was modified by this audit.
+
+## 10. M2 Windows 11 26H2 identification — 2026-12-28 (supersedes OS NOT VERIFIED in section 9)
+
+Additional read-only PowerShell output supplied from M2 confirms:
+
+| Item | Exact observed value |
+|---|---|
+| Product | Microsoft Windows 11 Home Single Language |
+| Version | 10.0.26300 |
+| Display version | 26H2 |
+| Build | 26300 |
+| Architecture | 64-bit |
+| OperatingSystemSKU | 100 |
+| EditionID | CoreSingleLanguage |
+
+Microsoft's Windows release-health page lists Windows 11 26H2, build family 26300, as a General Availability Channel release beginning 2026-09-29. The support lifecycle table lists Home/Pro update support through 2028-10-10. This confirms the supplied product/version/build is consistent with the official Windows 11 26H2 release; do not classify this host as Windows 10 or apply Windows 10 LTSC/Enterprise restrictions.
+
+**.NET 10 compatibility remains NOT VERIFIED, not FAIL:** Microsoft's currently published .NET 10 supported-OS matrix enumerates Windows 11 26H1, 25H2, and 24H2 (plus selected 23H2 Enterprise/Education editions), but does not yet enumerate Windows 11 26H2. The supported-OS source was last updated 2026-09-28, one day before the Windows 11 26H2 GA availability date. The omission therefore leaves a documentation gap; it is not evidence that .NET 10 cannot execute on 26H2. Do not claim formal vendor support until Microsoft updates the matrix or provides an explicit compatibility statement.
+
+The SDK inventory remains unchanged: only .NET SDK 8.0.428 / runtime 8.0.34 were observed. Do not install .NET 10 solely on the assumption that the OS build match proves compatibility. The next safe step is to verify the supported-OS matrix again at implementation time and, if still omitted, obtain a documented Microsoft compatibility statement or use a supported Windows 11 release for the service-host target before deployment acceptance. A self-contained publish removes the target machine's shared-runtime prerequisite but does not itself establish OS vendor support.
+
+Official sources checked 2026-12-28:
+- Windows 11 supported client versions and lifecycle: https://learn.microsoft.com/windows/release-health/supported-versions-windows-client
+- Windows 11 release information / 26H2 build 26300: https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information
+- .NET 10 supported OS matrix: https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md
+- .NET 10 SDK 10.0.405 / runtime 10.0.16: https://dotnet.microsoft.com/en-us/download/dotnet/10.0
+
+No .NET SDK/runtime was installed or removed; no services, accounts, credentials, DPAPI data, directories, ACLs, or active processes were changed.
