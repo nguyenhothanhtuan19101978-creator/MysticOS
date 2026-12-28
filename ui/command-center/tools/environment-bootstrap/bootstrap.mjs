@@ -10,6 +10,7 @@ import {
   resolveServicePorts,
 } from "./services.manifest.mjs";
 import { startCaddyIngress as startCaddyIngressRuntime } from "./caddy-ingress-bootstrap.mjs";
+import { startBootstrapViteStack } from "./bootstrap-vite-startup.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageJson = JSON.parse(
@@ -671,24 +672,18 @@ async function main() {
   if (proof && [proof.verifierPort, proof.bridgePort].includes(vitePort))
     fail("Vite and Reality Proof services must use distinct TCP ports.");
   process.env.MYSTICOS_VITE_PORT = String(vitePort);
-  await assertPortAvailable(
+  await startBootstrapViteStack({
+    mode,
     vitePort,
-    mode === "preview" ? "Vite preview" : "Vite development server",
-  );
-  const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
-  if (!existsSync(viteWrapper))
-    fail("Existing Excel/Vite development launcher is missing.");
-  log("Starting the existing Excel service and Vite launcher.");
-  const viteLauncher = startNode(
-    [viteWrapper, ...(mode === "preview" ? ["preview"] : [])],
-    "Vite/Excel development server",
-  );
-  await waitForPort(
-    vitePort,
-    viteLauncher,
-    mode === "preview" ? "Vite preview" : "Vite development server",
-  );
-  if (mode === "start") await startCaddyIngress(vitePort);
+    root,
+    resolvePath: resolve,
+    existsSync,
+    assertPortAvailable,
+    startNode,
+    waitForPort,
+    startCaddyIngress,
+    log,
+  });
 }
 main().catch((error) => {
   console.error(
