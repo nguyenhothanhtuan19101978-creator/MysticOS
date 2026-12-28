@@ -163,3 +163,16 @@ Validation required before staging:
 7. Only after those gates and explicit account/ACL provisioning approval may an installer with plan output and rollback be considered.
 
 No WinSW package was downloaded or executed, no service XML was installed, and no Windows service/account/secret/data path/ACL/runtime was changed. This pin is a candidate for isolated staging, not a production acceptance or installation authorization.
+
+
+## WinSW 2.15.0 package and Node ESM verification — 2026-12-28
+
+The isolated M2 operator verification completed the non-installing package and Node artifact checks:
+
+- Official WinSW NUPKG SHA-256 matched the pinned release digest: `98e240169dcfe1a918fb19c0aa31e8eecef32c0df09d7a7112cc2b349ce8d09e`.
+- `lib/net462-full/WinSW.NET462.exe` exists; file version `2.15.0.0`; product version `2.15.0+944f999ca21ead4f0268f2934c6a704701565bba`.
+- Extracted executable Authenticode status is `NotSigned` (no signer certificate). The upstream GitHub release marks commit `944f999` verified/signed and publishes the matching package checksum. The checksum match verifies the package against the pinned release asset, not an Authenticode publisher signature on the EXE.
+- Founder and Zalo TypeScript entrypoints compiled to ESM; both passed `node --check`. The emitted tree contained 28 JavaScript files and the import-closure scan found zero external runtime imports.
+- Both emitted entrypoints passed isolated runtime readiness checks using synthetic credentials and temporary SQLite data. This is not an SCM service-session or production acceptance.
+
+**Still blocked:** WinSW Ctrl+C delivery and graceful Node/SQLite shutdown under SCM have not been tested. WinSW v2 documentation says it waits 15 seconds by default after attempting Ctrl+C before forced termination. The test harness's SIGTERM cleanup is not equivalent evidence. No WinSW command was executed, no service was installed, and no service account, secret, XML, ACL or production runtime was changed. Keep `installAuthorized=false` and `productionActivationAuthorized=false`.
