@@ -298,7 +298,6 @@ Source SHA hiện tại:
 - `WindowsWorkerLaunchPreflight.cs`: `8717bdeb1d46dd7d69726af672e9dc15c960d7d7`.
 - `WindowsWorkerTokenProvider.cs`: `c3b1dc11f6905c89a5bc7036def763255732e3dd`.
 - `MysticOS.WindowsSupervisor.csproj`: `62904b85ddbba7dd98981af6e2bef4847d4151a4`.
-
 ### Quyết định mới nhất — cài .NET 8 SDK x64
 
 Người dùng đã **cho phép cài .NET 8 SDK x64 trên M1**.
@@ -597,8 +596,7 @@ Usage: MysticOS.WindowsSupervisor.exe --windows-job-smoke
 - Điểm mạnh: tách descriptive measurement khỏi statistical validation; có preregistration, leakage controls, provenance/hash và lưu cả negative/blocked/inconclusive outcomes.
 - Các khoảng trống đã thấy trong tài liệu/source:
   1. Production adapter implementations/registry và application-owned workflow chưa được thiết lập đầy đủ.
-  2. Consensus dataset cần được bind với catalogue issuer/station và source evidence chính thức; không dùng fixtures làm dữ liệu production.
-  3. Forecast-specific evaluation cần proper scoring rules (ví dụ multiclass log-loss/Brier score khi phù hợp), calibration, baseline comparison và chronological untouched holdout.
+  2. Consensus dataset cần được bind với catalogue issuer/station và source evidence chính thức; không dùng fixtures làm dữ liệu production.  3. Forecast-specific evaluation cần proper scoring rules (ví dụ multiclass log-loss/Brier score khi phù hợp), calibration, baseline comparison và chronological untouched holdout.
   4. Research Workbench authorization cần protocol approval được xác thực và source-bound execution thực sự; UI readiness/caller boolean không phải authorization.
   5. Chưa có bằng chứng ngoài mẫu đủ để kết luận Mystic Number Lab có predictive edge thực tế.
 - Đánh giá định tính: thiết kế nghiên cứu/thống kê khoảng 8/10; mức trưởng thành dự báo thực tế khoảng 4/10. Đây là nhận định tư vấn, không phải kết quả benchmark.
@@ -898,7 +896,6 @@ P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 ## P1-A2 continuation handoff — Worker credential DPAPI migration PASS — 2026-12-27
 
 **This checkpoint is the current M1 credential status and supersedes older statements above that the LSA Secret was missing, DPAPI was only a fake-data probe, or the production credential provider still read LSA.** Historical LSA investigation remains recorded; the current production source has moved to DPAPI LocalMachine.
-
 ### Repository/source checkpoint
 
 - Repository: `nguyenhothanhtuan19101978-creator/MysticOS`
@@ -1197,7 +1194,6 @@ The current `xsmb-live-collector.ts` implementation's `normalizeTier()` accepts 
 The archive is a historical recovery from the XoSoVN history endpoint, not proof that the 2026-12-27 scheduled task completed. Task Scheduler still reports the previous run as terminated (`0x41306`), and Operational history remains unavailable. No task was rerun or changed.
 
 ### Current assessment
-
 **2026-12-27 historical XSMB data recovered to M2 as a separate archive: PASS (operator-reported). Production LIVE snapshot and scheduled collection success remain NOT VERIFIED.**
 
 Next: independently read back and validate the archive on M2, compare its content digest using Node's collector canonicalization, and separately decide whether to fix numeric API normalization in the collector. Preserve the recovered archive; do not overwrite the current LIVE snapshot.
@@ -1497,8 +1493,7 @@ The Caddy reuse branch has been isolated behind a dependency-injected runtime he
 Files added or changed:
 - `ui/command-center/tools/environment-bootstrap/caddy-ingress-runtime.mjs`
   - Exact process predicate: PID equality, case-sensitive `caddy.exe`, standalone `run` command token.
-  - Pure active-route predicate: listener `127.0.0.1:<ingress>`, host matcher `localhost`, reverse-proxy upstream `127.0.0.1:<vite>`; nested subroutes retain inherited host matching.
-  - Reuse orchestration is injected with the existing process/config/readiness adapters and fails closed for an occupied but unverifiable port.
+  - Pure active-route predicate: listener `127.0.0.1:<ingress>`, host matcher `localhost`, reverse-proxy upstream `127.0.0.1:<vite>`; nested subroutes retain inherited host matching.  - Reuse orchestration is injected with the existing process/config/readiness adapters and fails closed for an occupied but unverifiable port.
   - Existing Caddy is passed to TLS readiness with `child=null`; the helper has no child-registration or process-stop dependency.
 - `ui/command-center/tools/environment-bootstrap/caddy-ingress-runtime.test.mjs`
   - Eight focused tests cover exact executable/command identity, PID mismatch, missing/wrong host route, wrong upstream, occupied unverifiable port, verified reuse without child ownership, TLS readiness failure, and unused port.
@@ -1768,3 +1763,41 @@ Keep the full bootstrap/Vite integration **NOT VERIFIED** until a dedicated isol
 - Inspect whether the Excel service entrypoint fails during module loading, officecrypto-tool loading, local-service health import, environment validation or loopback listen. Do not assume a cause from the lone Node.js version banner; the current evidence does not identify it.
 - Do not modify production Caddy/Vite, change ports 5173/5174/2019, change credentials/ACL/identity/SQLite state, or alter the approved Caddy profile. Do not rerun the full E2E until the Excel failure is understood.
 - Keep Excel service readiness and Vite HTTP acceptance **FAIL / NOT VERIFIED** until the failure is resolved and a new isolated run provides explicit PASS markers for Bootstrap start, Excel TCP readiness, Vite HTTP 200 and process cleanup.
+
+## M2 Environment Bootstrap — isolated full-stack E2E acceptance — 2026-12-28
+
+### Fresh source and dependency verification
+
+- Fresh sparse checkout from GitHub `main`: **PASS**.
+- Exact checked-out HEAD: `7bd8c45ba02bf2e1ae8846094d5cedeb21165a80`.
+- Lockfile contains workspace `tools/excel-encryption-server` and `officecrypto-tool@0.0.19`: **PASS**.
+- Fresh `npm ci`: **PASS**, 445 packages installed.
+- `require.resolve('officecrypto-tool')`: **PASS**.
+- Workspace dependency tree confirms `mysticos-excel-encryption-service -> officecrypto-tool@0.0.19`: **PASS**.
+- Windows checkout initially reported long-path failures for three deeply nested source files. The isolated repository was configured with local `core.longpaths=true`; the three exact paths were restored from HEAD and verified present. No case-distinct README files were renamed.
+
+### Full bootstrap runtime acceptance — operator evidence
+
+The operator ran the real `tools/environment-bootstrap/bootstrap.mjs` entrypoint in the fresh isolated checkout:
+
+- Runtime: Node 24.18.0, npm 11.16.0.
+- Bootstrap preflight: **PASS**. Output explicitly states Reality Proof authority is unconfigured and remains fail-closed; Founder Auth and optional Zalo Login are unconfigured and unavailable.
+- Vite HTTP: **PASS**, HTTP 200 on isolated port `25174`.
+- Excel Encryption service readiness: **PASS**, `/_ops/ready` returned `{"status":"ready"}` on dynamically allocated loopback port `59226`.
+- Overall marker: `BOOTSTRAP_E2E=PASS`.
+- Test-owned process-tree cleanup: `E2E_PROCESS_TREE_CLEANUP=COMPLETE`.
+
+### Scope and safety
+
+- This is isolated full Bootstrap + Excel Encryption + Vite runtime evidence; it supersedes the earlier isolated E2E attempt 1 failure for the same acceptance boundary.
+- The isolated checkout omitted the production Caddyfile; therefore this run did not exercise the integrated Caddy ingress path. Caddy orchestrator reuse and spawn branches remain independently runtime **PASS** as documented above.
+- The active M2 production Caddy/Vite processes, production ports, production Caddyfile, credentials, ACLs, identity, SQLite data, scheduled tasks and live-capture state were not changed.
+- The test-owned process tree was cleaned up. No GitHub Actions CI was run.
+- M1 LotteryEvidenceCapture P1-A2 remains separate and **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+### Current conclusion and next action
+
+- Excel dependency lock/install: **PASS**.
+- Full isolated Bootstrap + Excel + Vite startup and readiness: **PASS**.
+- Caddy integrated into the same full-stack run: **NOT VERIFIED**; standalone Caddy orchestrator reuse/spawn runtime branches: **PASS**.
+- No further source change is indicated by this E2E result. The next bounded task is to verify the current `main` documentation state and preserve this checkpoint; do not rerun the completed E2E or gates absent a relevant source change.
