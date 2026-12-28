@@ -87,6 +87,39 @@ describe("Windows service staging manifest", () => {
     expect(result.errors.some(message => message.includes("dataRoots must be an array"))).toBe(true);
   });
 
+
+  it("pins WinSW 2.15.0 to the x64 .NET Framework executable for the auth services", () => {
+    expect(manifest.serviceAdapter.scope).toEqual([
+      "MysticOS-FounderAuth",
+      "MysticOS-ZaloAuth",
+    ]);
+    expect(manifest.serviceAdapter.package).toMatchObject({
+      format: "nupkg",
+      targetFramework: "net462",
+      minimumWindowsFramework: "4.6.2",
+      architecture: "x64",
+      executablePath: "lib/net462-full/WinSW.NET462.exe",
+      sha256: "98e240169dcfe1a918fb19c0aa31e8eecef32c0df09d7a7112cc2b349ce8d09e",
+    });
+    expect(manifest.serviceAdapter.installAuthorized).toBe(false);
+  });
+
+  it("rejects the unsupported .NET 8 self-contained wrapper target", () => {
+    const altered = structuredClone(manifest);
+    altered.serviceAdapter.package.targetFramework = "net8.0-windows";
+    altered.serviceAdapter.package.executablePath = "tools/WinSW-x64.exe";
+    const result = validateServiceManifest(altered, root);
+    expect(result.errors.some(message => message.includes("verified x64 WinSW .NET Framework executable"))).toBe(true);
+  });
+
+  it("keeps service-account credentials out of WinSW XML and requires an interactive prompt", () => {
+    const altered = structuredClone(manifest);
+    altered.serviceAdapter.credentialsEmbeddedInXml = true;
+    altered.serviceAdapter.accountProvisioning = "xml";
+    const result = validateServiceManifest(altered, root);
+    expect(result.errors.some(message => message.includes("interactive account prompting"))).toBe(true);
+  });
+
   it("rejects an invalid health-probe status type", () => {
     const altered = structuredClone(manifest);
     altered.services.find(service => service.id === "MysticOS-Caddy").healthProbe.status = null;
