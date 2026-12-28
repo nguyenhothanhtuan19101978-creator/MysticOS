@@ -791,3 +791,19 @@ Accordingly:
 The previously accepted nested WinSW → host → Node mechanics remain limited to `NT AUTHORITY\LocalService`. They do not establish that the actual Founder/Zalo accounts can launch the host or that cross-service access is denied.
 
 Next step is to prepare a complete corrected probe script, review its exact scope, then execute only the two approved temporary services. Keep the production install and activation manifest flags false. No production secret, service, data, ACL, or active Caddy/Vite process was changed by this probe attempt.
+
+## M2 dedicated service identity and synthetic DACL probe — 2026-12-29
+
+The approved M2 synthetic-only probe is now **PASS** under both dedicated local service accounts:
+
+- `MysticOSFounderSvc`: observed token SID `S-1-5-21-3057113196-2164262938-3280137893-1022`; `Founder_TOKEN_AND_DACL=PASS`; `OVERALL=PASS`.
+- `MysticOSZaloSvc`: observed token SID `S-1-5-21-3057113196-2164262938-3280137893-1023`; `Zalo_TOKEN_AND_DACL=PASS`; `OVERALL=PASS`.
+- Aggregate `SYNTHETIC_DACL_PROBE=PASS`.
+- Both exact temporary services were removed: `MysticOSFounderDaclProbe_REMOVED=PASS`, `MysticOSZaloDaclProbe_REMOVED=PASS`.
+
+The tested matrix includes own-payload read and write/create denial, cross-service payload denial, Founder private credential/session/nonce fixture isolation, Zalo synthetic SQLite DB/WAL/SHM file isolation, and Zalo read-only access to the synthetic Founder identity registry.
+
+Evidence is retained on M2 at:
+`C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`.
+
+This result validates only the synthetic NTFS access boundary under the actual dedicated account tokens. SQLite file access is not SQLite transaction/recovery validation. Production secrets, production data ACLs, DPAPI payload creation/rotation, production service installation/activation, live OAuth, and real account linking remain NOT VERIFIED / NOT AUTHORIZED. Do not change either production authorization flag. Separate no-orphan-process verification was not present in the supplied output.
