@@ -33,7 +33,7 @@ function createDependencies(overrides = {}) {
   const child = { exitCode: null, signalCode: null };
   const dependencies = {
     platform: "win32",
-    root: "C:\\mysticos-test",
+    root: "C:/mysticos-test",
     vitePort,
     approvedIngressPort: ingressPort,
     approvedVitePort: vitePort,
