@@ -396,6 +396,8 @@ async function main() {
     log("Zalo auth server is listening on loopback port " + zalo.port + ".");
   }
   if (proof) {
+    process.env.MYSTICOS_REALITY_VERIFIER_PORT = String(proof.verifierPort);
+    process.env.MYSTICOS_REALITY_COUNCIL_BRIDGE_PORT = String(proof.bridgePort);
     await assertPortAvailable(proof.verifierPort, "Reality Proof verifier");
     await assertPortAvailable(proof.bridgePort, "Reality Proof Council bridge");
     const tsx = resolve(root, "node_modules/tsx/dist/cli.mjs");
@@ -409,6 +411,7 @@ async function main() {
     process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE = "true";
   }
   if (proof && [proof.verifierPort, proof.bridgePort].includes(vitePort)) fail("Vite and Reality Proof services must use distinct TCP ports.");
+  process.env.MYSTICOS_VITE_PORT = String(vitePort);
   await assertPortAvailable(vitePort, mode === "preview" ? "Vite preview" : "Vite development server");
   const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
   if (!existsSync(viteWrapper)) fail("Existing Excel/Vite development launcher is missing.");
