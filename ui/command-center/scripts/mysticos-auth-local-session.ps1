@@ -205,19 +205,6 @@ else {
 }
 
 if (-not $RunDev.IsPresent) {
-        Stop-LocalAuth "Caddy is not listening on 127.0.0.1:5173. Start MysticOS with npm run dev or start the approved Caddy profile."
-    }
-    Write-Host "[INFO] Caddy is not running; the unified dev command will start the approved loopback Caddy profile."
-}
-else {
-    $ExistingCaddyProcess = Get-CimInstance Win32_Process -Filter ("ProcessId = " + [int]$CaddyListeners[0].OwningProcess)
-    if (-not $ExistingCaddyProcess -or $ExistingCaddyProcess.Name -cne "caddy.exe" -or $ExistingCaddyProcess.CommandLine -notmatch "caddy\.exe.*run") {
-        Stop-LocalAuth "Port 5173 is not owned by the expected Caddy process. Refusing to trust an unknown listener."
-    }
-    Write-Host "[PASS] Caddy is listening on loopback port 5173."
-}
-
-if (-not $RunDev.IsPresent) {
     $ViteListeners = Get-LoopbackListener -Port $VitePort
     if ($ViteListeners.Count -lt 1) {
         # Vite can also be hidden by transient Windows TCP state reporting.
@@ -255,7 +242,7 @@ if (-not $RunDev.IsPresent) {
     Write-Host "[PASS] HTTPS origin responds with a trusted certificate."
 }
 if ($RunDev.IsPresent) {
-    Write-Host "[INFO] Vite will be started by the unified dev bootstrap. Caddy loopback listener is already verified."
+    Write-Host "[INFO] Unified bootstrap owns Vite and Caddy lifecycle."
 }
 
 # Load the local-only Auth settings into this PowerShell process.
