@@ -626,6 +626,7 @@ internal static class WindowsWorkerTokenProvider
 
             using (impersonationToken)
             {
+                Console.WriteLine("WORKER_ACCESS_CHECK_SCOPE=RESTRICTED_TOKEN_DACL_CHECK; PATH_TRAVERSE_PRIVILEGE_AND_MIC_REPORTED_SEPARATELY");
                 var targets = new List<(string Path, bool IsDirectory)>();
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -640,7 +641,7 @@ internal static class WindowsWorkerTokenProvider
 
                 void AddDirectoryChain(string path)
                 {
-                    var current = new DirectoryInfo(Path.GetFullPath(path));
+                    DirectoryInfo? current = new(Path.GetFullPath(path));
                     while (current is not null)
                     {
                         Add(current.FullName, true);
@@ -838,7 +839,7 @@ internal static class WindowsWorkerTokenProvider
             var sddl = Marshal.PtrToStringUni(sddlPointer, checked((int)length))
                 ?? string.Empty;
             Console.WriteLine(
-                $"WORKER_PATH_MIC;PATH={path};SDDL={(string.IsNullOrEmpty(sddl) ? "NONE" : sddl)}");
+                $"WORKER_PATH_MIC;PATH={path};SDDL={(string.IsNullOrEmpty(sddl) ? "NONE" : sddl.TrimEnd('\0'))}");
         }
         finally
         {
