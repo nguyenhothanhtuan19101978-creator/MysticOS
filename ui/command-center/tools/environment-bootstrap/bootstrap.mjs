@@ -289,9 +289,12 @@ function getCaddyListenerPid(port) {
 }
 function inspectCaddyProcess(pid, configPath) {
   const filter = pid === null ? "-Filter \"Name = 'caddy.exe'\"" : "-Filter \"ProcessId = " + pid + "\"";
-  const script = "$p = Get-CimInstance Win32_Process " + filter +
-    " | Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match 'caddy\\.exe.*run' -and $_.CommandLine -like '*" +
-    configPath + "*' } | Select-Object -First 1 ProcessId,Name,CommandLine; if ($p) { $p | ConvertTo-Json -Compress }";
+  const configPathBase64 = Buffer.from(resolve(configPath), "utf16le").toString("base64");
+  const script = "$expectedConfig = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('" + configPathBase64 + "')); " +
+    "$configPattern = '(?i)(?:^|\s)--config\s+"' + [regex]::Escape($expectedConfig) + '"?(?=\s|$)'; " +
+    "$p = Get-CimInstance Win32_Process " + filter +
+    " | Where-Object { $_.Name -ceq 'caddy.exe' -and $_.CommandLine -match '(?i)\bcaddy\.exe"?\s+run\b' -and $_.CommandLine -match $configPattern } " +
+    "| Select-Object -First 1 ProcessId,Name,CommandLine; if ($p) { $p | ConvertTo-Json -Compress }";
   const output = runPowerShell(script);
   if (!output) return null;
   try { return JSON.parse(output); } catch { return null; }
@@ -330,7 +333,7 @@ async function startCaddyIngress(vitePort) {
     fail("Caddy rejected the local ingress configuration: " + (validation.stderr || validation.stdout || "validation failed").trim());
   }
   const pid = getCaddyListenerPid(ingressPort);
-  const processInfo = inspectCaddyProcess(pid, "Caddyfile");
+  const processInfo = inspectCaddyProcess(pid, configPath);
   const connected = await canConnect(ingressPort);
   if (pid !== null || connected || processInfo) {
     if (!processInfo || (pid !== null && Number(processInfo.ProcessId) !== pid)) {
