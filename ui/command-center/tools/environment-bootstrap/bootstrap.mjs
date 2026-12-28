@@ -587,8 +587,9 @@ async function startCaddyIngress(vitePort) {
   const connected = await canConnect(ingressPort);
   if (pid !== null || connected || processInfo) {
     if (
+      pid === null ||
       !processInfo ||
-      (pid !== null && Number(processInfo.ProcessId) !== pid)
+      Number(processInfo.ProcessId) !== pid
     ) {
       fail(
         "Port 5173 is occupied but its owner is not the approved Caddy process; refusing to spawn or attach.",
