@@ -231,3 +231,22 @@ The operator separately authorized temporary SCM DACL probes using synthetic dat
 Before execution, correct the cleanup interpolation, place reports beneath the corresponding role-writable result directories, and quote path-bearing service arguments containing spaces. The probe must verify actual token SID, own payload read/no-write, opposite payload denial, Founder private credential/session/nonce isolation, Zalo DB/WAL/SHM access, and Zalo read-only access to the synthetic Founder registry.
 
 The prior nested SCM lifecycle acceptance remains valid only for `NT AUTHORITY\LocalService`; do not attribute it to these dedicated accounts. No production service, real secret, production ACL/database, or Caddy/Vite process was changed by the account/probe preparation. Keep manifest flags `installAuthorized=false` and `productionActivationAuthorized=false`.
+
+## M2 dedicated-account SCM/DACL probe result — 2026-12-29
+
+The previously NOT RUN dedicated-account synthetic probe has now executed successfully on M2:
+
+| Acceptance | Result |
+|---|---|
+| Founder service-token SID | `S-1-5-21-3057113196-2164262938-3280137893-1022` — PASS |
+| Founder synthetic access assertions | `Founder_TOKEN_AND_DACL=PASS`, `OVERALL=PASS` |
+| Zalo service-token SID | `S-1-5-21-3057113196-2164262938-3280137893-1023` — PASS |
+| Zalo synthetic access assertions | `Zalo_TOKEN_AND_DACL=PASS`, `OVERALL=PASS` |
+| Aggregate | `SYNTHETIC_DACL_PROBE=PASS` |
+| Exact temporary service removal | Both Founder and Zalo `_REMOVED=PASS` |
+
+The test was limited to synthetic fixtures and the two approved temporary SCM services. It verifies the tested token identities and filesystem ACL matrix, including cross-payload isolation, Founder-private fixture isolation, Zalo DB/WAL/SHM fixture isolation, and Zalo read-only access to the Founder identity registry.
+
+Retained evidence: `C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`.
+
+The provided result does not separately establish process-tree/orphan absence, DPAPI unprotection of real payloads, SQLite engine/recovery behavior, or production SCM operation. Both temporary services were removed from SCM. Production service installation and activation remain unauthorized; manifest flags remain false.
