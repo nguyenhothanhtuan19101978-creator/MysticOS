@@ -528,7 +528,10 @@ async function hasApprovedCaddyRuntimeConfig(ingressPort, vitePort) {
   try {
     const response = await fetch(
       "http://127.0.0.1:2019/config/apps/http/servers",
-      { signal: AbortSignal.timeout(1500) },
+      {
+        headers: { Origin: "http://127.0.0.1:2019" },
+        signal: AbortSignal.timeout(1500),
+      },
     );
     if (!response.ok) return false;
     const servers = await response.json();
