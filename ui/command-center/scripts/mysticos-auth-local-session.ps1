@@ -193,10 +193,8 @@ else {
     foreach ($Candidate in $CaddyCandidates) {
         $EndpointRows = @(Get-LoopbackProcessEndpoint -Port $CaddyPort -ProcessId ([int]$Candidate.ProcessId))
         $TcpReady = Test-LoopbackTcpConnection -Port $CaddyPort
-        if ($TcpReady) {
-            if ($EndpointRows.Count -gt 0) {
-                Write-Host "[INFO] Caddy endpoint ownership corroborated by Windows TCP endpoint rows."
-            }
+        if ($TcpReady -and $EndpointRows.Count -gt 0) {
+            Write-Host "[INFO] Caddy endpoint ownership corroborated by Windows TCP endpoint rows."
             $ExistingCaddyProcess = $Candidate
             $CaddyListeners = @([pscustomobject]@{
                 LocalAddress = "127.0.0.1"; LocalPort = $CaddyPort
@@ -231,10 +229,8 @@ if (-not $RunDev.IsPresent) {
         foreach ($Candidate in $ViteCandidates) {
             $EndpointRows = @(Get-LoopbackProcessEndpoint -Port $VitePort -ProcessId ([int]$Candidate.ProcessId))
             $TcpReady = Test-LoopbackTcpConnection -Port $VitePort
-            if ($TcpReady) {
-                if ($EndpointRows.Count -gt 0) {
-                    Write-Host "[INFO] Vite endpoint ownership corroborated by Windows TCP endpoint rows."
-                }
+            if ($TcpReady -and $EndpointRows.Count -gt 0) {
+                Write-Host "[INFO] Vite endpoint ownership corroborated by Windows TCP endpoint rows."
                 $ViteListeners = @([pscustomobject]@{
                     LocalAddress = "127.0.0.1"; LocalPort = $VitePort
                     State = "VerifiedByProcessAndTcp"; OwningProcess = [int]$Candidate.ProcessId
