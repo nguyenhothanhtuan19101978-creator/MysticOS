@@ -1532,3 +1532,49 @@ On M2, fast-forward the existing workspace to `origin/main` without stashing, re
 ### Scope boundary
 
 No changes to active M2 Caddy/Vite services or ports. No broad test suite, GitHub Actions, runtime config edits, service lifecycle changes, credentials, ACLs, identities, Reality Proof trust material, SQLite, scheduled tasks or live capture. M1 P1-A2 remains separate and OPEN — NOT PASS — PRODUCTION BLOCKED.
+
+
+## M2 Environment Bootstrap — isolated Caddy reuse runtime acceptance — 2026-12-28
+
+### Production source correction
+
+- The production Admin API adapter in `ui/command-center/tools/environment-bootstrap/bootstrap.mjs` now sends `Origin: http://127.0.0.1:2019` when reading `/config/apps/http/servers`.
+- Reason established from runtime logs: Caddy 2.11.9 rejected Node fetch requests carrying `Sec-Fetch-Mode: cors` but no `Origin`, returning HTTP 403. The adapter previously converted this into an unverifiable route result and failed closed.
+- Source commit published directly on `main`: `9a76aaa62f111c0fb91872ff38bf71caf5d48147` — `fix: send trusted origin to Caddy admin API`.
+- M2 fast-forwarded from `526af8b6a` to `9a76aaa62`. Formatting was applied locally; the resulting source matched the remote/index, so no additional local source commit was created. Existing `docs/readme.md` and `release-backups/` were preserved and excluded.
+- Targeted local checks reported: Prettier PASS after format; ESLint PASS; Node syntax check PASS; `caddy-ingress-runtime.test.mjs` 8/8 PASS. The attempted local commit correctly failed with “no changes added to commit”; no empty commit was created and no additional push was needed for this source fix.
+
+### Isolated runtime acceptance — operator output
+
+A test-owned Caddy 2.11.9 process was launched by the temporary harness on isolated ports:
+- HTTPS ingress: `127.0.0.1:25173`
+- HTTP upstream: `127.0.0.1:25174`
+- Admin API: `127.0.0.1:25179`
+- Test-owned Caddy PID: `18356`
+
+Final operator markers:
+- `REUSE_LOG=Reusing the verified Caddy process (PID 18356)...`
+- `TEST_CADDY_PID=18356`
+- `TEST_CADDY_ROUTE=PASS`
+- `TEST_CADDY_TLS_HTTP=200`
+- `CADDY_ISOLATED_REUSE=PASS`
+- `HARNESS_EXIT=0`
+- `NEW_CADDY_TRUST_CERTIFICATES=0`
+
+Conclusion: **isolated helper runtime reuse path PASS**. The helper identified the exact test-owned Caddy process, verified the approved localhost ingress route and upstream, passed TLS readiness, and reused the process without treating it as a bootstrap-managed child. The harness's cleanup returned successfully. This is not an execution of the complete `bootstrap.mjs` production startup sequence, and it does not establish end-to-end production bootstrap acceptance.
+
+### Trust-store observation and safety boundary
+
+- The harness was changed to use Caddy global option `skip_install_trust`; the final run added zero Caddy certificates to `CurrentUser\\Root`.
+- A prior failed harness run had already resulted in a Caddy root certificate with thumbprint `9B95E96CEDF5E6994AAE06489A525378F89D744D` in `Cert:\\CurrentUser\\Root` (NotBefore 2026-12-28 08:26:52). A second Caddy root certificate, `64F9029B7C2823E2B16868D9D49514A5C4D9BA66`, had NotBefore 2026-11-21 and predates this harness run.
+- Neither certificate was deleted or modified. The origin/source of the older certificate remains independent of this test; the newer thumbprint remains present and requires a separately authorized trust-store cleanup decision if removal is desired.
+- The active MysticOS Caddy/Vite processes on production ports 5173/5174 were not used, stopped, killed, restarted or reconfigured. The harness used only its isolated test ports and temporary data/config directories.
+
+### Remaining scope
+
+- Caddy helper runtime reuse acceptance: **PASS**.
+- Targeted source checks: **PASS** as recorded above.
+- Full production `bootstrap.mjs` startup/reuse sequence: **NOT VERIFIED**; normal startup still checks Vite port availability before reaching Caddy reuse, and the current active Vite owns 5174.
+- No GitHub Actions CI was run or monitored.
+- Preserve `docs/readme.md`, `release-backups/`, existing stashes and other unrelated local work. Do not remove trust-store certificates without explicit authorization.
+- M1 LotteryEvidenceCapture P1-A2 remains separate and **OPEN — NOT PASS — PRODUCTION BLOCKED**.
