@@ -1637,3 +1637,50 @@ Conclusion: **the extracted production `startCaddyIngress()` reuse branch is run
 - M1 LotteryEvidenceCapture P1-A2 remains a separate workstream and **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 
 Next bounded action: exercise the extracted `startCaddyIngress()` spawn-new-Caddy branch with the same isolated ports, temporary config/storage and test-owned process cleanup. Only after that branch passes should the Caddy orchestrator be considered runtime-verified for both reuse and spawn paths; full bootstrap/Vite launch remains a separate acceptance boundary.
+
+
+## M2 Environment Bootstrap — production Caddy orchestrator spawn branch runtime acceptance — 2026-12-28
+
+### Isolated runtime evidence — operator output
+
+The extracted production `startCaddyIngress()` module was exercised with an unused isolated ingress port and a test-owned Caddy process:
+- Ingress: `127.0.0.1:25373`.
+- HTTP upstream: `127.0.0.1:25374`.
+- Admin API: `127.0.0.1:25379`.
+- Temporary Caddyfile and isolated APPDATA/LOCALAPPDATA/XDG storage.
+- Caddy global `skip_install_trust` option was enabled; no new CurrentUser Caddy root certificate was observed.
+
+Operator-supplied output markers:
+- `CADDY_SPAWN_ORCHESTRATOR=PASS`
+- `CADDY_ORCHESTRATOR_STATE=started`
+- `TEST_CADDY_PID=8912`
+- `TEST_CADDY_SPAWN_COUNT=1`
+- `TEST_CADDY_ROUTE=PASS`
+- `TEST_CADDY_TLS_HTTP=200`
+- `TEST_CADDY_UPSTREAM_BODY=PASS`
+- Node harness `HARNESS_EXIT=0`
+- Outer PowerShell post-run checks: `CADDY_TEST_CLEANUP=True`, `NEW_CADDY_TRUST_CERTIFICATES=0`.
+
+Conclusion: **the extracted production `startCaddyIngress()` spawn-new-Caddy branch is runtime PASS**. The orchestrator called its injected `startExternal` exactly once, waited for TLS, exposed the approved localhost route/upstream, and served the expected upstream body over HTTPS.
+
+### Cleanup marker clarification
+
+The Node harness also printed `CADDY_TEST_CLEANUP=false` from its own final log expression. That expression used string concatenation with `||` without parentheses, so the emitted value did not represent the child process exit state reliably. The outer PowerShell verification ran after the harness returned and independently enumerated the three test listeners and Caddy processes whose command line contained the exact temporary Caddyfile; it reported `CADDY_TEST_CLEANUP=True`. No test-owned listener or matching Caddy process remained. Do not interpret the inner false string as evidence of a surviving process.
+
+Subsequent PowerShell errors in the operator transcript occurred because status-marker output lines and the literal PowerShell prompt were submitted as commands after the harness had completed. They were not additional harness/runtime failures.
+
+### Combined Caddy ingress runtime status
+
+- Caddy helper reuse branch: **PASS**.
+- Extracted production orchestrator reuse branch: **PASS**.
+- Extracted production orchestrator spawn branch: **PASS**.
+- Targeted gates for current source version: Prettier, ESLint, Node syntax and Vitest 2 files / 19 tests **PASS**; `mysticos:bootstrap:check` **PASS**.
+- Full `bootstrap.mjs main()` start including Vite launcher: **NOT VERIFIED**. Do not run against the active M2 Vite port 5174.
+- The temporary spawn process and ports 25373/25374/25379 were independently confirmed cleaned up. No new Caddy trust certificate was added.
+- The older Caddy root certificate from a prior harness run remains in `Cert:\\CurrentUser\\Root`; do not delete either historical certificate without separate approval.
+- Active production Caddy/Vite was not stopped, killed, restarted or reconfigured. No GitHub Actions CI was run.
+- M1 LotteryEvidenceCapture P1-A2 remains separate and **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+### Next action
+
+The two branches of the extracted Caddy ingress orchestrator are runtime-verified. Do not rerun these tests or their gates without a relevant source change. The only remaining boundary in this Caddy workstream is full `bootstrap.mjs main()` + Vite startup integration; leave it **NOT VERIFIED** while the currently active Vite owns port 5174. If future verification is required, first create a dedicated end-to-end bootstrap harness that controls the Vite launcher and Caddy runtime together on isolated ports and supplies temporary service configuration without reading or mutating production auth/SQLite/credential data. Do not use the live M2 workspace's normal start command to force the test.
