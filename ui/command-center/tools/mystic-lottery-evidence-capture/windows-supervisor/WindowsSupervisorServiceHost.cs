@@ -187,7 +187,7 @@ public static class WindowsSupervisorServiceHost
                 using var workerConnectionStop =
                     CancellationTokenSource.CreateLinkedTokenSource(startupStop.Token);
                 var workerConnectionTask = commandPipeServer.WaitForWorkerConnectionAsync(
-                    worker, workerConnectionStop.Token);
+                    worker, workerConnectionStop.Token, phase => stage = phase);
                 var workerConnectionTimeoutTask = Task.Delay(
                     TimeSpan.FromSeconds(30), startupStop.Token);
                 var connectionCompletion = await Task.WhenAny(
