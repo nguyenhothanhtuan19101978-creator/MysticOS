@@ -623,3 +623,90 @@ Official sources checked 2026-12-28:
 - .NET 10 SDK 10.0.405 / runtime 10.0.16: https://dotnet.microsoft.com/en-us/download/dotnet/10.0
 
 No .NET SDK/runtime was installed or removed; no services, accounts, credentials, DPAPI data, directories, ACLs, or active processes were changed.
+
+## 12. M2 service-wrapper implementation decision — WinSW .NET Framework build
+
+**This section supersedes the earlier .NET 10 Worker Service preference in section 8 for M2.** The repository's existing Windows 11 Operations Manager architecture already calls for a pinned WinSW wrapper; use that established SCM adapter rather than introducing a second custom service manager.
+
+### 12.1 Selected candidate
+
+- Wrapper: WinSW stable 2.x, release `v2.15.0`, release commit `944f999` (GitHub reports the tag commit as verified/signed).
+- Distribution: official release asset `WinSW.2.15.0.nupkg`.
+- Pinned package SHA-256: `98e240169dcfe1a918fb19c0aa31e8eecef32c0df09d7a7112cc2b349ce8d09e`.
+- Executable inside package: `lib/net462-full/WinSW.NET462.exe`.
+- Target framework: `.NET Framework 4.6.2` (`net462`); M2 Windows 11 26H2 is expected to have .NET Framework 4.8.1 as an in-place compatible runtime, subject to the host registry check below.
+- Scope: only `MysticOS-FounderAuth` and `MysticOS-ZaloAuth` in this Zalo workstream. Each receives its own renamed copy of the wrapper, XML configuration, service identity, Node process, data boundary, logs, and independent SCM recovery policy.
+
+The upstream WinSW v2.15.0 NuGet specification explicitly maps the .NET Framework executable to `lib/net462-full/WinSW.NET462.exe`; its project targets `net462` and `net8.0-windows`. Do **not** use `tools/WinSW-x64.exe` for this host: that self-contained asset is the .NET 8 target, which is out of support since 2026-11-10. Do not use a Debug executable. The official stable release and NuGet asset hash are pinned in `config/windows-services.manifest.json`; validation tests reject a substitution with the .NET 8 executable or a different package digest.
+
+Official upstream evidence:
+- Release v2.15.0 and asset checksums: https://github.com/winsw/winsw/releases/tag/v2.15.0
+- Versioned NuGet specification identifying the `net462-full` executable: https://raw.githubusercontent.com/winsw/winsw/v2.15.0/WinSW.nuspec
+- Versioned project targets: https://raw.githubusercontent.com/winsw/winsw/v2.15.0/src/WinSW/WinSW.csproj
+- .NET 8 end-of-support report in WinSW project: https://github.com/winsw/winsw/issues/1555
+- .NET Framework 4.8.1 is included from Windows 11 22H2 onward: https://learn.microsoft.com/en-us/dotnet/framework/install/on-windows-and-server
+
+### 12.2 Host compatibility gate
+
+M2 is confirmed as Windows 11 Home Single Language 26H2 x64, build 26300. The .NET 10 Worker Service path remains unused because the current published .NET 10 OS matrix does not yet list 26H2. That is a vendor-support documentation gap, not proof of runtime incompatibility.
+
+WinSW's `net462` build has a separate and appropriate framework prerequisite. Before staging the wrapper, verify the actual .NET Framework release value on M2:
+
+- Registry key: `HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full`
+- Value: `Release` (REG_DWORD)
+- Minimum accepted value: `533320` (4.8.1 or later).
+
+Microsoft documents the Release DWORD detection method and minimum threshold. Do not infer the registry value from Windows edition/build; verify it. No .NET 10 SDK installation is required for the WinSW .NET Framework executable.
+
+Official detection reference: https://learn.microsoft.com/en-us/dotnet/framework/install/how-to-determine-which-versions-are-installed
+
+### 12.3 SCM account and XML policy
+
+- Keep the two service definitions fully independent. Do not create one shared parent service or register the development bootstrap as a production service.
+- Use WinSW's interactive installer option `install /p` to enter the pre-created dedicated local service account and password at the protected provisioning console. The WinSW v2.15.0 installation guide documents the `/p` prompt.
+- Do not include a `<serviceaccount>` password in XML, do not pass a password in command-line arguments, and do not put credentials into an environment file or service manifest.
+- The service accounts must be provisioned separately and explicitly before registration; wrapper installation does not approve account creation, group membership, user-right assignment, or NTFS ACLs.
+- Keep staging start mode Manual. Keep recovery policy unset until crash/restart behavior and the chosen bounded recovery sequence are tested and approved.
+- WinSW v2.15.0 added `requiredPrivileges`. Apply an allowlist only after collecting each service's real token and proving the minimum required privilege set; do not guess the list or grant extra privileges to make startup pass.
+- Store no secret values in XML `<env>` elements. A protected per-service secret bootstrap is a separate requirement before production launch. The earlier section 8 DPAPI proposal is not implemented or approved for use yet.
+
+Versioned upstream configuration and install references:
+- https://raw.githubusercontent.com/winsw/winsw/v2.15.0/doc/installation.md
+- https://raw.githubusercontent.com/winsw/winsw/v2.15.0/doc/xmlConfigFile.md
+
+### 12.4 Graceful-stop contract
+
+WinSW v2 sends Ctrl+C to a console process and, by default, waits up to 15 seconds before forcibly terminating it; `<stoptimeout>` changes that wait. Both Node entrypoints already register SIGINT/SIGTERM handlers that close HTTP resources and SQLite stores. This source-level match is promising but is **not** runtime acceptance.
+
+Before any staging service is enabled:
+1. Verify WinSW Stop sends a signal that the Node process actually receives under the Windows service session.
+2. Verify Founder and Zalo each close their HTTP server and SQLite DB/WAL handles before the timeout.
+3. Verify no forced termination occurs on the normal shutdown path.
+4. Set and test an explicit stop timeout based on observed shutdown duration.
+5. Verify a child process crash is reflected as a service failure and affects only its own service.
+6. Verify bounded SCM recovery and a stable stopped/manual terminal state after the approved retry budget.
+
+### 12.5 Production Node artifact remains a blocker
+
+The current npm scripts launch TypeScript through `tsx`, which is a development dependency. Do not use `npm run founder:auth-server`, `npm run zalo:auth-server`, or `tsx` as the final production service command.
+
+Before writing service XML, build a dedicated production artifact for the two entrypoints with the TypeScript compiler, preserving the relative ESM output structure and a generated `package.json` with `"type": "module"`. The reviewed import closure for both service entrypoints and their `auth-contracts` dependencies uses Node built-ins and repository-local modules; no third-party runtime package import was found in that closure. Node 24.18.x is then the runtime. Verify the emitted tree and start/stop behavior from an isolated deployment directory before staging.
+
+The protected secret bootstrap must inject only the variables owned by that service. Do not pass secret material through WinSW XML, arguments, logs, or repository files. Founder and Zalo must continue to have distinct secret payloads; the shared step-up protocol keys are copied only to the two service boundaries where the protocol requires matching values.
+
+### 12.6 Current implementation boundary
+
+Committed staging changes:
+- `config/windows-services.manifest.json` now pins WinSW 2.15.0 NuGet package digest, .NET Framework executable path, x64 architecture, and Founder/Zalo-only scope.
+- `scripts/validate-windows-service-manifest.mjs` validates the exact adapter pin, the non-installable state, interactive account prompt policy, and the no-password-in-XML rule.
+- `tools/ops/windows-service-manifest.test.ts` includes regression cases for wrapper substitution and secret-in-XML regressions.
+
+Still NOT DONE:
+- Verify the .NET Framework Release DWORD on M2.
+- Stage/extract the official NuGet package and verify its SHA-256 on the controlled staging machine, then verify the executable's Authenticode signature and file version.
+- Build and test the production Founder/Zalo ESM artifacts.
+- Design/test the per-service DPAPI secret bootstrap.
+- Produce service XML only after release/data paths and service identity names are reviewed.
+- Perform staging-only WinSW install/start/stop acceptance after the service accounts, secret paths and ACLs are separately approved.
+
+No WinSW package was downloaded or executed; no account, service, secret, directory, ACL, or active M2 process was changed by this decision.
