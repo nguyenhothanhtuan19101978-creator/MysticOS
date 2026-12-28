@@ -92,10 +92,16 @@ export function resolveServicePort(serviceId, environment = process.env) {
   return port;
 }
 
-export function resolveServicePorts({ mode = "start", environment = process.env, caddyEnabled = false } = {}) {
+export function resolveServicePorts({
+  mode = "start",
+  environment = process.env,
+  caddyEnabled = false,
+} = {}) {
   const vitePort = resolveServicePort("vite", {
     ...environment,
-    MYSTICOS_VITE_PORT: environment.MYSTICOS_VITE_PORT ?? (mode === "preview" ? "4173" : caddyEnabled ? "5174" : "5173"),
+    MYSTICOS_VITE_PORT:
+      environment.MYSTICOS_VITE_PORT ??
+      (mode === "preview" ? "4173" : caddyEnabled ? "5174" : "5173"),
   });
   const configuredVerifierPort = environment.MYSTICOS_REALITY_VERIFIER_PORT;
   let verifierPort = resolveServicePort("reality-proof-verifier", environment);
@@ -109,5 +115,10 @@ export function resolveServicePorts({ mode = "start", environment = process.env,
   if ([vitePort, verifierPort, bridgePort].some((port, index, ports) => ports.indexOf(port) !== index)) {
     throw new Error("Vite and Reality Proof services must use distinct TCP ports.");
   }
-  return Object.freeze({ vitePort, verifierPort, bridgePort, caddyPort: resolveServicePort("caddy-https-ingress", environment) });
+  return Object.freeze({
+    vitePort,
+    verifierPort,
+    bridgePort,
+    caddyPort: resolveServicePort("caddy-https-ingress", environment),
+  });
 }
