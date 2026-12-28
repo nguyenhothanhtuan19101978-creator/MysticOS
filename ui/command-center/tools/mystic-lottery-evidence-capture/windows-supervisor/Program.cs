@@ -5,6 +5,23 @@ using MysticOS.WindowsSupervisor;
 if (args.Length == 1 && args[0] == "--service")
     return WindowsSupervisorServiceHost.Run();
 
+if (args.Length == 1 && args[0] == "--windows-deployment-trust-verify")
+{
+    try
+    {
+        _ = WindowsDeploymentTrustLoader.LoadAndVerify();
+        Console.WriteLine("WINDOWS_DEPLOYMENT_TRUST_SIGNATURE=PASS");
+        Console.WriteLine("WINDOWS_DEPLOYMENT_ARTIFACT_HASHES=PASS");
+        Console.WriteLine("WINDOWS_DEPLOYMENT_TRUST_VERIFY_ONLY=PASS");
+        return 0;
+    }
+    catch (Exception error)
+    {
+        Console.Error.WriteLine($"WINDOWS_DEPLOYMENT_TRUST_VERIFY_ONLY=FAIL:{error.GetType().Name}:{error.Message}");
+        return 1;
+    }
+}
+
 if (args.Length == 3 && args[0] == "--job-crash-owner-probe")
 {
     var registry = new WindowsProcessIncarnationRegistry(args[1]);
