@@ -217,3 +217,25 @@ Microsoft's well-known SID reference identifies S-1-2-0 as Local and S-1-2-1 as 
 Do not broaden AllowedGroups to absorb these SIDs. Preserve fail-closed behavior while investigating provenance and access-check impact. Treat authorization groups, primary group, logon SID, authentication identity and integrity SID as distinct policy categories.
 
 P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Credential migration/read-probe PASS does not imply successful restricted-token acquisition or Worker launch.
+<!-- P1-A2-M1-REAL-WORKER-TOKEN-ONLY-PASS-2026-12-28 -->
+## M1 real DPAPI credential-to-restricted-Worker-token acquisition — PASS — 2026-12-28
+
+This checkpoint supersedes the earlier statement that real LogonUser/AcquireRestrictedPrimaryToken remained unverified.
+
+Source under test: main commit 1bbd1af0abc3741478299dc1f5446e3cccff3b59; WindowsWorkerTokenProvider.cs blob 061bcdff8ea2340dfd4826939486880fd2bb6f0b.
+
+Operator supplied the following one-shot Supervisor diagnostic results:
+
+- WORKER_CREDENTIAL_DPAPI_READ=PASS.
+- WORKER_LOGON_BATCH=PASS.
+- Worker primary group SID S-1-5-21-3186558592-541748550-4220945294-513; SessionId 0; AuthenticationId 0x00000000006B7959.
+- TokenGroups count 12, including the separately classified Local, Console Logon, This Organization and NTLM Authentication SIDs, one Logon SID S-1-5-5-0-7043416 (0xC0000007), and Medium integrity S-1-16-8192 (0x00000060).
+- WORKER_TOKEN_GROUP_POLICY=PASS.
+- WORKER_TOKEN_RESTRICTED_SID_POLICY=PASS.
+- WORKER_TOKEN_PRIVILEGE_POLICY=PASS.
+- WORKER_TOKEN_INTEGRITY_POLICY=PASS.
+- WORKER_TOKEN_HANDLE_CLOSED=PASS.
+- WORKER_TOKEN_ONLY_PROBE=PASS.
+- Supervisor final state: Stopped.
+
+This proves the migrated DPAPI credential read, local Batch authentication, actual Worker token validation, restricted primary-token creation, restricted SID/privilege/integrity verification, and token handle closure. It is limited to token acquisition/validation. No Worker process, Node process, pipe relay or capture was started. Worker launch and live capture remain separate approval boundaries. Overall P1-A2 remains OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED.
