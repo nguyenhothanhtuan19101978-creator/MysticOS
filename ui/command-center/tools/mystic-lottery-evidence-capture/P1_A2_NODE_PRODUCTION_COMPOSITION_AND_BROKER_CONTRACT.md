@@ -882,3 +882,39 @@ S-1-5-15 remains unexplained given the independently observed WORKGROUP and dsre
 The earlier real Supervisor-context token-only attempt failed closed on S-1-2-1. The updated code has not yet been exercised against a newly acquired real Worker token. The current PASS covers compilation and synthetic policy smoke only. No Worker process was launched, Node was not started, no READY/control/publication relay was tested, and no capture ran. No account, credential, user-right, ACL, service configuration or restricting SID change occurred. Supervisor remains Stopped.
 
 Next controlled boundary: obtain separate explicit approval for one real Worker token-only acquisition/validation using this updated source; close the token, do not create a Worker process, and return the service to Stopped. Any Worker process/Node launch, broker lifecycle test and live capture require separate authorization. P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.
+<!-- P1-A2-M1-REAL-WORKER-TOKEN-ONLY-PASS-2026-12-28 -->
+## 9.11 M1 real Worker token-only acquisition and restricted-token validation — PASS — 2026-12-28
+
+This section supersedes the prior real-acquisition failure statement in §9.9 and the pending real-token test in §9.10 as the latest execution result. Historical evidence is retained.
+
+### Exact source under test
+
+- main commit: 1bbd1af0abc3741478299dc1f5446e3cccff3b59.
+- WindowsWorkerTokenProvider.cs blob SHA: 061bcdff8ea2340dfd4826939486880fd2bb6f0b.
+
+### Operator-supplied M1 runtime evidence
+
+- Primary group: S-1-5-21-3186558592-541748550-4220945294-513.
+- Token SessionId 0; AuthenticationId 0x00000000006B7959.
+- TokenGroups count 12. The four context SIDs remain S-1-2-0, S-1-2-1, S-1-5-15 and S-1-5-64-10, all observed with 0x00000007. Logon SID S-1-5-5-0-7043416 has 0xC0000007. Medium integrity S-1-16-8192 has 0x00000060. Primary group and the five existing authorization groups retain 0x00000007.
+- WORKER_CREDENTIAL_DPAPI_READ=PASS.
+- WORKER_LOGON_BATCH=PASS.
+- WORKER_TOKEN_GROUP_POLICY=PASS.
+- WORKER_TOKEN_RESTRICTED_SID_POLICY=PASS.
+- WORKER_TOKEN_PRIVILEGE_POLICY=PASS.
+- WORKER_TOKEN_INTEGRITY_POLICY=PASS.
+- WORKER_TOKEN_HANDLE_CLOSED=PASS.
+- WORKER_TOKEN_ONLY_PROBE=PASS; REAL_WORKER_TOKEN_ONLY_PROBE=PASS.
+- SUPERVISOR_FINAL_STATE=Stopped.
+
+### Gate interpretation
+
+The real token-only path calls AcquireRestrictedPrimaryToken(): it reads the DPAPI credential, authenticates the local Worker using LOGON32_LOGON_BATCH, validates TokenUser/TokenPrimaryGroup/TokenGroups, creates a restricted primary token with exactly the Worker SID and BUILTIN\Users as restricting SIDs, applies Medium integrity, and verifies the restricted token's SID, privilege and integrity policy. The probe disposes the resulting token handle before reporting PASS. This closes the real token acquisition and restricted-token validation gate on M1.
+
+The one-shot probe path exits before deployment trust loading, Job/session initialization, named-pipe setup, worker launch and READY relay. The service then reports Stopped. The Start-Service error is consistent with that intentional diagnostic exit and must not be interpreted as a failed token probe when the diagnostic markers above are present.
+
+### Unchanged security contract and remaining gates
+
+The five-SID authorization allowlist, exact Worker SID + BUILTIN\Users restricting SID set, privilege allowlist, Batch logon mode, Medium integrity requirement and all ACL/credential/service configuration remain unchanged. No Worker process or Node process was created. No pipe relay, READY, graceful STOP or lottery/XOSOMB capture was tested. S-1-5-15 provenance remains unexplained; classification of its observed SID/attributes does not claim to explain its origin or grant it application authorization.
+
+Next: obtain separate approval before Worker process launch and broker lifecycle acceptance. Obtain a distinct approval before any live capture. Supervisor final state is Stopped. P1-A2 real token-only gate is PASS; overall P1-A2 remains OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED.
