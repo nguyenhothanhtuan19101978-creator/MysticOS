@@ -486,3 +486,86 @@ The following remain open and must be resolved before any privileged host change
 7. Staging acceptance evidence for OAuth callback/TLS/proxy, Founder step-up, replay rejection, account-linking authority, backup/restore, and revocation.
 
 **Current M2 evidence remains unchanged:** the read-only audit reported 0/8 Founder variables, 0/7 Zalo variables, no step-up keys, no matching Windows services, and no listeners on ports 5176/5179 in the audited PowerShell context. This is not proof that another process environment is empty, but it is sufficient to classify the audited configuration as not provisioned. No account, service, credential, directory, database, or ACL change is authorized by this specification.
+
+## 8. Windows service host and secret delivery — preferred design, not yet implemented
+
+### 8.1 Launcher decision
+
+**Preferred implementation: one native .NET 10 Worker Service host per Node authentication service.** This is a deployment design recommendation; it does not authorize building, publishing, installing, or starting either service.
+
+The repository entrypoints currently run through `tsx` scripts and the development bootstrap manifest marks Founder Auth and Zalo Auth as bootstrap-managed processes. They are not currently SCM-aware Windows service executables. Do not register the Node entrypoints, `npm.cmd`, or the development bootstrap directly with SCM and treat that as production supervision.
+
+Build two separately configured host executables:
+
+- `MysticOS.FounderAuth.Service.exe` — SCM service identity and child Node process dedicated to Founder Auth.
+- `MysticOS.ZaloAuth.Service.exe` — SCM service identity and child Node process dedicated to Zalo Auth.
+
+Target `.NET 10` on `win-x64`, using `Microsoft.Extensions.Hosting.WindowsServices` and `AddWindowsService`. Publish each as a self-contained single-file executable so the M2 host does not need a separately installed .NET runtime. The SDK is still required on the controlled build machine. The service host is a small supervisor only; business authentication, OAuth, sessions, SQLite, and protocol logic remain in the existing Node services.
+
+**Framework baseline:** as of 2026-12-28, .NET 8 and .NET 9 reached end of support on 2026-11-10. .NET 10 is active LTS through 2028-11-14. Do not create a new production host targeting .NET 8 merely because another machine previously installed SDK 8.0.428. Verify M2 and build-host prerequisites independently.
+
+Official references:
+- https://learn.microsoft.com/dotnet/core/extensions/windows-service
+- https://learn.microsoft.com/powershell/module/microsoft.powershell.management/new-service
+- https://dotnet.microsoft.com/en-us/platform/support/policy
+
+### 8.2 SCM registration and identity
+
+Register each published host executable as its own `WIN32_OWN_PROCESS` service. Use the native `New-Service` cmdlet with an interactive `PSCredential` supplied at provisioning time (for example, obtained through `Get-Credential`) to bind the exact dedicated local service account. Do not put local-account passwords in scripts, command-line arguments, XML, environment variables, or source control. The service account name/password lifecycle remains subject to the approval gates in section 7.6.
+
+- Stage the two services in Manual start mode until all acceptance checks pass. Production Automatic/Delayed Start is a later release decision.
+- Install binaries under an administrator-controlled application directory. Service identities receive read/execute only; they must not be able to replace the host executable, Node runtime, or deployed JavaScript.
+- Configure each service's failure recovery independently. A child Node process that exits unexpectedly must cause its own service host to terminate with a non-zero exit so SCM recovery can act. A planned SCM stop must remain a normal zero-exit shutdown.
+- Use bounded restart attempts/backoff with a final stopped/manual state. Never configure reboot as an authentication-service recovery action.
+- Do not declare Zalo as an SCM dependency on Founder if that would couple service lifecycle. The operational start order is Founder first, then Zalo; if Founder is unavailable, Zalo's Founder step-up/link handoff must fail closed while Zalo's independent OAuth process remains separately supervised.
+- Do not install one shared supervisor service for both children. Each SCM service owns exactly one Node child and one service identity.
+
+### 8.3 Child process contract
+
+Each host must:
+
+1. Use absolute paths for `node.exe`, the deployed JavaScript entrypoint, configuration, and working directory. Do not rely on a developer PATH or a mounted drive.
+2. Use `ProcessStartInfo` with shell execution disabled and a structured argument list. Do not invoke `npm.cmd`, PowerShell command strings, or `cmd.exe` in the production process chain.
+3. Launch the compiled JavaScript deployment artifact, not the TypeScript source through the development-only `tsx` dependency. Build and verify isolated production artifacts for each service before deployment.
+4. Construct a minimal child environment from an explicit allowlist. Do not inherit the interactive administrator's environment or dump the environment for diagnostics.
+5. Redirect stdout/stderr to a protected, bounded log destination. Never log App Secret Key, Founder credential content, service keys, cookies, OAuth codes, access tokens, or environment values.
+6. On SCM stop/shutdown, send Node a graceful termination signal and wait for its existing shutdown handler to close HTTP and SQLite resources. Only after a bounded timeout may the host terminate the child process tree; that forced path must be logged as a shutdown failure.
+7. Treat any unexpected child exit (including an unexpected zero exit while the service was meant to remain active) as a service failure. Do not silently leave a running but unserviced host.
+8. Never stop, restart, or reconfigure the sibling service as a side effect of child failure or recovery.
+
+### 8.4 Application secret delivery
+
+Do not place secret values in `New-Service` binary paths, SCM registry environment values, machine-wide environment variables, command-line arguments, plaintext service XML, `.env` files, or logs.
+
+Preferred candidate for staging evaluation:
+
+- Store each service's secret payload in its own DPAPI-protected file using Windows `DataProtectionScope.LocalMachine`, plus a strict NTFS DACL granting read access only to that service account and the designated platform recovery principals.
+- The corresponding .NET host reads and decrypts its own payload in memory, validates required fields, and passes only the required values to its Node child process environment. Do not persist plaintext after provisioning.
+- Produce separate encrypted payload files for Founder and Zalo even where the protocol requires the same logical step-up signing/service key bytes. Each service account must be unable to read the other's encrypted payload or private files.
+- Keep non-secret path/port/origin configuration separate from secret material. Validate the exact environment variable names against the Node entrypoints before producing a payload.
+- Make provisioning and rotation an explicit privileged operation with backup/recovery and redacted output. Never print secret values or encoded DPAPI blobs to the terminal.
+
+**DPAPI limitation:** LocalMachine scope binds protected data to the computer, not to one service SID. Microsoft documents that any process on that computer can unprotect the blob if it can obtain the ciphertext. Therefore the per-service NTFS DACL is a mandatory confidentiality boundary; DPAPI LocalMachine alone is not service-identity isolation and does not protect against a local administrator. A CurrentUser DPAPI variant may be evaluated only after service-account profile loading and recovery behavior are explicitly tested.
+
+Official reference:
+- https://learn.microsoft.com/dotnet/api/system.security.cryptography.dataprotectionscope
+
+### 8.5 Founder identity registry read-only exception
+
+The current `SqliteFounderIdentityReadOnlyResolver` opens the registry with `DatabaseSync(..., { readOnly: true })`, sets `PRAGMA query_only = ON`, validates the expected schema, and verifies the audit hash chain. It does not create the database, migrate the schema, or change journal mode.
+
+The resolver's source comment explicitly requires the writable Founder owner to keep WAL sidecars available when Zalo opens the registry. Therefore the final NTFS design must grant Zalo only the minimum read/traverse access needed for the existing registry, WAL, and SHM artifacts. Do not grant Zalo write access to the Founder data directory or registry as a workaround. Prove this against the actual M2 SQLite journal mode and Node runtime in isolated staging before accepting the ACL design.
+
+### 8.6 Launcher and secret-host acceptance gates
+
+Before any SCM installation or credential provisioning:
+
+1. Read-only inventory of M2 Windows edition/build/architecture, installed .NET SDK/runtime, Node executable path/version, and npm version.
+2. Build both .NET 10 host executables on a controlled build machine; verify signatures/hashes and reproducible deployment manifest.
+3. Test each host in an isolated workspace with a synthetic non-secret environment and temporary SQLite data.
+4. Verify SCM start/stop/shutdown, Node child PID ownership, process-tree cleanup, unexpected child exit → non-zero host exit → bounded SCM recovery, and no sibling-service restart.
+5. Verify DPAPI decrypt succeeds only for the intended service path under the intended service account; verify the other service identity is denied by NTFS ACL; verify plaintext is not present in files, arguments, logs, or machine-wide environment.
+6. Verify the Founder registry read-only/WAL/SHM access without granting write rights to Zalo.
+7. Verify both Node services bind only to loopback and run under their exact expected local account SIDs.
+
+**Current status:** native service hosts are not implemented; .NET 10 availability on M2 is not verified; no services/accounts/credentials/DPAPI blobs/ACLs have been provisioned. The preferred design does not change the approved architecture of two independent services and two independent local service accounts.
