@@ -83,7 +83,12 @@ export function resolveServicePort(serviceId, environment = process.env) {
   const service = MYSTICOS_SERVICES.find(({ id }) => id === serviceId);
   if (!service) throw new Error("Unknown MysticOS service: " + serviceId);
   const raw = environment[service.portEnv];
-  if ((raw === undefined || raw === "") && service.defaultPort === null) return null;
+  if (
+    (raw === undefined || raw === "") &&
+    service.defaultPort === null
+  ) {
+    return null;
+  }
   if (raw === undefined || raw === "") return service.defaultPort;
   const port = Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -105,15 +110,29 @@ export function resolveServicePorts({
   });
   const configuredVerifierPort = environment.MYSTICOS_REALITY_VERIFIER_PORT;
   let verifierPort = resolveServicePort("reality-proof-verifier", environment);
-  const bridgePort = resolveServicePort("reality-proof-council-bridge", environment);
+  const bridgePort = resolveServicePort(
+    "reality-proof-council-bridge",
+    environment,
+  );
   if (verifierPort === vitePort) {
-    if (configuredVerifierPort !== undefined && configuredVerifierPort !== "") {
-      throw new Error("MYSTICOS_REALITY_VERIFIER_PORT conflicts with the Vite port.");
+    if (
+      configuredVerifierPort !== undefined &&
+      configuredVerifierPort !== ""
+    ) {
+      throw new Error(
+        "MYSTICOS_REALITY_VERIFIER_PORT conflicts with the Vite port.",
+      );
     }
     verifierPort = 5180;
   }
-  if ([vitePort, verifierPort, bridgePort].some((port, index, ports) => ports.indexOf(port) !== index)) {
-    throw new Error("Vite and Reality Proof services must use distinct TCP ports.");
+  if (
+    [vitePort, verifierPort, bridgePort].some(
+      (port, index, ports) => ports.indexOf(port) !== index,
+    )
+  ) {
+    throw new Error(
+      "Vite and Reality Proof services must use distinct TCP ports.",
+    );
   }
   return Object.freeze({
     vitePort,
