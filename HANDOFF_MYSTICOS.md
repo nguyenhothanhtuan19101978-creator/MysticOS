@@ -1876,3 +1876,15 @@ The separately authorized temporary Windows service-session probe completed both
 This confirms WinSW v2.15.0 can deliver Ctrl+C to a Node console child in the tested isolated Windows service session, wait for graceful exit, and force-terminate a child that deliberately ignores Ctrl+C after the configured timeout. It does **not** verify the Founder/Zalo dedicated local service accounts, DPAPI secret bootstrap, production XML, service-specific ACLs, SQLite shutdown/backup behavior, independent recovery policy, live OAuth, or production account linking. No Founder/Zalo production service, account, credential, database, ACL, Caddy/Vite process, or port was changed. Keep installAuthorized=false and productionActivationAuthorized=false; no GitHub Actions CI was run.
 
 Next bounded work: review/approve the per-service secret bootstrap and deployment identities/ACLs before preparing any Founder/Zalo staging service definitions. Preserve the two-independent-service architecture.
+
+
+## M2 Founder/Zalo DPAPI bootstrap design checkpoint — 2026-12-28
+
+- New source-grounded specification: `ui/command-center/docs/WINDOWS_SERVICE_SECRET_BOOTSTRAP_DESIGN.md`.
+- Recommended candidate: .NET Framework console bootstrap host as WinSW's direct child; machine-DPAPI protected per-service payload; separate Founder/Zalo secret directories and strict service-SID DACLs; minimal child environment to Node ESM; no secrets in XML, argv, global environment, plaintext file, or logs.
+- Source distinctions recorded: Founder credential file contains a verifier record and remains its own ACL-protected object; Zalo App Secret is used as HKDF input; optional step-up signing/service keys are separate values and copied to both payloads only when that feature is enabled.
+- LocalMachine DPAPI is not service-SID encryption: Microsoft documents any process on the computer can unprotect it. DACL is mandatory; SYSTEM and local Administrators are trusted recovery principals. CurrentUser scope awaits service-profile/password-rotation validation.
+- WinSW process-tree audit found parent-first is the v2.15.0 default. The nested host→Node candidate must set `stopparentprocessfirst=false` and be tested; direct WinSW→Node SCM graceful/timeout mechanics alone do not prove the nested design.
+- This is a design checkpoint, not an approval. No host source, service account, secret, DPAPI payload, ACL, service XML, database, or production process was created or modified. Manifest authorization flags remain false.
+
+Next bounded action: implement/build the host only in an isolated workspace after the design and threat-model choices are approved; validate synthetic DPAPI payloads, cross-service read denial, minimal environment, and the nested WinSW→host→Node graceful/timeout lifecycle before any staging installation.
