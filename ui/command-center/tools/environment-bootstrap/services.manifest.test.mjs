@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { resolveServicePort, resolveServicePorts } from "./services.manifest.mjs";
+import {
+  resolveServicePort,
+  resolveServicePorts,
+} from "./services.manifest.mjs";
 
 describe("MysticOS service port manifest", () => {
   it("preserves the default development ports when Caddy is disabled", () => {
@@ -11,14 +14,19 @@ describe("MysticOS service port manifest", () => {
     });
   });
 
-  it("reserves 5174 for Vite and moves the default verifier to 5180 for the Caddy profile", () => {
-    expect(resolveServicePorts({ caddyEnabled: true, environment: {} })).toEqual({
-      vitePort: 5174,
-      verifierPort: 5180,
-      bridgePort: 5175,
-      caddyPort: 5173,
-    });
-  });
+  it(
+    "reserves 5174 for Vite and moves the default verifier to 5180 for the Caddy profile",
+    () => {
+      expect(
+        resolveServicePorts({ caddyEnabled: true, environment: {} }),
+      ).toEqual({
+        vitePort: 5174,
+        verifierPort: 5180,
+        bridgePort: 5175,
+        caddyPort: 5173,
+      });
+    },
+  );
 
   it("uses the preview port without changing the Reality Proof defaults", () => {
     expect(resolveServicePorts({ mode: "preview", environment: {} })).toEqual({
