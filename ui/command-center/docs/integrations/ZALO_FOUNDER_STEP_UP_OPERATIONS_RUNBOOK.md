@@ -727,3 +727,15 @@ The following non-installing acceptance checks were completed in the isolated `M
 WinSW v2's documented default stop behavior attempts Ctrl+C for a console process, waits up to 15 seconds, then may forcibly terminate it. The Node isolated harness's SIGTERM cleanup does not prove that WinSW delivers Ctrl+C to the child in a Windows service session or that HTTP and SQLite resources close before timeout. This requires a separately authorized isolated SCM service-session test.
 
 No WinSW command was executed, no service XML was installed, and no service account, secret, ACL, production database, or active M2 service was changed. Keep staging and production installation unauthorized; manifest flags remain false. The two-service identity and data-separation architecture remains unchanged.
+
+
+## 12.8 M2 isolated WinSW SCM stop acceptance — 2026-12-28
+
+The authorized temporary Windows service-session probe now verifies WinSW 2.15.0 stop mechanics:
+
+- **Graceful Ctrl+C:** Node received Ctrl+C, closed the HTTP listener and exited cleanly; measured **1.02 s**.
+- **Configured timeout:** the corrected retry waited for Node readiness, then Node logged receipt of Ctrl+C and deliberately ignored it. With <stoptimeout>5sec</stoptimeout>, WinSW logged child-process termination and completion. Measured stop duration: **5.55 s**.
+- Retry service uninstall and child-process absence checks passed. Evidence logs were retained in C:\ProgramData\MysticOS-WinSW-Probe-268f70f891d7\retry-de3a1954.
+- The initial, pre-readiness timeout attempt was inconclusive and is excluded. Its original probe directory remains on disk; diagnostic evidence found no matching service or probe process at that check.
+
+This closes only the isolated wrapper/SCM signal and timeout mechanics gate. The probe did not use the approved dedicated Founder/Zalo local service identities and did not exercise production ESM service entrypoints, DPAPI secret delivery, production service XML, ACLs, SQLite shutdown/restore, independent recovery, OAuth callback/TLS/proxy, or live Founder↔Zalo linking. Production remains blocked. Do not change installAuthorized=false or productionActivationAuthorized=false based on this test. No production service/account/secret/data/ACL or active M2 process was changed.
