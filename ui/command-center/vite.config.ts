@@ -49,7 +49,9 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
     closeBundle() {
       const sourceRevision = resolveReleaseId();
       if (!transformedReleaseId || transformedReleaseId !== sourceRevision) {
-        throw new Error("The release marker does not match the build source revision.");
+        throw new Error(
+          "The release marker does not match the build source revision.",
+        );
       }
       const distDirectory = resolve(process.cwd(), "dist");
       const metadataDirectory = resolve(process.cwd(), "release-metadata");
