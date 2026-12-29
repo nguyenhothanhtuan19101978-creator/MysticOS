@@ -6,7 +6,11 @@ import { verifyIndependentBuildProvenance } from "./independent-build-provenance
 
 const sourceRevision = "a".repeat(40);
 const releaseHtml = injectMysticosReleaseMarker(
-  "<!doctype html><html><head><title>command-center</title></head><body></body></html>",
+  [
+    "<!doctype html>",
+    "<html><head><title>command-center</title></head>",
+    "<body></body></html>",
+  ].join(""),
   sourceRevision,
 );
 const indexBytes = new TextEncoder().encode(releaseHtml);
@@ -58,7 +62,9 @@ async function verifyIndex(bytes: Uint8Array) {
 }
 
 describe("release marker build-integrity binding", () => {
-  it("verifies index.html with the immutable release marker in the complete artifact inventory", async () => {
+  it(
+    "verifies index.html with the immutable release marker in the complete artifact inventory",
+    async () => {
     const result = await verifyIndex(indexBytes);
     expect(result.verified).toBe(true);
     expect(result.verifiedFileCount).toBe(1);
@@ -67,7 +73,9 @@ describe("release marker build-integrity binding", () => {
     );
   });
 
-  it("rejects a changed or removed release marker through the existing integrity verifier", async () => {
+  it(
+    "rejects a changed or removed release marker through the existing integrity verifier",
+    async () => {
     const changedHtml = releaseHtml.replace(sourceRevision, "b".repeat(40));
     const changedBytes = new TextEncoder().encode(changedHtml);
     await expect(verifyIndex(changedBytes)).rejects.toThrow(
