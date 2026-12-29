@@ -1,11 +1,19 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, readdir, rm } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   collectXSMBBackfill,
   collectXSMBLive,
+  backfillXSMBArchivesOnly,
   runCollector,
   validateXSMBRecord,
   XOSOVN_DATE_URL,
@@ -45,6 +53,21 @@ const record = (date: string, data: unknown = tiers) => ({
 
 const response = (data: unknown) =>
   ({ ok: true, status: 200, json: async () => ({ data }) }) as Response;
+
+function archiveSnapshot(date: string, results: typeof tiers) {
+  const canonical = JSON.stringify({ drawDate: date, results });
+  return {
+    schemaVersion: 1,
+    source: "LIVE",
+    provider: "XoSoVN",
+    sourceUrl: `${XOSOVN_DATE_URL}?date=${encodeURIComponent(providerDate(date))}&limit=1`,
+    drawDate: date,
+    fetchedAt: "2026-12-30T12:00:00.000Z",
+    contentHash: `sha256:${createHash("sha256").update(canonical).digest("hex")}`,
+    resultCount: 27,
+    results,
+  };
+}
 
 function windowFetcher(
   overrides: ReadonlyMap<string, unknown> = new Map(),
@@ -346,6 +369,108 @@ describe("XSMB live collector", () => {
       ).rejects.toThrow();
       await expect(readFile(outputPath, "utf8")).rejects.toThrow();
       expect(await readdir(archiveDirectory)).toContain("xsmb-2026-12-26.json");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("backfills 30 completed dates without mutating latest, status, or existing matching archives", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "xsmb-archive-only-"));
+    const archiveDirectory = join(directory, "archive");
+    const outputPath = join(directory, "xsmb-latest.json");
+    const statusPath = join(directory, "xsmb-collector-status.json");
+    const now = new Date("2026-12-30T12:00:00.000Z");
+    try {
+      await mkdir(archiveDirectory, { recursive: true });
+      const existingPath = join(archiveDirectory, "xsmb-2026-12-27.json");
+      const original = `${JSON.stringify(archiveSnapshot("2026-12-27", tiers), null, 2)}\n`;
+      await writeFile(existingPath, original, "utf8");
+      await writeFile(outputPath, "latest-preserve-me", "utf8");
+      await writeFile(statusPath, "status-preserve-me", "utf8");
+
+      const { report, reportPath } = await backfillXSMBArchivesOnly({
+        fetcher: windowFetcher(),
+        now,
+        days: 30,
+        archiveDirectory,
+        reportDirectory: directory,
+      });
+
+      expect(report.requestedDates).toHaveLength(30);
+      expect(report.created).toHaveLength(29);
+      expect(report.unchanged).toHaveLength(1);
+      expect(report.conflicts).toHaveLength(0);
+      expect(report.unavailable).toHaveLength(0);
+      expect(await readdir(archiveDirectory)).toHaveLength(30);
+      expect(await readFile(existingPath, "utf8")).toBe(original);
+      expect(await readFile(outputPath, "utf8")).toBe("latest-preserve-me");
+      expect(await readFile(statusPath, "utf8")).toBe("status-preserve-me");
+      expect(reportPath.startsWith(directory)).toBe(true);
+      expect(JSON.parse(await readFile(reportPath, "utf8"))).toMatchObject({
+        mode: "ARCHIVE_ONLY",
+        provenance: "SINGLE_SOURCE_ARCHIVE",
+      });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("records a legacy recovery archive conflict without creating a replacement or changing the archive", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "xsmb-archive-conflict-"));
+    const archiveDirectory = join(directory, "archive");
+    const now = new Date("2026-12-30T12:00:00.000Z");
+    try {
+      await mkdir(archiveDirectory, { recursive: true });
+      const date = "2026-12-27";
+      const legacyResults = Object.fromEntries(
+        Object.entries(tiers).map(([tier, values]) => [
+          tier,
+          values.map((value) => value.padStart(5, "0")),
+        ]),
+      ) as typeof tiers;
+      const original = `${JSON.stringify(archiveSnapshot(date, legacyResults), null, 2)}\n`;
+      const existingPath = join(archiveDirectory, `xsmb-${date}.json`);
+      await writeFile(existingPath, original, "utf8");
+
+      const { report } = await backfillXSMBArchivesOnly({
+        fetcher: windowFetcher(),
+        now,
+        days: 10,
+        archiveDirectory,
+        reportDirectory: directory,
+      });
+
+      expect(report.conflicts).toHaveLength(1);
+      expect(report.conflicts[0]).toMatchObject({
+        drawDate: date,
+        reason: "EXISTING_CONTENT_DIFFERS",
+      });
+      expect(await readFile(existingPath, "utf8")).toBe(original);
+      expect(
+        (await readdir(archiveDirectory)).filter((name) => name.includes(date)),
+      ).toEqual([`xsmb-${date}.json`]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("records unpublished dates and continues collecting the other completed dates", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "xsmb-archive-missing-"));
+    const archiveDirectory = join(directory, "archive");
+    try {
+      const fetcher = windowFetcher(new Map([["2026-12-25", null]]));
+      const { report } = await backfillXSMBArchivesOnly({
+        fetcher,
+        now: new Date("2026-12-30T12:00:00.000Z"),
+        days: 10,
+        archiveDirectory,
+        reportDirectory: directory,
+      });
+
+      expect(report.unavailable).toHaveLength(1);
+      expect(report.unavailable[0]?.drawDate).toBe("2026-12-25");
+      expect(report.created).toHaveLength(9);
+      expect(await readdir(archiveDirectory)).toHaveLength(9);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

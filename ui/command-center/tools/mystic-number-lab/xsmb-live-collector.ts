@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   link,
   mkdir,
+  readdir,
   readFile,
   rename,
   unlink,
@@ -56,6 +57,48 @@ interface CollectorOptions {
   readonly now?: Date;
   readonly outputPath?: string;
   readonly archiveDirectory?: string;
+}
+
+export interface XSMBArchiveHistoryBackfillReport {
+  readonly schemaVersion: 1;
+  readonly mode: "ARCHIVE_ONLY";
+  readonly provenance: "SINGLE_SOURCE_ARCHIVE";
+  readonly startedAt: string;
+  readonly completedAt: string;
+  readonly requestedDates: readonly string[];
+  readonly created: readonly {
+    readonly drawDate: string;
+    readonly archivePath: string;
+    readonly archiveFileHash: string;
+    readonly contentHash: string;
+  }[];
+  readonly unchanged: readonly {
+    readonly drawDate: string;
+    readonly archivePath: string;
+    readonly archiveFileHash: string;
+    readonly contentHash: string;
+  }[];
+  readonly conflicts: readonly {
+    readonly drawDate: string;
+    readonly archivePath: string;
+    readonly existingArchiveFileHash: string;
+    readonly existingContentHash: string | null;
+    readonly fetchedContentHash: string;
+    readonly reason: string;
+  }[];
+  readonly unavailable: readonly {
+    readonly drawDate: string;
+    readonly reason: string;
+  }[];
+  readonly errors: readonly {
+    readonly drawDate: string;
+    readonly reason: string;
+  }[];
+}
+
+interface XSMBArchiveHistoryBackfillOptions extends CollectorOptions {
+  readonly days?: number;
+  readonly reportDirectory?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -457,6 +500,234 @@ async function writeArchiveCreateOnly(
       `XSMB immutable archive version collision for ${snapshot.drawDate}.`,
     );
   }
+}
+
+function archiveHistoryDates(today: string, days: number): string[] {
+  if (!Number.isSafeInteger(days) || days < 1 || days > 90) {
+    throw new Error(
+      "XSMB archive history days must be an integer from 1 to 90.",
+    );
+  }
+  if (!isValidIsoDate(today)) {
+    throw new Error(`Invalid Vietnam draw date: ${today}.`);
+  }
+  const cursor = new Date(`${today}T00:00:00.000Z`);
+  const dates: string[] = [];
+  for (let offset = days; offset >= 1; offset -= 1) {
+    const date = new Date(cursor);
+    date.setUTCDate(date.getUTCDate() - offset);
+    dates.push(date.toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+function sha256FileBytes(value: string | Buffer): string {
+  return `sha256:${createHash("sha256").update(value).digest("hex")}`;
+}
+
+interface ExistingArchiveFile {
+  readonly archivePath: string;
+  readonly archiveFileHash: string;
+  readonly contentHash: string | null;
+  readonly valid: boolean;
+}
+
+async function inspectExistingDateArchives(
+  archiveDirectory: string,
+  drawDate: string,
+): Promise<ExistingArchiveFile[]> {
+  let names: string[];
+  try {
+    names = await readdir(archiveDirectory);
+  } catch (error) {
+    if (errorCode(error) === "ENOENT") return [];
+    throw error;
+  }
+  const pattern = new RegExp(
+    `^xsmb-${drawDate}(?:-[a-f0-9]{64})?\\.json$`,
+    "i",
+  );
+  const existing: ExistingArchiveFile[] = [];
+  for (const name of names.filter((item) => pattern.test(item)).sort()) {
+    const archivePath = join(archiveDirectory, name);
+    const bytes = await readFile(archivePath);
+    const archiveFileHash = sha256FileBytes(bytes);
+    let contentHash: string | null = null;
+    let valid = false;
+    try {
+      const parsed = JSON.parse(bytes.toString("utf8")) as unknown;
+      if (
+        isRecord(parsed) &&
+        parsed.drawDate === drawDate &&
+        typeof parsed.contentHash === "string" &&
+        isRecord(parsed.results)
+      ) {
+        contentHash = archiveContentHash({
+          drawDate,
+          results: parsed.results,
+        });
+        valid = parsed.contentHash === contentHash;
+      }
+    } catch {
+      // An existing archive that cannot be parsed is preserved and quarantined.
+    }
+    existing.push({ archivePath: name, archiveFileHash, contentHash, valid });
+  }
+  return existing;
+}
+
+/**
+ * Backfills completed historical dates without touching the live projection,
+ * collector status, or any existing archive. Conflicts are reported separately.
+ */
+export async function backfillXSMBArchivesOnly(
+  options: XSMBArchiveHistoryBackfillOptions = {},
+): Promise<{
+  readonly report: XSMBArchiveHistoryBackfillReport;
+  readonly reportPath: string;
+}> {
+  const runTime = options.now ?? new Date();
+  const startedAt = runTime.toISOString();
+  const days = options.days ?? 30;
+  const dates = archiveHistoryDates(vietnamDate(runTime), days);
+  const archiveDirectory =
+    options.archiveDirectory ?? defaultArchiveDirectory();
+  const reportDirectory =
+    options.reportDirectory ?? dirname(defaultSnapshotPath());
+  const created: XSMBArchiveHistoryBackfillReport["created"][number][] = [];
+  const unchanged: XSMBArchiveHistoryBackfillReport["unchanged"][number][] = [];
+  const conflicts: XSMBArchiveHistoryBackfillReport["conflicts"][number][] = [];
+  const unavailable: XSMBArchiveHistoryBackfillReport["unavailable"][number][] =
+    [];
+  const errors: XSMBArchiveHistoryBackfillReport["errors"][number][] = [];
+
+  for (const drawDate of dates) {
+    let snapshot: XSMBLiveSnapshot;
+    try {
+      snapshot = await collectDate(drawDate, options);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      if (reason.includes("returned 0 matching record(s)")) {
+        unavailable.push({ drawDate, reason });
+      } else {
+        errors.push({ drawDate, reason });
+      }
+      continue;
+    }
+
+    let existing: ExistingArchiveFile[];
+    try {
+      existing = await inspectExistingDateArchives(archiveDirectory, drawDate);
+    } catch (error) {
+      errors.push({
+        drawDate,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+      continue;
+    }
+    if (existing.length > 0) {
+      const matching = existing.filter(
+        (item) => item.valid && item.contentHash === snapshot.contentHash,
+      );
+      const mismatching = existing.filter(
+        (item) => !item.valid || item.contentHash !== snapshot.contentHash,
+      );
+      if (mismatching.length === 0 && matching.length > 0) {
+        for (const item of matching) {
+          unchanged.push({
+            drawDate,
+            archivePath: item.archivePath,
+            archiveFileHash: item.archiveFileHash,
+            contentHash: item.contentHash!,
+          });
+        }
+      } else {
+        for (const item of mismatching) {
+          conflicts.push({
+            drawDate,
+            archivePath: item.archivePath,
+            existingArchiveFileHash: item.archiveFileHash,
+            existingContentHash: item.valid ? item.contentHash : null,
+            fetchedContentHash: snapshot.contentHash,
+            reason: item.valid
+              ? "EXISTING_CONTENT_DIFFERS"
+              : "EXISTING_ARCHIVE_UNVERIFIABLE",
+          });
+        }
+      }
+      continue;
+    }
+
+    await mkdir(archiveDirectory, { recursive: true });
+    const archivePath = join(archiveDirectory, `xsmb-${drawDate}.json`);
+    const serialized = `${JSON.stringify(snapshot, null, 2)}\n`;
+    if (await createFileWithoutOverwrite(archivePath, serialized)) {
+      created.push({
+        drawDate,
+        archivePath: `xsmb-${drawDate}.json`,
+        archiveFileHash: sha256FileBytes(serialized),
+        contentHash: snapshot.contentHash,
+      });
+      continue;
+    }
+
+    let raced: ExistingArchiveFile[];
+    try {
+      raced = await inspectExistingDateArchives(archiveDirectory, drawDate);
+    } catch (error) {
+      errors.push({
+        drawDate,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+      continue;
+    }
+    for (const item of raced) {
+      const matches = item.valid && item.contentHash === snapshot.contentHash;
+      if (matches) {
+        unchanged.push({
+          drawDate,
+          archivePath: item.archivePath,
+          archiveFileHash: item.archiveFileHash,
+          contentHash: item.contentHash!,
+        });
+      } else {
+        conflicts.push({
+          drawDate,
+          archivePath: item.archivePath,
+          existingArchiveFileHash: item.archiveFileHash,
+          existingContentHash: item.valid ? item.contentHash : null,
+          fetchedContentHash: snapshot.contentHash,
+          reason: item.valid
+            ? "CONCURRENT_CONTENT_CONFLICT"
+            : "EXISTING_ARCHIVE_UNVERIFIABLE",
+        });
+      }
+    }
+  }
+
+  const report: XSMBArchiveHistoryBackfillReport = {
+    schemaVersion: 1,
+    mode: "ARCHIVE_ONLY",
+    provenance: "SINGLE_SOURCE_ARCHIVE",
+    startedAt,
+    completedAt: new Date().toISOString(),
+    requestedDates: dates,
+    created,
+    unchanged,
+    conflicts,
+    unavailable,
+    errors,
+  };
+  await mkdir(reportDirectory, { recursive: true });
+  const reportPath = join(
+    reportDirectory,
+    `xsmb-archive-backfill-${Date.now()}-${randomUUID()}.json`,
+  );
+  await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, {
+    encoding: "utf8",
+    flag: "wx",
+  });
+  return { report, reportPath };
 }
 
 export async function writeSnapshotAtomically(
