@@ -91,6 +91,18 @@ Do not use an interactive logged-in user as the service identity. Create dedicat
 
 Pin wrapper and Caddy binary versions and verify their release checksums/signatures before installation. Do not download and execute an unpinned latest binary during routine startup.
 
+### WinSW 2.15.0 launch contract — design approval only
+
+WinSW 2.15.0 is a pinned candidate, not an approved or installed Caddy service wrapper. The generic launch contract is:
+
+- Each Windows service has its own wrapper executable and its own adjacent, service-specific XML configuration. Do not share one XML file across services or infer the Caddy definition from FounderAuth/ZaloAuth definitions.
+- The XML must declare the exact service identity, executable path, arguments, working directory, log configuration, and bounded graceful-shutdown behavior. Executable paths must be stable and must not depend on PATH or an incidental current directory.
+- Do not embed credentials, tokens, or other secrets in XML or command-line arguments. Service identity and NTFS permissions remain separately governed by the least-privilege policy.
+- Pin and verify the wrapper executable independently from the child application executable. Runtime verification must establish both wrapper and child process identity and SHA-256 independently.
+- Installation and startup require separately reviewed artifacts, framework/runtime compatibility evidence, and explicit operator authorization. This design contract does not install, register, configure, or start a service.
+
+**Caddy-specific status: BLOCKED.** Do not treat the WinSW 2.15.0 package candidate or its existing FounderAuth/ZaloAuth scope as proof of a deployable Caddy wrapper. Caddy remains blocked until the exact wrapper executable, its SHA-256/release provenance, the dedicated Caddy XML, and M2 framework/runtime validation evidence are available and reviewed.
+
 ## 4. Operator interface
 
 The intended operator commands are:
@@ -135,7 +147,7 @@ This is a design selection only. It does not select a tunnel vendor or account, 
 The intended boundary is:
 
 - External clients reach the approved managed edge; the managed edge transports authorized HTTPS traffic to the protected host-side edge.
-- Caddy remains the host-side HTTP/TLS routing component only if the subsequently approved origin design requires it. Its executable identity, listener, and origin protocol remain unresolved. The approved target health model separates (1) process liveness, verified through SCM state plus process identity; (2) local HTTPS edge readiness, verified against the loopback edge and the approved static SPA artifact; and (3) external reachability of the managed tunnel/public edge, checked separately. SCM Running alone is not readiness. No separate health listener is introduced, health endpoints remain denied from browser/public ingress, and health failures do not authorize automatic restart. Exact probe URI/port, hostname, origin transport, and static release marker remain unresolved; this is an architecture decision, not an implemented or activated health probe.
+- Caddy remains the host-side HTTP/TLS routing component only if the subsequently approved origin design requires it. Its executable identity, listener, and origin protocol remain unresolved. The approved target health model separates (1) process liveness, verified through SCM state plus process identity; (2) local HTTPS edge readiness, verified against the loopback edge and the approved static SPA artifact; and (3) external reachability of the managed tunnel/public edge, checked separately. SCM Running alone is not readiness. No separate health listener is introduced, health endpoints remain denied from browser/public ingress, and health failures do not authorize automatic restart. Exact probe URI/port, hostname, origin transport, and timeout remain unresolved. The static SPA release-marker format is specified below at design level; no probe is implemented or activated.
 ### Health verification acceptance criteria
 
 The approved health model has three independent results. A result in one layer must not be used as evidence for another layer.
@@ -146,6 +158,7 @@ The approved health model has three independent results. A result in one layer m
 - Resolve that PID to the actual process and verify the service-to-process association. A process name such as `caddy.exe`, a listening socket, or SCM `Running` by itself is insufficient.
 - Read the process executable path and calculate SHA-256 from the executable at that path. Require an exact match with the approved artifact pin; for Caddy this is the pinned `caddy.exe` binary hash in the service manifest.
 - If a service wrapper is used, verify the SCM PID identifies the wrapper, verify the wrapper executable path and SHA-256 against a separately approved wrapper artifact pin, and independently identify the Caddy child process owned/launched by that service. Verify the child's executable path and SHA-256 against the Caddy binary pin. Do not treat the wrapper hash as evidence of the child binary or vice versa.
+- Resolve executable paths to their actual on-disk targets before hashing. Hash the executable image associated with the observed process, not a package archive, XML file, file name, or cached manifest value. Compare against immutable, separately approved pins and retain the observed path, PID, file hash, and comparison result as bounded evidence. If the process exits or its identity changes during collection, discard the partial result and return `UNKNOWN`.
 - Missing/ambiguous SCM metadata, inaccessible process metadata, unresolved executable path, unapproved wrapper pin, PID mismatch, or hash mismatch returns `UNKNOWN` or `BLOCKED`; it must never be coerced to PASS. Record only bounded, non-secret evidence.
 
 **2. Local HTTPS edge readiness**
@@ -153,6 +166,15 @@ The approved health model has three independent results. A result in one layer m
 - Probe the host-side edge over loopback HTTPS only, using the subsequently approved canonical hostname for both TLS SNI and HTTP Host. Do not substitute an arbitrary IP URL or disable certificate validation.
 - Require normal certificate-chain and hostname validation. A TLS handshake alone is not readiness.
 - Request the subsequently approved static SPA entry URI and verify the expected successful status, content type, and approved release identity marker. Verify the marker/content against the reviewed immutable release artifact; a generic 200 response or arbitrary HTML is insufficient.
+
+**Static SPA release marker contract — approved at design level.**
+
+- Every immutable production SPA release must carry a unique, immutable release ID. The ID is not `latest`, a timestamp, a hostname, or a mutable deployment label.
+- The served `index.html` must expose the release ID through the fixed metadata key `mysticos-release-id`. The value must match the release manifest for the exact artifact being served.
+- A protected, local release manifest must bind that release ID to SHA-256 digests for `index.html` and the complete reviewed artifact file set. The manifest is operator-side verification evidence, not a public API and must contain no secrets.
+- The readiness verifier obtains the expected release ID and digests from the reviewed immutable local manifest, fetches the approved SPA entry through the loopback HTTPS edge, and compares the returned marker and content digest with those expected values. A generic HTTP 200, an unrecognized marker, a missing manifest, or any mismatch is `NOT_READY` / `BLOCKED`.
+- A release switch must not mutate an already approved release directory or manifest in place. The verifier must not silently accept a newer or unknown release. Rollback selects a previously reviewed immutable release and its matching manifest.
+- This contract does not select the SPA URI, hostname, listener port, origin protocol, or timeout, and does not approve or publish a production release.
 - Use an explicit finite timeout. A failed probe reports not-ready/unknown and does not trigger restart, service reconfiguration, or fallback ingress.
 - The exact URI, port, hostname, origin protocol, timeout, and release-marker format remain unset until separately approved. No separate health listener is introduced. Any operator-only health URI remains denied at browser/public ingress.
 
