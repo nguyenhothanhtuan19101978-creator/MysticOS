@@ -499,3 +499,16 @@ This real probe exercised credential-to-restricted-primary-token acquisition and
 S-1-5-15 remains unexplained in provenance on the WORKGROUP / not-joined M1 device; its exact observed SID and attributes are separately classified and constrained, not added to the authorization allowlist.
 
 **Gate disposition:** real Worker token acquisition/validation is PASS. Worker launch, broker lifecycle and production capture remain unverified; P1-A2 remains OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED. Obtain separate approval before Worker process launch or any capture.
+
+<!-- P1-A2-M1-NODE-USER32-WINDOW-STATION-2026-12-29 -->
+## P1-A2 — M1 Node USER32 / Window Station diagnostic — 2026-12-29
+
+**Status: ROOT-CAUSE INVESTIGATION IN PROGRESS — P1-A2 OPEN / NOT PASS / PRODUCTION BLOCKED.**
+
+Node under the raw Worker Batch token exits with `0xC0000142`; CDB Loader Snaps identifies `USER32.dll` process-attach initialization as the failing stage. Read-only audits identify the Worker Window Station as `Service-0x0-155e950$` and thread Desktop as `Default`. Their DACLs grant the observed rights to `NT SERVICE\\MysticOSSupervisor` and `BUILTIN\\Administrators`; neither DACL contains the Worker SID. AccessCheck using the Worker Batch token denied the tested Window Station and Desktop rights.
+
+GitHub `main` `WindowsJobSession.cs` constructs `STARTUPINFO` with `Desktop = null` and passes it to both process-creation paths. This is consistent with inherited Window Station/Desktop association, but the evidence does **not** yet prove that a particular denied right caused USER32 initialization to fail. The exact failing USER32 operation and the access-bearing handles/association inside Node remain unidentified.
+
+No ACL, account, group, privilege, token policy, credential or service configuration was changed. No Worker production process or capture was launched. Do not grant Worker access or modify either DACL based only on the current AccessCheck results.
+
+See [P1_A2_M1_NODE_USER32_WINDOW_STATION_DIAGNOSTIC_2026-12-29.md](./P1_A2_M1_NODE_USER32_WINDOW_STATION_DIAGNOSTIC_2026-12-29.md) for the full evidence, source baseline, limitations and bounded next investigation.
