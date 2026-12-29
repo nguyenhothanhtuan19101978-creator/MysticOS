@@ -136,6 +136,33 @@ The intended boundary is:
 
 - External clients reach the approved managed edge; the managed edge transports authorized HTTPS traffic to the protected host-side edge.
 - Caddy remains the host-side HTTP/TLS routing component only if the subsequently approved origin design requires it. Its executable identity, listener, and origin protocol remain unresolved. The approved target health model separates (1) process liveness, verified through SCM state plus process identity; (2) local HTTPS edge readiness, verified against the loopback edge and the approved static SPA artifact; and (3) external reachability of the managed tunnel/public edge, checked separately. SCM Running alone is not readiness. No separate health listener is introduced, health endpoints remain denied from browser/public ingress, and health failures do not authorize automatic restart. Exact probe URI/port, hostname, origin transport, and static release marker remain unresolved; this is an architecture decision, not an implemented or activated health probe.
+### Health verification acceptance criteria
+
+The approved health model has three independent results. A result in one layer must not be used as evidence for another layer.
+
+**1. Process liveness and executable identity**
+
+- Query the exact SCM service name and require an unambiguous service record with state `Running` and a usable service PID.
+- Resolve that PID to the actual process and verify the service-to-process association. A process name such as `caddy.exe`, a listening socket, or SCM `Running` by itself is insufficient.
+- Read the process executable path and calculate SHA-256 from the executable at that path. Require an exact match with the approved artifact pin; for Caddy this is the pinned `caddy.exe` binary hash in the service manifest.
+- If a service wrapper is used, verify the SCM PID identifies the wrapper, verify the wrapper executable path and SHA-256 against a separately approved wrapper artifact pin, and independently identify the Caddy child process owned/launched by that service. Verify the child's executable path and SHA-256 against the Caddy binary pin. Do not treat the wrapper hash as evidence of the child binary or vice versa.
+- Missing/ambiguous SCM metadata, inaccessible process metadata, unresolved executable path, unapproved wrapper pin, PID mismatch, or hash mismatch returns `UNKNOWN` or `BLOCKED`; it must never be coerced to PASS. Record only bounded, non-secret evidence.
+
+**2. Local HTTPS edge readiness**
+
+- Probe the host-side edge over loopback HTTPS only, using the subsequently approved canonical hostname for both TLS SNI and HTTP Host. Do not substitute an arbitrary IP URL or disable certificate validation.
+- Require normal certificate-chain and hostname validation. A TLS handshake alone is not readiness.
+- Request the subsequently approved static SPA entry URI and verify the expected successful status, content type, and approved release identity marker. Verify the marker/content against the reviewed immutable release artifact; a generic 200 response or arbitrary HTML is insufficient.
+- Use an explicit finite timeout. A failed probe reports not-ready/unknown and does not trigger restart, service reconfiguration, or fallback ingress.
+- The exact URI, port, hostname, origin protocol, timeout, and release-marker format remain unset until separately approved. No separate health listener is introduced. Any operator-only health URI remains denied at browser/public ingress.
+
+**3. External reachability**
+
+- Test the managed tunnel/protected public edge separately using the approved public hostname and an independently defined external probe.
+- Report external reachability separately from process liveness and local HTTPS readiness. External failure does not prove the local Caddy process is dead; local readiness does not prove the public edge is reachable.
+
+These criteria define acceptance evidence only. They do not implement a probe, select unresolved deployment values, authorize automatic recovery, or change the current Caddy manifest state of `unsupported`. Production Caddy remains blocked until the required values, executable identities, implementation, and focused tests are reviewed and approved.
+
 - Application services and management endpoints remain loopback-only and are never exposed directly to the Internet.
 - Do not introduce direct router forwarding of application traffic as an implicit fallback.
 
