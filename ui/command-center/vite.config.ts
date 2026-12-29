@@ -28,7 +28,9 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
         encoding: "utf8",
       }).trim();
     } catch {
-      throw new Error("Unable to resolve the checked-out Git commit SHA for the release ID.");
+      throw new Error(
+        "Unable to resolve the checked-out Git commit SHA for the release ID.",
+      );
     }
     return resolveMysticosReleaseId({
       gitRevision,
