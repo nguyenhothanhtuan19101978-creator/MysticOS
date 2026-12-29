@@ -2283,3 +2283,46 @@ Follow-up read-only inspection completed after the prior probe acceptance:
 This supersedes the previous statement that orphan-process verification was NOT REPORTED. The M2 synthetic dedicated-account SID/DACL and temporary-service/process cleanup gates are now **PASS** based on operator-provided output.
 
 No probe was rerun and no machine state was changed during this follow-up. Retained synthetic evidence remains at `C:\ProgramData\MysticOS Synthetic DACL Probe e3be2bdbcbd84be0a895c460d0f407be`. Production install/activation flags remain false; production secrets, databases, ACLs, OAuth and real service operation remain outside this acceptance.
+
+## M2 Caddy v2.11.9 production-edge artifact pin — 2026-12-29
+
+### Verified artifact and provenance
+
+- Caddy release: **v2.11.9**, 2026-11-05, Windows AMD64.
+- Archive: `caddy_2.11.9_windows_amd64.zip`, 18,384,117 bytes; SHA-256 `AD93112D335EE687100C4C9F11BCED16CA590377976B7FE7883882B9E797E472`.
+- Signed checksum-manifest archive SHA-512: `98753D5D42650383D00619AC70917A217141F9E92314185BF6C1B8B439CFCFDF8393DA0EBB4675C8CB3B23D29A19AABE99DC5ACA64FA1BFC3A1BA22509B06871`.
+- Extracted binary: `caddy.exe`, 52,010,496 bytes; SHA-256 `2622E239C79DF700B0EB92CBD950D1EDEE365E155A7859F358F0E55F002DF591`; version output `v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE=`.
+- Sigstore: Cosign v3.1.7 `verify-blob` returned `Verified OK`; the signed-manifest SHA-512 matched the archive. Certificate identity `https://github.com/caddyserver/caddy/.github/workflows/release.yml@refs/tags/v2.11.9`; OIDC issuer `https://token.actions.githubusercontent.com`.
+- Operator evidence markers: `M2_CADDY_MANIFEST_SIGSTORE_VERIFY=PASS`, `M2_CADDY_ARCHIVE_SIGNED_HASH=PASS`, `M2_CADDY_ARCHIVE_CONTENT_AUDIT=PASS`.
+
+### Source gates, validation and publication
+
+- The staging manifest now pins Caddy v2.11.9, Windows AMD64 archive SHA-256/SHA-512, extracted binary SHA-256, signed checksum-manifest match, Sigstore method/status, Cosign version, certificate identity and OIDC issuer.
+- `productionArtifactPin`: **PASS**. `productionExecutableIdentity`: **BLOCKED** because production `runtime`, `entryPoint` and `packageScript` are still null.
+- Caddy listener bind host/port remain null; `healthProbe.status=unsupported`. The overall production edge remains **BLOCKED**.
+- M2 gates for the three-file source patch: Prettier PASS; ESLint PASS; TypeScript `tsc -b` PASS; targeted Vitest 2 files / 19 tests PASS.
+- Source commit `e5ee59fd26abc609302b0e4a8ba57d1a1a06ef6f` was cherry-picked on remote parent `ed257cf2afffeef86ab6661bb57071d9f54ba51e` as `acbb0aaf118d4e49832565deb05decb18336040b`. The cherry-picked Caddy service object matched the source commit; every non-Caddy manifest field matched remote main, including WinSW 2.15.0. Push succeeded and a fetch-back verified remote `main` exactly matched `acbb0aaf118d4e49832565deb05decb18336040b`.
+- No GitHub Actions CI was run.
+
+### Production boundary
+
+- The selected architecture remains managed tunnel / protected edge, with application and Caddy listeners intended to remain internal/loopback. The architecture selection does not authorize installing a tunnel agent, creating DNS, opening router ports, configuring firewall/ingress, or activating production.
+- No Caddy service was installed or started for this artifact task. No service identity/XML, production Caddyfile, canonical hostname, listener, separate health port, route allowlist, certificate/key, credential, production ACL or activation flag was provisioned or changed. No production API route is approved.
+- Keep `installAuthorized=false` and `productionActivationAuthorized=false`. Caddy artifact identity is verified; production deployment readiness is not.
+
+### M2 repository synchronization and preservation state
+
+The remote publication succeeded, but the primary M2 checkout was **not** synchronized afterward:
+
+- Primary checkout: `T:\MysticOs Máy 2\ui\command-center`; local branch `main` remains at `e5ee59fd26abc609302b0e4a8ba57d1a1a06ef6f`; published remote main is `acbb0aaf118d4e49832565deb05decb18336040b`.
+- Windows case-insensitive filesystem collision: Git index contains both `docs/README.md` (blob `1b78b07f91029377f2e854dcf9758ae3dadc8787`) and `docs/readme.md` (blob `c41327357660124ee213bfff404d0d381c257d83`), while disk exposes one physical `README.md` and `core.ignorecase=true`. Remote commit `8d1871bbcbf51e45680950420491105c40f7ce83` removes the lowercase path; direct rebase failed on the case-collision checkout.
+- An attempted `skip-worktree` guard for the lowercase entry was not cleared after the subsequent rebase failure. Treat the primary checkout index state as requiring inspection; do not assume its status output proves the lowercase path is clean. Do not reset or force-push.
+- Preservation stashes remain; none was popped or dropped:
+  - `preserve-docs-readme-2026-12-29` — README case-variant patch.
+  - `preserve-non-caddy-work-2026-12-29` — lowercase README and command-center lockfile changes were observed in its stat.
+  - Earlier XSMB preservation stashes remain untouched.
+- `release-backups/ ` remains untracked and must be preserved. Do not clean, remove, or include it in unrelated commits.
+- Temporary publication clone: `%TEMP%\MysticOS-Caddy-publish-v2-20261229`. Its checkout emitted Windows `Filename too long` errors for six long `docs/continuity/STAGE_...` paths even though checkout returned exit code 0. It was used to publish and verify the commit; do not treat its working tree as a complete canonical checkout or remove it without first checking its state.
+- An earlier `git worktree add` attempt failed before creating/registering its temporary worktree. Other pre-existing worktrees were not modified.
+
+Next bounded action: resolve the M2 Windows README case-collision and long-path checkout limitations without dropping either preservation stash or touching `release-backups/`; then fast-forward/synchronize the primary M2 `main` checkout to the published remote commit. Do not rerun already-passing Caddy source gates unless relevant source changes.
