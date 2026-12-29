@@ -32,9 +32,12 @@ export function injectMysticosReleaseMarker(html, releaseId) {
     );
   }
 
-  const markerPattern = /<meta\b[^>]*\bname\s*=\s*(["'])mysticos-release-id\1[^>]*>/i;
+  const markerPattern =
+    /<meta\b[^>]*\bname\s*=\s*(["'])mysticos-release-id\1[^>]*>/i;
   if (markerPattern.test(html)) {
-    throw new Error(\n      "index.html already contains a mysticos-release-id marker.",\n    );
+    throw new Error(
+      "index.html already contains a mysticos-release-id marker.",
+    );
   }
 
   const headTags = html.match(/<head\b[^>]*>/gi) ?? [];
