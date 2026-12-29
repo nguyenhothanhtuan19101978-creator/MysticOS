@@ -126,12 +126,22 @@ Choose one real hostname, for example `mysticos.example.com` (illustrative only)
 
 ### Edge exposure decision
 
-Two acceptable deployment patterns require a separate choice:
+**Selected ingress topology: managed tunnel / protected edge.**
 
-1. **Direct edge:** router forwards only 80/443 to Caddy; requires reachable public IP, DNS, router controls, host hardening and an explicit firewall review. Caddy alone is not a WAF or DDoS mitigation service.
-2. **Managed tunnel / protected edge:** an approved provider terminates or tunnels traffic to the host, reducing inbound router exposure. This adds a third-party availability, account, DNS and access-policy dependency that must be explicitly approved.
+The architecture decision is managed tunnel / protected edge. Direct router-forwarded ingress is not the selected topology.
 
-Do not silently install a tunnel agent, create a provider account, alter router rules, or publish DNS. If a CDN/WAF/tunnel is placed in front of Caddy, configure trusted proxy addresses from the actual socket peer and validate the exact topology; never trust arbitrary X-Forwarded-* values.
+This is a design selection only. It does not select a tunnel vendor or account, canonical hostname, DNS zone/records, connector placement, origin transport, access policy, or production listener. Those implementation details remain subject to separate review and authorization.
+
+The intended boundary is:
+
+- External clients reach the approved managed edge; the managed edge transports authorized HTTPS traffic to the protected host-side edge.
+- Caddy remains the host-side HTTP/TLS routing component only if the subsequently approved origin design requires it. Its executable identity, listener, origin protocol, and health contract remain unresolved until separately designed and validated.
+- Application services and management endpoints remain loopback-only and are never exposed directly to the Internet.
+- Do not introduce direct router forwarding of application traffic as an implicit fallback.
+
+A managed tunnel adds third-party availability, account, DNS, identity, and access-policy dependencies. Before implementation, document the provider, account ownership, connector identity and placement, origin authentication/transport, trusted-proxy boundary, failure behavior, and recovery procedure.
+
+This selection does not authorize installing a tunnel agent, creating a provider account, publishing or changing DNS, altering router/firewall rules, configuring ingress, installing or starting Caddy, or enabling production traffic. If a CDN/WAF/tunnel is placed in front of Caddy, trust only explicitly configured proxy addresses derived from the actual socket peer; never trust arbitrary X-Forwarded-* values.
 
 ## 6. Production frontend and API compatibility gates
 
