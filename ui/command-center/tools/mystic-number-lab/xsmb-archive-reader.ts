@@ -131,13 +131,15 @@ function isRealIsoDate(value: string): boolean {
 }
 
 function isValidTimestamp(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  const parsed = new Date(value);
-  return (
-    Number.isFinite(parsed.getTime()) &&
-    parsed.toISOString() === value &&
-    value.endsWith("Z")
-  );
+  if (
+    typeof value !== "string" ||
+    !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$/.test(
+      value,
+    )
+  ) {
+    return false;
+  }
+  return Number.isFinite(new Date(value).getTime());
 }
 
 function defaultArchiveDirectory(): string {
