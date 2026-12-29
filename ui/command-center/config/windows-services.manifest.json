@@ -22,7 +22,32 @@
         "runtime": null,
         "entryPoint": null,
         "packageScript": null,
-        "artifact": "Caddy Windows binary; version and checksum not established"
+        "artifact": {
+          "name": "Caddy",
+          "version": "2.11.9",
+          "platform": "windows-amd64",
+          "archive": {
+            "fileName": "caddy_2.11.9_windows_amd64.zip",
+            "sha256": "ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472",
+            "sha512": "98753d5d42650383d00619ac70917a217141f9e92314185bf6c1b8b439cfcfdf8393da0ebb4675c8cb3b23d29a19aabe99dc5aca64fa1bfc3a1ba22509b06871"
+          },
+          "binary": {
+            "fileName": "caddy.exe",
+            "sha256": "2622e239c79df700b0eb92cbd950d1edee365e155a7859f358f0e55f002df591"
+          },
+          "signedManifest": {
+            "fileName": "caddy_2.11.9_checksums.txt",
+            "archiveSha512": "98753d5d42650383d00619ac70917a217141f9e92314185bf6c1b8b439cfcfdf8393da0ebb4675c8cb3b23d29a19aabe99dc5aca64fa1bfc3a1ba22509b06871",
+            "signatureStatus": "verified"
+          },
+          "signature": {
+            "method": "Sigstore cosign verify-blob",
+            "status": "verified",
+            "cosignVersion": "3.1.7",
+            "certificateIdentity": "https://github.com/caddyserver/caddy/.github/workflows/release.yml@refs/tags/v2.11.9",
+            "oidcIssuer": "https://token.actions.githubusercontent.com"
+          }
+        }
       },
       "listener": {
         "bindHost": null,
@@ -45,8 +70,9 @@
         "failureThreshold": null
       },
       "notes": [
-        "Do not reuse the development Caddy-to-Vite profile.",
-        "Production routes, canonical hostname, binary pin/checksum and ingress method are unresolved."
+        "Caddy v2.11.9 Windows AMD64 archive and binary are pinned using Machine 2 Sigstore and signed-manifest hash evidence.",
+        "Production executable entry point, package script, deployment configuration and ingress listener remain unresolved.",
+        "Caddy health probe remains unsupported; no separate health listener or port is approved."
       ],
       "sourceFiles": []
     },
@@ -400,9 +426,7 @@
         "Machine 2 focused HTTP integration: 1/1 test passed.",
         "5178 is a source default, not an approved production port."
       ],
-      "sourceFiles": [
-        "tools/excel-encryption-server/start.mjs"
-      ]
+      "sourceFiles": ["tools/excel-encryption-server/start.mjs"]
     },
     {
       "id": "MysticOS-ExcelCsdl",
@@ -462,9 +486,7 @@
         "Machine 2 focused HTTP integration: 1/1 test passed.",
         "5177 is a source default, not an approved production port."
       ],
-      "sourceFiles": [
-        "tools/excel-csdl-server/start.ts"
-      ]
+      "sourceFiles": ["tools/excel-csdl-server/start.ts"]
     }
   ],
   "serviceAdapter": {
