@@ -135,7 +135,7 @@ This is a design selection only. It does not select a tunnel vendor or account, 
 The intended boundary is:
 
 - External clients reach the approved managed edge; the managed edge transports authorized HTTPS traffic to the protected host-side edge.
-- Caddy remains the host-side HTTP/TLS routing component only if the subsequently approved origin design requires it. Its executable identity, listener, origin protocol, and health contract remain unresolved until separately designed and validated.
+- Caddy remains the host-side HTTP/TLS routing component only if the subsequently approved origin design requires it. Its executable identity, listener, and origin protocol remain unresolved. The approved target health model separates (1) process liveness, verified through SCM state plus process identity; (2) local HTTPS edge readiness, verified against the loopback edge and the approved static SPA artifact; and (3) external reachability of the managed tunnel/public edge, checked separately. SCM Running alone is not readiness. No separate health listener is introduced, health endpoints remain denied from browser/public ingress, and health failures do not authorize automatic restart. Exact probe URI/port, hostname, origin transport, and static release marker remain unresolved; this is an architecture decision, not an implemented or activated health probe.
 - Application services and management endpoints remain loopback-only and are never exposed directly to the Internet.
 - Do not introduce direct router forwarding of application traffic as an implicit fallback.
 
