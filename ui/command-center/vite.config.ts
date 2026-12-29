@@ -7,6 +7,10 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
 import { NodeCouncilBicanhCodeEvidenceProvider } from "./src/core/bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider.js";
+import {
+  injectMysticosReleaseMarker,
+  resolveMysticosReleaseId,
+} from "./scripts/release-marker.mjs";
 
 import { CouncilRealityInspectionNodeHandler } from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionNodeHandler.js";
 import { LiveBrowserRealityProofArtifactProducer } from "./src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactProducer.js";
@@ -16,10 +20,35 @@ const MAX_CODE_EVIDENCE_REQUEST_BYTES = 8 * 1024;
 const PUBLIC_RELEASE_ASSETS = ["favicon.svg", "icons.svg"] as const;
 
 function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
+  let transformedReleaseId: string | undefined;
+  const resolveReleaseId = () => {
+    let gitRevision: string;
+    try {
+      gitRevision = execFileSync("git", ["rev-parse", "HEAD"], {
+        encoding: "utf8",
+      }).trim();
+    } catch {
+      throw new Error("Unable to resolve the checked-out Git commit SHA for the release ID.");
+    }
+    return resolveMysticosReleaseId({
+      gitRevision,
+      declaredRevision: process.env.MYSTICOS_SOURCE_REVISION,
+    });
+  };
+
   return {
     name: "mysticos-build-integrity",
     apply: "build",
+    transformIndexHtml(html) {
+      const releaseId = resolveReleaseId();
+      transformedReleaseId = releaseId;
+      return injectMysticosReleaseMarker(html, releaseId);
+    },
     closeBundle() {
+      const sourceRevision = resolveReleaseId();
+      if (!transformedReleaseId || transformedReleaseId !== sourceRevision) {
+        throw new Error("The release marker does not match the build source revision.");
+      }
       const distDirectory = resolve(process.cwd(), "dist");
       const metadataDirectory = resolve(process.cwd(), "release-metadata");
       mkdirSync(metadataDirectory, { recursive: true });
@@ -54,16 +83,6 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
       files.sort((a, b) => a.file.localeCompare(b.file));
       if (files.length === 0)
         throw new Error("Build output contains no payload files.");
-      let sourceRevision = process.env.MYSTICOS_SOURCE_REVISION?.trim();
-      if (!sourceRevision) {
-        try {
-          sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], {
-            encoding: "utf8",
-          }).trim();
-        } catch {
-          sourceRevision = "unresolved";
-        }
-      }
       writeFileSync(
         resolve(metadataDirectory, "mysticos-build-integrity.json"),
         JSON.stringify(
