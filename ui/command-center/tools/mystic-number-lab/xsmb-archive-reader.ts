@@ -88,6 +88,7 @@ export interface XSMBArchiveEvidenceManifestEntry {
   readonly upstreamOriginId: string;
   readonly upstreamOriginEvidence: "OBSERVED_FROM_SOURCE_URL";
   readonly archiveFormat: XSMBArchiveFormat;
+  readonly projectionVersion: typeof XSMB_ARCHIVE_PROJECTION_VERSION;
   readonly resultCount: 27;
 }
 
@@ -130,10 +131,12 @@ function isRealIsoDate(value: string): boolean {
 }
 
 function isValidTimestamp(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const parsed = new Date(value);
   return (
-    typeof value === "string" &&
-    Number.isFinite(Date.parse(value)) &&
-    !Number.isNaN(new Date(value).getTime())
+    Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString() === value &&
+    value.endsWith("Z")
   );
 }
 
@@ -280,6 +283,8 @@ async function inspectArchiveFile(
   }
 
   const archiveFileHash = sha256(bytes);
+  const filenameMatch = ARCHIVE_NAME_PATTERN.exec(archiveName);
+  const filenameHash = filenameMatch?.[2]?.toLowerCase() ?? null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(bytes.toString("utf8")) as unknown;
@@ -347,6 +352,20 @@ async function inspectArchiveFile(
         archiveRelativePath: relativePath,
         archiveFileHash,
         reason: error instanceof Error ? error.message : String(error),
+      },
+    };
+  }
+
+  if (
+    filenameHash !== null &&
+    filenameHash !== parsed.contentHash.slice("sha256:".length).toLowerCase()
+  ) {
+    return {
+      quarantine: {
+        drawDate,
+        archiveRelativePath: relativePath,
+        archiveFileHash,
+        reason: "ARCHIVE_FILENAME_HASH_SUFFIX_MISMATCH",
       },
     };
   }
@@ -540,6 +559,7 @@ export async function createXSMBArchiveEvidenceManifest(
       upstreamOriginId: item.upstreamOriginId,
       upstreamOriginEvidence: item.upstreamOriginEvidence,
       archiveFormat: item.format,
+      projectionVersion: XSMB_ARCHIVE_PROJECTION_VERSION,
       resultCount: item.resultCount,
     })),
     quarantined: [...readResult.quarantined],

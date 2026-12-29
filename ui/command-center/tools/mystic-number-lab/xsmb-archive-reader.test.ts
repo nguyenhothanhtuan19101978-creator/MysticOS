@@ -164,7 +164,9 @@ describe("XSMB archive reader and evidence manifest", () => {
       expect(manifest.entries[0]?.upstreamOriginEvidence).toBe(
         "OBSERVED_FROM_SOURCE_URL",
       );
-      expect(manifest.entries[0]?.projectionVersion).toBeUndefined();
+      expect(manifest.entries[0]?.projectionVersion).toBe(
+        "xsmb-two-digit-last-two-v1",
+      );
       expect(manifestPath.startsWith(manifestDirectory)).toBe(true);
       expect(await readdir(archiveDirectory)).toEqual([
         "xsmb-2026-12-29.json",
@@ -186,7 +188,12 @@ describe("XSMB archive reader and evidence manifest", () => {
       await writeArchive(archiveDirectory, "2026-12-31");
       const duplicate = snapshot("2026-12-30");
       await writeFile(
-        join(archiveDirectory, "xsmb-2026-12-30-" + "a".repeat(64) + ".json"),
+        join(
+          archiveDirectory,
+          "xsmb-2026-12-30-" +
+            duplicate.contentHash.slice("sha256:".length) +
+            ".json",
+        ),
         JSON.stringify(duplicate),
       );
 
