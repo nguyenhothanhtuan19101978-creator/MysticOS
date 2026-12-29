@@ -25,3 +25,16 @@ The token diagnostic captured TokenUser, primary group RID 513, SessionId 0, Aut
 - [Node production composition and broker contract](../ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md) — broker and token-policy contract (§9.9).
 
 Overall status: OPEN — NOT PASS — PRODUCTION BLOCKED. No Worker process, Node launch or live capture was executed; service remains Stopped.
+
+
+<!-- P1-A2-M1-NODE-USER32-WINDOW-STATION-2026-12-29 -->
+## Latest P1-A2 M1 checkpoint — Node USER32 / Window Station — 2026-12-29
+
+Node startup under the raw Worker Batch token still fails with `0xC0000142`. CDB Loader Snaps localizes process-attach initialization failure to `USER32.dll`. Read-only Window Station/Desktop audits show the Worker SID has no ACE in either Supervisor-owned DACL; the tested Worker-token AccessCheck requests are denied. GitHub `main` launch source leaves `STARTUPINFO.lpDesktop` null.
+
+This is a strong correlation, **not yet a proven root cause**: the exact USER32 operation failing and the actual access-bearing handles/association in the Node process have not been identified. No ACL, token, account, privilege or service configuration was changed; no Worker production process or capture was launched.
+
+- [M1 Node USER32 / Window Station diagnostic record](../ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_M1_NODE_USER32_WINDOW_STATION_DIAGNOSTIC_2026-12-29.md) — detailed evidence, source baseline, limits and next investigation.
+- [Current cross-machine handoff](../HANDOFF_MYSTICOS.md) — preserve the P1-A2 authorization boundary and resume state.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
