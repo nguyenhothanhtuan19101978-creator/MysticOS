@@ -6,7 +6,8 @@ import {
 } from "./release-marker.mjs";
 
 const revision = "a".repeat(40);
-const html = "<!doctype html>\n<html><head>\n  <title>command-center</title>\n</head><body></body></html>";
+const html =
+  "<!doctype html>\n<html><head>\n  <title>command-center</title>\n</head><body></body></html>";
 
 describe("MysticOS immutable release marker", () => {
   it("uses the full checked-out Git commit SHA as the release ID", () => {
@@ -29,12 +30,12 @@ describe("MysticOS immutable release marker", () => {
   });
 
   it("fails closed when the checked-out revision is unavailable or incomplete", () => {
-    expect(() => resolveMysticosReleaseId({ gitRevision: "unresolved" })).toThrow(
-      /full 40-character Git commit SHA/i,
-    );
-    expect(() => resolveMysticosReleaseId({ gitRevision: "" })).toThrow(
-      /full 40-character Git commit SHA/i,
-    );
+    expect(() =>
+      resolveMysticosReleaseId({ gitRevision: "unresolved" }),
+    ).toThrow(/full 40-character Git commit SHA/i);
+    expect(() =>
+      resolveMysticosReleaseId({ gitRevision: "" }),
+    ).toThrow(/full 40-character Git commit SHA/i);
   });
 
   it("injects the immutable marker into the document head", () => {
@@ -58,8 +59,8 @@ describe("MysticOS immutable release marker", () => {
   });
 
   it("rejects documents without exactly one head element", () => {
-    expect(() => injectMysticosReleaseMarker("<html><body></body></html>", revision)).toThrow(
-      /exactly one head/i,
-    );
+    expect(() =>
+      injectMysticosReleaseMarker("<html><body></body></html>", revision),
+    ).toThrow(/exactly one head/i);
   });
 });
