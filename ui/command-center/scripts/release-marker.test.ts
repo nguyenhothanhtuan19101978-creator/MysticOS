@@ -18,9 +18,7 @@ describe("MysticOS immutable release marker", () => {
     expect(resolveMysticosReleaseId({ gitRevision: revision })).toBe(revision);
   });
 
-  it(
-    "accepts an explicitly declared revision only when it matches Git HEAD",
-    () => {
+  it("accepts a matching declared revision", () => {
     expect(
       resolveMysticosReleaseId({
         gitRevision: revision,
@@ -35,9 +33,7 @@ describe("MysticOS immutable release marker", () => {
     ).toThrow(/must match/i);
   });
 
-  it(
-    "fails closed when the checked-out revision is unavailable or incomplete",
-    () => {
+  it("rejects unavailable or incomplete Git revisions", () => {
     expect(() =>
       resolveMysticosReleaseId({ gitRevision: "unresolved" }),
     ).toThrow(/full 40-character Git commit SHA/i);
@@ -56,9 +52,7 @@ describe("MysticOS immutable release marker", () => {
     );
   });
 
-  it(
-    "rejects a pre-existing marker rather than creating ambiguous identity",
-    () => {
+  it("rejects a pre-existing marker", () => {
     const marked = html.replace(
       "<head>",
       `<head><meta name="mysticos-release-id" content="${revision}" />`,
