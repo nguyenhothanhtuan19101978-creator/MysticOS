@@ -37,9 +37,9 @@ describe("MysticOS immutable release marker", () => {
     expect(() =>
       resolveMysticosReleaseId({ gitRevision: "unresolved" }),
     ).toThrow(/full 40-character Git commit SHA/i);
-    expect(() =>
-      resolveMysticosReleaseId({ gitRevision: "" }),
-    ).toThrow(/full 40-character Git commit SHA/i);
+    expect(() => resolveMysticosReleaseId({ gitRevision: "" })).toThrow(
+      /full 40-character Git commit SHA/i,
+    );
   });
 
   it("injects the immutable marker into the document head", () => {

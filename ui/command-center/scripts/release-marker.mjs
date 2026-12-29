@@ -30,10 +30,7 @@ export function resolveMysticosReleaseId({ gitRevision, declaredRevision }) {
 }
 
 export function injectMysticosReleaseMarker(html, releaseId) {
-  if (
-    typeof html !== "string" ||
-    !FULL_GIT_COMMIT_SHA.test(releaseId)
-  ) {
+  if (typeof html !== "string" || !FULL_GIT_COMMIT_SHA.test(releaseId)) {
     throw new Error(
       "A valid HTML document and full Git commit SHA are required.",
     );
