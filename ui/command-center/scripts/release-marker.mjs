@@ -3,7 +3,10 @@ export const MYSTICOS_RELEASE_MARKER_NAME = "mysticos-release-id";
 const FULL_GIT_COMMIT_SHA = /^[a-f0-9]{40}$/i;
 
 export function resolveMysticosReleaseId({ gitRevision, declaredRevision }) {
-  if (typeof gitRevision !== "string" || !FULL_GIT_COMMIT_SHA.test(gitRevision)) {
+  if (
+    typeof gitRevision !== "string" ||
+    !FULL_GIT_COMMIT_SHA.test(gitRevision)
+  ) {
     throw new Error(
       "A full 40-character Git commit SHA is required for the release ID.",
     );
@@ -15,7 +18,8 @@ export function resolveMysticosReleaseId({ gitRevision, declaredRevision }) {
 
   if (
     declared &&
-    (!FULL_GIT_COMMIT_SHA.test(declared) || declared.toLowerCase() !== releaseId)
+    !FULL_GIT_COMMIT_SHA.test(declared) ||
+    declared.toLowerCase() !== releaseId
   ) {
     throw new Error(
       "MYSTICOS_SOURCE_REVISION must match the checked-out Git commit SHA.",
@@ -45,6 +49,9 @@ export function injectMysticosReleaseMarker(html, releaseId) {
     throw new Error("index.html must contain exactly one head element.");
   }
 
-  const marker = `<meta name="${MYSTICOS_RELEASE_MARKER_NAME}" content="${releaseId.toLowerCase()}" />`;
+  const marker = [
+    `<meta name="${MYSTICOS_RELEASE_MARKER_NAME}"`,
+    `content="${releaseId.toLowerCase()}" />`,
+  ].join(" ");
   return html.replace(headTags[0], `${headTags[0]}\n    ${marker}`);
 }
