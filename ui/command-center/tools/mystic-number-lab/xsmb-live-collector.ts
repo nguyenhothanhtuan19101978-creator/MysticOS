@@ -1,5 +1,12 @@
-import { createHash } from "node:crypto";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import {
+  link,
+  mkdir,
+  readFile,
+  rename,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -8,6 +15,10 @@ export const XOSOVN_LIVE_URL =
   "https://api.xosovnm.net/api/live/today?region=mien-bac";
 export const XOSOVN_HISTORY_URL =
   "https://api.xosovnm.net/api/lottery/region/mien-bac?limit=10";
+export const XOSOVN_DATE_URL =
+  "https://api.xosovnm.net/api/lottery/region/mien-bac";
+export const XSMB_BACKFILL_DAYS = 10;
+
 export const XSMB_TIERS = [
   "db",
   "g1",
@@ -34,27 +45,77 @@ export interface XSMBLiveSnapshot {
   readonly results: XSMBResults;
 }
 
+export interface XSMBBackfill {
+  readonly dates: readonly string[];
+  readonly snapshots: readonly XSMBLiveSnapshot[];
+  readonly latest: XSMBLiveSnapshot;
+}
+
+interface CollectorOptions {
+  readonly fetcher?: typeof fetch;
+  readonly now?: Date;
+  readonly outputPath?: string;
+  readonly archiveDirectory?: string;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function vietnamDate(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Ho_Chi_Minh",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(now);
+  }).formatToParts(now);
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return (
+    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
 }
 
 function normalizeDrawDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   const match = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(trimmed);
-  if (match)
-    return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-  return null;
+  if (match) {
+    const iso = `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+    return isValidIsoDate(iso) ? iso : null;
+  }
+  return isValidIsoDate(trimmed) ? trimmed : null;
+}
+
+function backfillDates(today: string): string[] {
+  if (!isValidIsoDate(today)) {
+    throw new Error(`Invalid Vietnam draw date: ${today}.`);
+  }
+  const cursor = new Date(`${today}T00:00:00.000Z`);
+  const dates: string[] = [];
+  for (let offset = XSMB_BACKFILL_DAYS - 1; offset >= 0; offset -= 1) {
+    const date = new Date(cursor);
+    date.setUTCDate(date.getUTCDate() - offset);
+    dates.push(date.toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+function providerDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function dateRequestUrl(isoDate: string): string {
+  const date = encodeURIComponent(providerDate(isoDate));
+  return `${XOSOVN_DATE_URL}?date=${date}&limit=1`;
 }
 
 const XSMB_TIER_WIDTHS = [5, 5, 5, 5, 4, 4, 3, 2] as const;
@@ -99,12 +160,12 @@ export function validateXSMBRecord(
 ): XSMBResults {
   if (!isRecord(record)) throw new Error("XSMB API record is not an object.");
   const drawDate = normalizeDrawDate(record.date);
-  if (drawDate !== expectedDate)
-    throw new Error(
-      "XSMB API record does not match today's Vietnam draw date.",
-    );
-  if (!isRecord(record.data))
+  if (drawDate !== expectedDate) {
+    throw new Error(`XSMB API record does not match ${expectedDate}.`);
+  }
+  if (!isRecord(record.data)) {
     throw new Error("XSMB API record has no result data object.");
+  }
   const data = record.data;
   const results = {} as Record<XSMBTier, readonly string[]>;
   for (let index = 0; index < XSMB_TIERS.length; index += 1) {
@@ -130,8 +191,9 @@ export function validateXSMBRecord(
 }
 
 function unwrapRecords(payload: unknown): unknown[] {
-  if (!isRecord(payload) || !("data" in payload))
+  if (!isRecord(payload) || !("data" in payload)) {
     throw new Error("XSMB API response has no data field.");
+  }
   if (payload.data === null) return [];
   return Array.isArray(payload.data) ? payload.data : [payload.data];
 }
@@ -139,71 +201,145 @@ function unwrapRecords(payload: unknown): unknown[] {
 async function fetchJson(fetcher: typeof fetch, url: string): Promise<unknown> {
   const response = await fetcher(url, {
     headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok)
+  if (!response.ok) {
     throw new Error(`XSMB API returned HTTP ${response.status}.`);
+  }
   return response.json() as Promise<unknown>;
 }
 
-export async function collectXSMBLive(
-  options: {
-    readonly fetcher?: typeof fetch;
-    readonly now?: Date;
-    readonly outputPath?: string;
-  } = {},
-): Promise<XSMBLiveSnapshot> {
-  const fetcher = options.fetcher ?? fetch;
-  const expectedDate = vietnamDate(options.now);
-  let selected: { record: unknown; url: string } | null = null;
-  let liveError: unknown;
-  try {
-    const payload = await fetchJson(fetcher, XOSOVN_LIVE_URL);
-    const record = unwrapRecords(payload)[0];
-    if (record !== undefined) {
-      validateXSMBRecord(record, expectedDate);
-      selected = { record, url: XOSOVN_LIVE_URL };
-    }
-  } catch (error) {
-    liveError = error;
-  }
-  if (!selected) {
-    try {
-      const payload = await fetchJson(fetcher, XOSOVN_HISTORY_URL);
-      for (const record of unwrapRecords(payload)) {
-        try {
-          validateXSMBRecord(record, expectedDate);
-          selected = { record, url: XOSOVN_HISTORY_URL };
-          break;
-        } catch {
-          // A non-today or incomplete record is not eligible for the snapshot.
-        }
-      }
-    } catch (error) {
-      throw new Error(
-        "Both Xổ Số VN endpoints failed or returned no valid complete XSMB draw.",
-        { cause: error },
-      );
-    }
-  }
-  if (!selected)
-    throw new Error(
-      "Xổ Số VN returned no complete 27-result XSMB record for today's Vietnam date.",
-      { cause: liveError },
-    );
-  const results = validateXSMBRecord(selected.record, expectedDate);
+function createSnapshot(
+  record: unknown,
+  expectedDate: string,
+  sourceUrl: string,
+  now?: Date,
+): XSMBLiveSnapshot {
+  const results = validateXSMBRecord(record, expectedDate);
   const canonical = JSON.stringify({ drawDate: expectedDate, results });
   return {
     schemaVersion: 1,
     source: "LIVE",
     provider: "XoSoVN",
-    sourceUrl: selected.url,
+    sourceUrl,
     drawDate: expectedDate,
-    fetchedAt: (options.now ?? new Date()).toISOString(),
+    fetchedAt: (now ?? new Date()).toISOString(),
     contentHash: `sha256:${createHash("sha256").update(canonical).digest("hex")}`,
     resultCount: 27,
     results,
   };
+}
+
+async function collectDate(
+  drawDate: string,
+  options: CollectorOptions,
+): Promise<XSMBLiveSnapshot> {
+  const fetcher = options.fetcher ?? fetch;
+  const url = dateRequestUrl(drawDate);
+  const payload = await fetchJson(fetcher, url);
+  const records = unwrapRecords(payload);
+  const matching = records.filter(
+    (record) => isRecord(record) && normalizeDrawDate(record.date) === drawDate,
+  );
+  if (matching.length !== 1) {
+    throw new Error(
+      `XoSoVN returned ${matching.length} matching record(s) for ${drawDate}; exactly one is required.`,
+    );
+  }
+  return createSnapshot(matching[0], drawDate, url, options.now);
+}
+
+export async function collectXSMBLive(
+  options: CollectorOptions = {},
+): Promise<XSMBLiveSnapshot> {
+  const fetcher = options.fetcher ?? fetch;
+  const expectedDate = vietnamDate(options.now);
+
+  try {
+    const payload = await fetchJson(fetcher, XOSOVN_LIVE_URL);
+    const matches = unwrapRecords(payload).filter(
+      (record) =>
+        isRecord(record) && normalizeDrawDate(record.date) === expectedDate,
+    );
+    if (matches.length === 1) {
+      return createSnapshot(
+        matches[0],
+        expectedDate,
+        XOSOVN_LIVE_URL,
+        options.now,
+      );
+    }
+    if (matches.length > 1) {
+      throw new Error(
+        `XoSoVN LIVE returned duplicate records for ${expectedDate}.`,
+      );
+    }
+  } catch {
+    // Continue to the provider history and date-query fallbacks.
+  }
+
+  try {
+    const payload = await fetchJson(fetcher, XOSOVN_HISTORY_URL);
+    const matches = unwrapRecords(payload).filter(
+      (record) =>
+        isRecord(record) && normalizeDrawDate(record.date) === expectedDate,
+    );
+    if (matches.length === 1) {
+      return createSnapshot(
+        matches[0],
+        expectedDate,
+        XOSOVN_HISTORY_URL,
+        options.now,
+      );
+    }
+    if (matches.length > 1) {
+      throw new Error(
+        `XoSoVN history returned duplicate records for ${expectedDate}.`,
+      );
+    }
+  } catch {
+    // The history endpoint may return data:null; try the date-specific endpoint.
+  }
+
+  return collectDate(expectedDate, options);
+}
+
+export async function collectXSMBBackfill(
+  options: CollectorOptions = {},
+): Promise<XSMBBackfill> {
+  const dates = backfillDates(vietnamDate(options.now));
+  const historicalDates = dates.slice(0, -1);
+  const snapshots: XSMBLiveSnapshot[] = [];
+
+  for (const drawDate of historicalDates) {
+    snapshots.push(await collectDate(drawDate, options));
+  }
+
+  const latest = await collectXSMBLive(options);
+  if (latest.drawDate !== dates[dates.length - 1]) {
+    throw new Error(
+      `XSMB LIVE returned ${latest.drawDate}; expected ${dates[dates.length - 1]}.`,
+    );
+  }
+  snapshots.push(latest);
+
+  if (snapshots.length !== XSMB_BACKFILL_DAYS) {
+    throw new Error(
+      `XSMB backfill incomplete: ${snapshots.length}/${XSMB_BACKFILL_DAYS} days.`,
+    );
+  }
+
+  const distinctDates = new Set(snapshots.map((snapshot) => snapshot.drawDate));
+  if (
+    distinctDates.size !== XSMB_BACKFILL_DAYS ||
+    dates.some((date) => !distinctDates.has(date))
+  ) {
+    throw new Error(
+      "XSMB backfill does not contain 10 distinct consecutive dates.",
+    );
+  }
+
+  return { dates, snapshots, latest };
 }
 
 export function defaultSnapshotPath(): string {
@@ -217,35 +353,143 @@ export function defaultSnapshotPath(): string {
   );
 }
 
+function defaultArchiveDirectory(): string {
+  return join(dirname(defaultSnapshotPath()), "archive");
+}
+
+function archiveContentHash(snapshot: {
+  readonly drawDate: string;
+  readonly results: unknown;
+}): string {
+  const canonical = JSON.stringify({
+    drawDate: snapshot.drawDate,
+    results: snapshot.results,
+  });
+  return `sha256:${createHash("sha256").update(canonical).digest("hex")}`;
+}
+
+function errorCode(error: unknown): string | null {
+  if (!isRecord(error) || typeof error.code !== "string") return null;
+  return error.code;
+}
+
+async function createFileWithoutOverwrite(
+  targetPath: string,
+  content: string,
+): Promise<boolean> {
+  const temporaryPath = `${targetPath}.${process.pid}.${randomUUID()}.tmp`;
+  await writeFile(temporaryPath, content, {
+    encoding: "utf8",
+    flag: "wx",
+  });
+  try {
+    await link(temporaryPath, targetPath);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === "EEXIST") return false;
+    throw error;
+  } finally {
+    await unlink(temporaryPath).catch(() => undefined);
+  }
+}
+
+async function readAndVerifyArchiveHash(
+  archivePath: string,
+  expectedDate: string,
+): Promise<string> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(archivePath, "utf8")) as unknown;
+  } catch (error) {
+    throw new Error(`Existing XSMB archive is unreadable: ${archivePath}.`, {
+      cause: error,
+    });
+  }
+  if (
+    !isRecord(parsed) ||
+    parsed.drawDate !== expectedDate ||
+    typeof parsed.contentHash !== "string" ||
+    !isRecord(parsed.results)
+  ) {
+    throw new Error(
+      `Existing XSMB archive has an invalid schema: ${archivePath}.`,
+    );
+  }
+  const calculated = archiveContentHash({
+    drawDate: expectedDate,
+    results: parsed.results,
+  });
+  if (parsed.contentHash !== calculated) {
+    throw new Error(`Existing XSMB archive hash mismatch: ${archivePath}.`);
+  }
+  return calculated;
+}
+
+async function writeArchiveCreateOnly(
+  snapshot: XSMBLiveSnapshot,
+  archiveDirectory: string,
+): Promise<void> {
+  await mkdir(archiveDirectory, { recursive: true });
+  const dateName = `xsmb-${snapshot.drawDate}`;
+  const primaryPath = join(archiveDirectory, `${dateName}.json`);
+  const serialized = `${JSON.stringify(snapshot, null, 2)}\n`;
+
+  if (await createFileWithoutOverwrite(primaryPath, serialized)) return;
+
+  const existingHash = await readAndVerifyArchiveHash(
+    primaryPath,
+    snapshot.drawDate,
+  );
+  if (existingHash === snapshot.contentHash) return;
+
+  const versionPath = join(
+    archiveDirectory,
+    `${dateName}-${snapshot.contentHash.replace(/^sha256:/, "")}.json`,
+  );
+  if (await createFileWithoutOverwrite(versionPath, serialized)) return;
+
+  const versionHash = await readAndVerifyArchiveHash(
+    versionPath,
+    snapshot.drawDate,
+  );
+  if (versionHash !== snapshot.contentHash) {
+    throw new Error(
+      `XSMB immutable archive version collision for ${snapshot.drawDate}.`,
+    );
+  }
+}
+
 export async function writeSnapshotAtomically(
   snapshot: XSMBLiveSnapshot,
   outputPath = defaultSnapshotPath(),
 ): Promise<void> {
   await mkdir(dirname(outputPath), { recursive: true });
-  const temporaryPath = `${outputPath}.${process.pid}.tmp`;
+  const temporaryPath = `${outputPath}.${process.pid}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporaryPath, JSON.stringify(snapshot, null, 2) + "\n", {
+    await writeFile(temporaryPath, `${JSON.stringify(snapshot, null, 2)}\n`, {
       encoding: "utf8",
       flag: "wx",
     });
     await rename(temporaryPath, outputPath);
   } catch (error) {
-    const { unlink } = await import("node:fs/promises");
     await unlink(temporaryPath).catch(() => undefined);
     throw error;
   }
 }
 
 export async function runCollector(
-  options: {
-    readonly fetcher?: typeof fetch;
-    readonly now?: Date;
-    readonly outputPath?: string;
-  } = {},
+  options: CollectorOptions = {},
 ): Promise<XSMBLiveSnapshot> {
-  const snapshot = await collectXSMBLive(options);
-  await writeSnapshotAtomically(snapshot, options.outputPath);
-  return snapshot;
+  const backfill = await collectXSMBBackfill(options);
+  const archiveDirectory =
+    options.archiveDirectory ?? defaultArchiveDirectory();
+
+  for (const snapshot of backfill.snapshots) {
+    await writeArchiveCreateOnly(snapshot, archiveDirectory);
+  }
+
+  await writeSnapshotAtomically(backfill.latest, options.outputPath);
+  return backfill.latest;
 }
 
 async function writeCollectorStatus(
@@ -283,7 +527,7 @@ async function main(): Promise<void> {
       const snapshot = await runCollector();
       await writeCollectorStatus("success", attempt);
       process.stdout.write(
-        `XSMB_LIVE_COLLECTOR=PASS ${snapshot.drawDate} ${snapshot.contentHash}\n`,
+        `XSMB_LIVE_COLLECTOR=PASS BACKFILL=${XSMB_BACKFILL_DAYS} ${snapshot.drawDate} ${snapshot.contentHash}\n`,
       );
       return;
     } catch (error) {
@@ -307,6 +551,7 @@ async function main(): Promise<void> {
   process.stderr.write(`XSMB_LIVE_COLLECTOR=FAIL ${message}\n`);
   process.exitCode = 1;
 }
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href

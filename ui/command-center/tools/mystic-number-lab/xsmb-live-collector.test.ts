@@ -1,9 +1,17 @@
+import { createHash } from "node:crypto";
+import { mkdtemp, mkdir, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  collectXSMBBackfill,
   collectXSMBLive,
+  runCollector,
   validateXSMBRecord,
-  XOSOVN_HISTORY_URL,
+  XOSOVN_DATE_URL,
   XOSOVN_LIVE_URL,
+  XOSOVN_HISTORY_URL,
+  XSMB_BACKFILL_DAYS,
   type XSMBTier,
 } from "./xsmb-live-collector.js";
 
@@ -17,20 +25,61 @@ const tiers: Record<XSMBTier, string[]> = {
   g6: ["021", "022", "023"],
   g7: ["24", "25", "26", "27"],
 };
+
 const today = "2026-12-27";
-const record = (data: unknown = tiers) => ({ date: today, data });
+
+function providerDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function isoDate(value: string): string {
+  const [day, month, year] = value.split("/");
+  return `${year}-${month}-${day}`;
+}
+
+const record = (date: string, data: unknown = tiers) => ({
+  date: providerDate(date),
+  data,
+});
+
 const response = (data: unknown) =>
   ({ ok: true, status: 200, json: async () => ({ data }) }) as Response;
 
+function windowFetcher(
+  overrides: ReadonlyMap<string, unknown> = new Map(),
+): ReturnType<typeof vi.fn<typeof fetch>> {
+  return vi.fn<typeof fetch>().mockImplementation(async (input) => {
+    const url = new URL(String(input));
+
+    if (url.toString() === XOSOVN_LIVE_URL) {
+      const data = overrides.has("live")
+        ? overrides.get("live")
+        : [record("2026-12-30")];
+      return response(data);
+    }
+
+    if (url.toString() === XOSOVN_HISTORY_URL) {
+      return response(null);
+    }
+
+    const requestedDate = isoDate(url.searchParams.get("date") ?? "");
+    const data = overrides.has(requestedDate)
+      ? overrides.get(requestedDate)
+      : [record(requestedDate)];
+    return response(data);
+  });
+}
+
 describe("XSMB live collector", () => {
-  it("requests up to 10 history records for the fallback endpoint", () => {
-    expect(XOSOVN_HISTORY_URL).toBe(
-      "https://api.xosovnm.net/api/lottery/region/mien-bac?limit=10",
+  it("uses the provider's date-query endpoint", () => {
+    expect(XOSOVN_DATE_URL).toBe(
+      "https://api.xosovnm.net/api/lottery/region/mien-bac",
     );
   });
 
   it("validates exactly 8 tiers / 27 results and preserves leading zeroes", () => {
-    const results = validateXSMBRecord(record(), today);
+    const results = validateXSMBRecord(record(today), today);
     expect(Object.values(results).flat()).toHaveLength(27);
     expect(results.db[0]).toBe("00001");
     expect(results.g4[0]).toBe("0011");
@@ -48,7 +97,7 @@ describe("XSMB live collector", () => {
       g6: [629, 753, 998],
       g7: [7, 25, 26, 27],
     };
-    const results = validateXSMBRecord(record(numeric), today);
+    const results = validateXSMBRecord(record(today, numeric), today);
     expect(results.db).toEqual(["00001"]);
     expect(results.g4).toEqual(["6034", "0012", "0013", "0014"]);
     expect(results.g5).toEqual([
@@ -67,20 +116,43 @@ describe("XSMB live collector", () => {
   it("rejects negative, oversized, fractional and non-numeric prize values", () => {
     for (const value of [-1, 100000, 1.5, NaN, null, true]) {
       expect(() =>
-        validateXSMBRecord(record({ ...tiers, db: value }), today),
+        validateXSMBRecord(record(today, { ...tiers, db: value }), today),
       ).toThrow(/invalid \d-digit result/);
     }
   });
 
-  it("falls back to the history endpoint when live data is null", async () => {
+  it("rejects an impossible calendar draw date", () => {
+    expect(() =>
+      validateXSMBRecord({ date: "32/12/2026", data: tiers }, today),
+    ).toThrow(/does not match/);
+  });
+
+  it("collects today's draw from the LIVE endpoint first", async () => {
     const fetcher = vi
       .fn<typeof fetch>()
-      .mockResolvedValueOnce(response(null))
-      .mockResolvedValueOnce(response([record()]));
+      .mockResolvedValue(response([record(today)]));
     const snapshot = await collectXSMBLive({
       fetcher,
       now: new Date("2026-12-27T12:00:00.000Z"),
     });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledWith(XOSOVN_LIVE_URL, expect.any(Object));
+    expect(snapshot.drawDate).toBe(today);
+    expect(snapshot.sourceUrl).toBe(XOSOVN_LIVE_URL);
+  });
+
+  it("falls back to the date-query endpoint when LIVE and history have no current record", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(response(null))
+      .mockResolvedValueOnce(response(null))
+      .mockResolvedValueOnce(response([record(today)]));
+
+    const snapshot = await collectXSMBLive({
+      fetcher,
+      now: new Date("2026-12-27T12:00:00.000Z"),
+    });
+
     expect(fetcher).toHaveBeenNthCalledWith(
       1,
       XOSOVN_LIVE_URL,
@@ -91,27 +163,191 @@ describe("XSMB live collector", () => {
       XOSOVN_HISTORY_URL,
       expect.any(Object),
     );
-    expect(snapshot.resultCount).toBe(27);
-    expect(snapshot.sourceUrl).toBe(XOSOVN_HISTORY_URL);
+    expect(fetcher).toHaveBeenNthCalledWith(
+      3,
+      `${XOSOVN_DATE_URL}?date=27%2F12%2F2026&limit=1`,
+      expect.any(Object),
+    );
+    expect(snapshot.sourceUrl).toContain("date=27%2F12%2F2026");
   });
 
-  it("rejects incomplete data and does not return a snapshot after network failure", async () => {
+  it("uses the historical date endpoint for the previous nine days and LIVE for today", async () => {
+    const fetcher = windowFetcher();
+    const backfill = await collectXSMBBackfill({
+      fetcher,
+      now: new Date("2026-12-30T12:00:00.000Z"),
+    });
+
+    expect(backfill.dates).toEqual([
+      "2026-12-21",
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-25",
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+    ]);
+    expect(backfill.snapshots).toHaveLength(XSMB_BACKFILL_DAYS);
+    expect(new Set(backfill.snapshots.map((item) => item.drawDate)).size).toBe(
+      10,
+    );
+    expect(backfill.latest.drawDate).toBe("2026-12-30");
+    expect(fetcher).toHaveBeenCalledTimes(10);
+
+    const requestedUrls = fetcher.mock.calls.map(([input]) => String(input));
+    expect(
+      requestedUrls
+        .slice(0, 9)
+        .every((url) => url.startsWith(`${XOSOVN_DATE_URL}?date=`)),
+    ).toBe(true);
+    expect(requestedUrls[9]).toBe(XOSOVN_LIVE_URL);
+  });
+
+  it("rejects an unavailable current date instead of reporting a 9-day pass", async () => {
+    const fetcher = windowFetcher(
+      new Map([
+        ["live", null],
+        ["2026-12-30", null],
+      ]),
+    );
+
+    await expect(
+      collectXSMBBackfill({
+        fetcher,
+        now: new Date("2026-12-30T12:00:00.000Z"),
+      }),
+    ).rejects.toThrow(/0 matching record/);
+
+    expect(fetcher).toHaveBeenCalledTimes(12);
+  });
+
+  it("rejects incomplete data and network failure", async () => {
     const incomplete = { ...tiers, g7: ["00024", "00025"] };
-    expect(() => validateXSMBRecord(record(incomplete), today)).toThrow(
+    expect(() => validateXSMBRecord(record(today, incomplete), today)).toThrow(
       /exactly 4/,
     );
     const fetcher = vi
       .fn<typeof fetch>()
       .mockRejectedValue(new Error("offline"));
     await expect(
-      collectXSMBLive({ fetcher, now: new Date("2026-12-27T12:00:00.000Z") }),
-    ).rejects.toThrow(/Both Xổ Số VN endpoints/);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+      collectXSMBLive({
+        fetcher,
+        now: new Date("2026-12-27T12:00:00.000Z"),
+      }),
+    ).rejects.toThrow("offline");
   });
 
   it("rejects a non-empty g8 instead of silently remapping it", () => {
     expect(() =>
-      validateXSMBRecord(record({ ...tiers, g8: ["12345"] }), today),
+      validateXSMBRecord(record(today, { ...tiers, g8: ["12345"] }), today),
     ).toThrow(/g8/);
+  });
+
+  it("writes 10 create-only archives before updating the latest projection", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "xsmb-backfill-"));
+    const archiveDirectory = join(directory, "archive");
+    const outputPath = join(directory, "xsmb-latest.json");
+    const now = new Date("2026-12-30T12:00:00.000Z");
+    try {
+      const fetcher = windowFetcher();
+      const latest = await runCollector({
+        fetcher,
+        now,
+        archiveDirectory,
+        outputPath,
+      });
+      const files = await readdir(archiveDirectory);
+      expect(files).toHaveLength(10);
+      expect(files).toContain("xsmb-2026-12-27.json");
+      expect(latest.drawDate).toBe("2026-12-30");
+
+      const primaryPath = join(archiveDirectory, "xsmb-2026-12-27.json");
+      const originalArchive = await readFile(primaryPath, "utf8");
+      const originalHash = createHash("sha256")
+        .update(originalArchive)
+        .digest("hex");
+
+      await runCollector({
+        fetcher: windowFetcher(),
+        now,
+        archiveDirectory,
+        outputPath,
+      });
+
+      const rerunArchive = await readFile(primaryPath, "utf8");
+      expect(createHash("sha256").update(rerunArchive).digest("hex")).toBe(
+        originalHash,
+      );
+      expect(await readdir(archiveDirectory)).toHaveLength(10);
+
+      const latestProjection = JSON.parse(
+        await readFile(outputPath, "utf8"),
+      ) as { drawDate: string; resultCount: number };
+      expect(latestProjection.drawDate).toBe("2026-12-30");
+      expect(latestProjection.resultCount).toBe(27);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("versions changed content without overwriting an existing date archive", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "xsmb-version-"));
+    const archiveDirectory = join(directory, "archive");
+    const outputPath = join(directory, "xsmb-latest.json");
+    const now = new Date("2026-12-30T12:00:00.000Z");
+    const primaryPath = join(archiveDirectory, "xsmb-2026-12-27.json");
+    try {
+      await runCollector({
+        fetcher: windowFetcher(),
+        now,
+        archiveDirectory,
+        outputPath,
+      });
+      const originalArchive = await readFile(primaryPath, "utf8");
+      const changedResults = { ...tiers, db: ["99999"] };
+      const changedFetcher = windowFetcher(
+        new Map([["2026-12-27", [record("2026-12-27", changedResults)]]]),
+      );
+
+      await runCollector({
+        fetcher: changedFetcher,
+        now,
+        archiveDirectory,
+        outputPath,
+      });
+
+      expect(await readFile(primaryPath, "utf8")).toBe(originalArchive);
+      const files = await readdir(archiveDirectory);
+      expect(
+        files.filter((name) => name.startsWith("xsmb-2026-12-27-")),
+      ).toHaveLength(1);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("does not update latest when an archive cannot be safely created", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "xsmb-partial-"));
+    const archiveDirectory = join(directory, "archive");
+    const outputPath = join(directory, "xsmb-latest.json");
+    try {
+      await mkdir(archiveDirectory, { recursive: true });
+      await mkdir(join(archiveDirectory, "xsmb-2026-12-26.json"));
+      await expect(
+        runCollector({
+          fetcher: windowFetcher(),
+          now: new Date("2026-12-30T12:00:00.000Z"),
+          archiveDirectory,
+          outputPath,
+        }),
+      ).rejects.toThrow();
+      await expect(readFile(outputPath, "utf8")).rejects.toThrow();
+      expect(await readdir(archiveDirectory)).toContain("xsmb-2026-12-26.json");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 });
