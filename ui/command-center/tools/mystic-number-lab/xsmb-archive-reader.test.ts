@@ -179,6 +179,26 @@ describe("XSMB archive reader and evidence manifest", () => {
     }
   });
 
+  it("refuses to write evidence manifests inside the immutable archive directory", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "xsmb-reader-manifest-path-"));
+    const archiveDirectory = join(directory, "archive");
+    try {
+      await mkdir(archiveDirectory);
+      await writeArchive(archiveDirectory, "2026-12-30");
+      await expect(
+        createXSMBArchiveEvidenceManifest({
+          archiveDirectory,
+          manifestDirectory: join(archiveDirectory, "evidence-manifests"),
+        }),
+      ).rejects.toThrow(/outside the immutable archive directory/);
+      expect(await readdir(archiveDirectory)).toEqual([
+        "xsmb-2026-12-30.json",
+      ]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("quarantines every valid file when multiple archive files claim the same draw date", async () => {
     const directory = await mkdtemp(join(tmpdir(), "xsmb-reader-duplicate-"));
     const archiveDirectory = join(directory, "archive");

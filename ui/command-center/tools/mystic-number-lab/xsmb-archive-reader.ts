@@ -7,7 +7,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const XSMB_ARCHIVE_PROJECTION_VERSION =
   "xsmb-two-digit-last-two-v1" as const;
@@ -529,6 +529,20 @@ export async function createXSMBArchiveEvidenceManifest(
   const dataRoot = dataDirectory(readResult.archiveDirectory);
   const manifestDirectory =
     options.manifestDirectory ?? join(dataRoot, "evidence-manifests");
+  const manifestDirectoryRelative = relative(
+    resolve(readResult.archiveDirectory),
+    resolve(manifestDirectory),
+  );
+  if (
+    manifestDirectoryRelative === "" ||
+    (!isAbsolute(manifestDirectoryRelative) &&
+      manifestDirectoryRelative !== ".." &&
+      !manifestDirectoryRelative.startsWith(".." + sep))
+  ) {
+    throw new Error(
+      "Evidence manifests must be stored outside the immutable archive directory.",
+    );
+  }
   const origins = [
     ...new Set(readResult.records.map((item) => item.upstreamOriginId)),
   ].sort();
