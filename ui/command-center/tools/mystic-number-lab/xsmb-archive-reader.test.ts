@@ -58,6 +58,27 @@ async function writeArchive(
 }
 
 describe("XSMB archive reader and evidence manifest", () => {
+  it("accepts valid UTC timestamps with sub-millisecond precision in legacy archives", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "xsmb-reader-timestamp-"));
+    const archiveDirectory = join(directory, "archive");
+    try {
+      await mkdir(archiveDirectory);
+      const written = await writeArchive(archiveDirectory, "2026-12-27");
+      const archive = JSON.parse((await readFile(written.path)).toString("utf8"));
+      archive.fetchedAt = "2026-12-27T21:55:14.9514129Z";
+      await writeFile(written.path, JSON.stringify(archive));
+
+      const result = await readXSMBArchiveHistory({ archiveDirectory });
+      expect(result.records).toHaveLength(1);
+      expect(result.quarantined).toHaveLength(0);
+      expect(result.records[0]?.fetchedAt).toBe(
+        "2026-12-27T21:55:14.9514129Z",
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("verifies standard archives and calculates the file hash from exact bytes", async () => {
     const directory = await mkdtemp(join(tmpdir(), "xsmb-reader-standard-"));
     const archiveDirectory = join(directory, "archive");
