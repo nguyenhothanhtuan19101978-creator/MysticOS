@@ -51,7 +51,8 @@ async function verifyIndex(bytes: Uint8Array) {
     integrityManifestBytes,
     integrityManifest,
     expectedSourceRevision: sourceRevision,
-    readAsset: async (file: string) => (file === "index.html" ? bytes : undefined),
+    readAsset: async (file: string) =>
+      file === "index.html" ? bytes : undefined,
     listAssets: async () => ["index.html"],
   });
 }
