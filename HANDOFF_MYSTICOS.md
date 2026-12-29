@@ -2326,3 +2326,46 @@ The remote publication succeeded, but the primary M2 checkout was **not** synchr
 - An earlier `git worktree add` attempt failed before creating/registering its temporary worktree. Other pre-existing worktrees were not modified.
 
 Next bounded action: resolve the M2 Windows README case-collision and long-path checkout limitations without dropping either preservation stash or touching `release-backups/`; then fast-forward/synchronize the primary M2 `main` checkout to the published remote commit. Do not rerun already-passing Caddy source gates unless relevant source changes.
+
+## M2 XSMB rolling 10-day backfill — pause checkpoint — 2026-12-29
+
+### Repository and source baseline
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`; working branch remains `main`.
+- The M2 local checkout identity was operator-verified as `main`, HEAD `3420724297b4517e4659720461fece4c9a5ce3ce`; the two relevant worktree blobs matched GitHub at that checkpoint.
+- GitHub `main` source baseline fetched for this work:
+  - `ui/command-center/tools/mystic-number-lab/xsmb-live-collector.ts` — blob `ab2276ddeb2358c4e5b7212ed283ebaada926d18`.
+  - `ui/command-center/tools/mystic-number-lab/xsmb-live-collector.test.ts` — blob `67d625a06bab3e9e19ecf7e19a2535dc59ba3667`.
+- Existing source still implements a single-day live collection and latest-snapshot write. It has no historical archive/backfill writer. `runCollector` is declared as `export async function runCollector(`; any patch precondition must recognize this exact exported declaration rather than assume a non-exported function signature.
+
+### Requested behavior and invariants
+
+- Daily task `\\MysticOS-XSMB-Live-Collector` remains scheduled for 18:35 Asia/Ho_Chi_Minh. No task action, trigger, principal, or registration was changed in this work.
+- The requested rolling window is exactly **10 distinct calendar dates: today plus the preceding 9 dates**. For 2026-12-29, the intended window is 2026-12-20 through 2026-12-29. Historical API records supply the prior 9 dates; the LIVE endpoint supplies today.
+- Validate each API date/record independently. Preserve the existing eight-tier/27-result validation and the rule that `g8` must remain empty/absent; do not map it into another prize tier.
+- Archive files use the established LocalAppData convention:
+  `%LOCALAPPDATA%\\MysticOS\\mystic-number-lab\\archive\\xsmb-YYYY-MM-DD.json`.
+- Historical archive records are immutable by default: never overwrite an existing successful archive or automatically delete history. If the same date arrives with different content, preserve it as a separate version (content-hash-qualified name); do not replace the canonical archive.
+- `xsmb-latest.json` remains the mutable compatibility projection for the existing UI. It may be updated only after the full 10-date window has been validated. An incomplete window must not be advertised as a successful latest snapshot.
+- A partially collected immutable archive set may remain after an incomplete attempt, but the latest projection must remain unchanged unless all 10 dates pass validation.
+
+### Patch attempt and pause state — operator output 2026-12-29
+
+- The earlier full PowerShell patch script stopped at its precondition for locating the original `runCollector` implementation:
+  `Không tìm thấy duy nhất runCollector implementation gốc.`
+- The source declaration on GitHub is explicitly `export async function runCollector(`, which explains why the prior precondition did not match. The precondition must be corrected in a newly rebuilt script; do not continue applying isolated edits to the old script.
+- The previous attempt to match the test import block also failed because the replacement depended on the exact import formatting. A whitespace/newline-independent structural match is required.
+- The output supplied for the latest attempt does not contain the final `M2_XSMB_BACKFILL_PATCH=COMPLETE` marker. Therefore the patch is **NOT VERIFIED / NOT COMPLETE**. Do not claim that source or test changes were applied, and do not assume backup creation succeeded merely because backup-related Write-Host statements appeared in the pasted command text.
+- No targeted gates, commit, or push for this backfill patch have been reported. Existing source/test baseline remains the last verified GitHub version above.
+
+### Resume procedure
+
+1. Fetch the latest `main` versions of both source and test files again before preparing the patch; do not assume the recorded blob SHAs remain current.
+2. Rebuild one complete PowerShell script from those exact file contents. All structural preconditions must run before creating backups or writing either file. Match exported function declarations and import blocks independent of whitespace/newlines; require exactly one match for each intended replacement.
+3. If any precondition fails, stop before any write. If backup/write fails partway, restore both original files from the backups and report exact recovery status. Preserve any existing backup rather than overwriting it.
+4. Add focused tests for the 10-date rolling window, historical/live source selection, invalid or missing dates, duplicate same-date records with different content, immutable archive collision behavior, and the rule that latest is not updated for an incomplete window.
+5. Run only relevant Prettier, ESLint, TypeScript and targeted Vitest gates after the patch is actually applied. Do not run GitHub Actions.
+6. Only after all relevant gates pass, commit and push directly to `main`; fetch back and verify the resulting files/commit. Do not create a branch or PR.
+
+**Pause status:** M2 XSMB rolling 10-day backfill remains **NOT IMPLEMENTED / NOT VERIFIED**. No new runtime collection was initiated. Resume from the source baseline and procedure above; do not ask the operator to repeat the already supplied requirements.
+
