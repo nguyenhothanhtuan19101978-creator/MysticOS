@@ -18,8 +18,8 @@ export function resolveMysticosReleaseId({ gitRevision, declaredRevision }) {
 
   if (
     declared &&
-    !FULL_GIT_COMMIT_SHA.test(declared) ||
-    declared.toLowerCase() !== releaseId
+    (!FULL_GIT_COMMIT_SHA.test(declared) ||
+      declared.toLowerCase() !== releaseId)
   ) {
     throw new Error(
       "MYSTICOS_SOURCE_REVISION must match the checked-out Git commit SHA.",
