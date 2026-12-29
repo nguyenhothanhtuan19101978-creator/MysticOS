@@ -2369,3 +2369,24 @@ Next bounded action: resolve the M2 Windows README case-collision and long-path 
 
 **Pause status:** M2 XSMB rolling 10-day backfill remains **NOT IMPLEMENTED / NOT VERIFIED**. No new runtime collection was initiated. Resume from the source baseline and procedure above; do not ask the operator to repeat the already supplied requirements.
 
+
+
+## M1 P1-A2 Node USER32 / Window Station diagnostic — 2026-12-29
+
+**Status: ROOT-CAUSE INVESTIGATION IN PROGRESS — P1-A2 OPEN / NOT PASS / PRODUCTION BLOCKED.**
+
+Latest M1 operator evidence:
+- Raw Worker Batch token: CMD exits 0; Node exits `0xC0000142`. The Node failure persists with working directory `C:\\Windows\\System32` and when CMD creates Node as a child.
+- CDB Loader Snaps: `USER32.dll` initialization routine fails during `DLL_PROCESS_ATTACH`; process initialization then exits with `0xC0000142`.
+- Worker Window Station: `Service-0x0-155e950$`; Worker thread Desktop: `Default`.
+- Window Station DACL: four Allow ACEs, for `NT SERVICE\\MysticOSSupervisor` and `BUILTIN\\Administrators` (two ACEs each, including inheritance entries). Desktop DACL: two Allow ACEs, one for each trustee. Worker SID `S-1-5-21-3186558592-541748550-4220945294-1008` has no ACE in either DACL.
+- Worker-token AccessCheck denied all tested Window Station/Desktop rights with `GRANTED=0`.
+- GitHub `main` `WindowsJobSession.cs` creates `StartupInfo` with `Desktop = null`; the same startup structure is passed to `CreateProcessW` and `CreateProcessWithTokenW`.
+
+**Interpretation:** evidence strongly correlates the Node USER32 initialization failure with the Worker token's lack of access to the Supervisor Window Station/Desktop. It does not yet prove which USER32 operation fails or that a specific denied right is the direct cause. The process-token reopen failure (`ERROR_ACCESS_DENIED=5`) is a separate process/token-handle access check and does not prove the launched process had the wrong token.
+
+**Next bounded investigation:** identify the actual Window Station/Desktop association and access-bearing handles in the Node process, and capture a failure-specific USER32/Win32 diagnostic. Do not modify ACLs or grant Worker rights until the required access is established and separately approved.
+
+No ACL, account, group, privilege, token policy, credential or service configuration was changed. No Worker production process or capture was launched. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+Detailed record: [M1 Node USER32 / Window Station diagnostic](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_M1_NODE_USER32_WINDOW_STATION_DIAGNOSTIC_2026-12-29.md).
