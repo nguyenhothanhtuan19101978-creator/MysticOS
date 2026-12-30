@@ -478,9 +478,10 @@ The native Supervisor now pins `BouncyCastle.Cryptography` **2.7.0** and contain
 
 The verifier contract is deliberately separate from the P5 release-provenance attestation envelope; it uses the same externally governed MysticOS Ed25519 keyring schema, but a P1-A2-specific detached manifest attestation:
 
-- Keyring root exact keys: `schemaVersion`, `keys`; schema version 1.
-- Key entry exact keys: `keyId`, `algorithm`, `publicKeyPem`, `status`, `notBefore`, `notAfter`, `verifyUntil`.
-- Only Ed25519 SPKI PEM keys are accepted. Key IDs must be unique; no more than one key may be active. Revoked keys are rejected. Active/retired key validity and retired verification deadline are enforced using canonical UTC millisecond timestamps.
+- Each host deployment has its own independently protected public keyring trust input (M1 keyring and M2 keyring); a host must never load the other host's keyring or fall back to it.
+- Each keyring root has exact keys `schemaVersion`, `keys`; schema version 1. Each key entry has exact keys `keyId`, `algorithm`, `publicKeyPem`, `status`, `notBefore`, `notAfter`, `verifyUntil`.
+- Only Ed25519 SPKI PEM keys are accepted. Key IDs must be unique within each keyring; no more than one key may be active in a given host keyring. Revoked keys are rejected. Active/retired key validity and retired verification deadline are enforced using canonical UTC millisecond timestamps.
+- The M1 and M2 keyrings must contain different host-specific public keys and distinct key IDs. A key ID may not map to different public keys across hosts.
 - Attestation exact keys: `schemaVersion`, `attestationType`, `algorithm`, `keyId`, `manifestSha256`, `signature`.
 - Attestation type: `mysticos-p1-a2-deployment-manifest-v2`; algorithm: `Ed25519`; signature is canonical base64 for exactly 64 bytes.
 - Signed message bytes: UTF-8 `MysticOS P1-A2 deployment manifest v2\\nsha256:<lowercase-64-hex>\\n`, where the digest is SHA-256 of the exact deployment-manifest file bytes.
@@ -495,14 +496,16 @@ Smoke entrypoint: `--windows-ed25519-smoke`. It exercises RFC 8032 test vector 1
 
 This section records the approved design decision for the P1-A2 deployment-signing boundary. It defines a manifest contract; it does not provision trust material or authorize a production launch.
 
-### 8.1 Signing key separation and keyring
+### 8.1 Signing key separation, per-host custody and keyrings — approved
 
-- P1-A2 uses a dedicated Ed25519 signing key, separate from the P5 release-provenance signing key. Do not reuse the P5 private key by default.
-- Retain the existing MysticOS Ed25519 keyring schema v1 without changing its exact root or key-entry fields.
-- Reserved P1-A2 key ID: `mysticos-p1-a2-deployment-ed25519-2026-01`. This identifier is a design reservation, not evidence that a key or keyring entry exists.
-- The private key must remain in an independently governed signing environment. It must not be stored in this repository, on M1, in the deployment directory, in the worker, or in the Supervisor process.
-- The public keyring is an independent trust input. It must never be loaded from the deployment bundle or selected by a manifest field.
-- Keep the P1-A2 v2 detached attestation type and domain-separated signed message from Section 7. Reusing keyring schema v1 does not make the P1-A2 attestation interchangeable with P5 release provenance.
+- P1-A2 signing authority is separate from the P5 release-provenance signing authority. Never reuse P5 private-key material.
+- **Decision B — independent host keypairs is approved:** M1 and M2 each hold a distinct P1-A2 Ed25519 keypair in separate host-local custody. “Key A” denotes the P1-A2 deployment-signing role, not one shared cryptographic keypair. The private keys are not copies of one another and are not synchronized, replicated, imported, or recoverable across hosts.
+- M1 key ID remains `mysticos-p1-a2-deployment-ed25519-2026-01`. M2 uses the distinct key ID `mysticos-p1-a2-deployment-ed25519-m2-2026-01`. These are design reservations, not evidence that either key or keyring entry exists.
+- Planned custody roots are host-local and independent: M1 `G:\\MysticOS-KeyCustody\\Private`; M2 `T:\\MysticOS-KeyCustody\\Private`. These paths are design references only; no key, directory, ACL, encryption or custody configuration is provisioned by this decision.
+- Neither private key may be stored in this repository, a deployment directory, the Worker, or the Supervisor process. The broker may access only its own host's key through the separately reviewed local custody/provider boundary; private-key bytes must never be returned to the caller.
+- Each host has an independent public keyring trust input, protected and provisioned separately from its deployment bundle. M1 must trust only the M1 public key; M2 must trust only the M2 public key. A host must not load the other host's keyring or use the other host's key as fallback.
+- Keep the P1-A2 v2 detached attestation type and domain-separated signed message from Section 7. The keyring schema remains v1; per-host keyrings each permit at most one active key, with unique key IDs. The M1 and M2 public keys and key IDs must be distinct. Reusing the keyring schema does not make P1-A2 attestations interchangeable with P5 release provenance.
+- The existing key ID and keyring design do not prove key generation, custody, ACLs, encryption, provider binding, or operational signing. Those remain separate approval and evidence gates.
 
 ### 8.2 Exact manifest schema v2 — absolute-path plus coordinator-readiness profile (approved)
 
