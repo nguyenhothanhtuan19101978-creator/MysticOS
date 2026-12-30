@@ -204,3 +204,20 @@ Failure response is a bounded, exact-schema object containing `schemaVersion`, t
 - P5 endpoint behavior and M1-only machine-SID guard remain unchanged.
 
 This approved protocol supersedes the open protocol/input-boundary decisions listed in §8. All other implementation prerequisites and production blocks remain in force.
+
+## 10. P1-A2 named-pipe transport framing — approved
+
+The P1-A2 endpoint defined in §9 uses the following bounded transport contract:
+
+- Encoding: strict UTF-8 without a byte-order mark (BOM). Invalid UTF-8 and BOM-prefixed frames are rejected.
+- Frame header: exactly four bytes containing an unsigned 32-bit payload length in little-endian order.
+- Request frame: maximum complete frame payload is 2 MiB. The limit applies to the UTF-8 JSON body after the four-byte header and includes the Base64 manifest and JSON envelope.
+- Response frame: maximum complete frame payload is 16 KiB. The limit applies to the UTF-8 JSON body after the four-byte header.
+- Each frame body contains exactly one JSON object conforming to the approved request or response schema in §9. Reject malformed JSON, duplicate/unknown/missing fields, invalid encoding, zero/oversized lengths, truncated frames and trailing bytes.
+- One request and one response are permitted per connection. After the response is written, the broker closes the connection. Multiple requests, concatenated frames, unsolicited second frames and pipelining are not supported.
+- The receiver must enforce the declared length before allocating or reading the body, use bounded reads, and reject premature EOF. It must not treat a partial header or body as a valid frame.
+- Failure responses remain bounded by 16 KiB and use the stable non-sensitive error schema in §9. Never return stack traces, exception messages, custody paths, private-key/provider internals or other sensitive diagnostics.
+
+The four-byte length prefix is not included in the payload length. All length arithmetic must be checked for overflow before allocation or read. This framing is specific to `MysticOS.P1A2.SigningBroker.v1`; it does not modify the P5 pipe protocol.
+
+**Approval boundary:** this section approves transport framing design only. It does not authorize broker implementation, key generation/provisioning, custody-directory creation, ACL mutation, service installation/start, production signing or deployment activation.
