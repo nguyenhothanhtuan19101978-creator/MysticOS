@@ -1004,3 +1004,30 @@ The P1-A2 endpoint `MysticOS.P1A2.SigningBroker.v1` uses the approved bounded fr
 - Failure responses remain bounded and expose only stable non-sensitive error codes; no stack traces, exception messages, custody paths or provider internals.
 
 The framing is P1-A2-specific and does not alter the existing P5 pipe protocol. This approval is design-only and does not authorize implementation, key provisioning, ACL mutation, service installation/start, production signing or deployment activation.
+
+## 10.3 M2 config-bound object-root source/build smoke — 2026-12-30
+
+### Source identity and recovery
+
+The M2 checkout contained two nested source-tree candidates. The project and source files used for qualification were the tracked paths under `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/`, relative to the Git repository root. The shorter `tools/...` candidate did not contain `WindowsProductionConfig.cs` and is not the qualified project path.
+
+The operator restored the missing tracked source into the qualified tree and verified the local clean-filtered blob against `HEAD`:
+
+- `WindowsProductionConfig.cs`: `f59392a356f768099cabd9aff3d8e2abbb7be24d` — exact match.
+- `Program.cs`: `2409132a914ec1260dc71e51311c8a52185a101e` — previously verified against `HEAD`.
+- Project: `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/MysticOS.WindowsSupervisor.csproj`.
+
+### Operator-reported M2 execution result
+
+On 2026-12-30, the operator reported the Release build and both executable smoke invocations completed successfully using the qualified project path:
+
+- `dotnet build ... -c Release --no-incremental --nologo -v quiet`: exit 0; 0 warnings; 0 errors.
+- DLL invocation `dotnet MysticOS.WindowsSupervisor.dll --windows-production-config-object-root-smoke`: exit 0.
+- Apphost invocation `MysticOS.WindowsSupervisor.exe --windows-production-config-object-root-smoke`: exit 0.
+- Both invocations emitted PASS for object-root resolution, SHA-256 config binding, hash-mismatch rejection and traversal rejection.
+
+The smoke uses a synthetic temporary configuration and temporary directory. It verifies the resolver's source/build/runtime behavior; it does **not** read or validate the deployed M2 production config, qualify the actual `T:\\MysticOS\\Data\\LotteryEvidenceCapture` tree, or establish storage durability, ACL correctness, Worker token policy, service/broker operation or end-to-end signing.
+
+### Qualification disposition
+
+The M2 config-bound object-root **source/build/synthetic-smoke gate is PASS**. No production directory, ACL, account, credential, service, key or deployment state was changed by this qualification. The broader P1-A2 state remains **OPEN / NOT FULL PRODUCTION ACCEPTANCE / PRODUCTION BLOCKED** pending the independent runtime, storage, identity, broker and deployment gates. This result must not be generalized into M1 acceptance.
