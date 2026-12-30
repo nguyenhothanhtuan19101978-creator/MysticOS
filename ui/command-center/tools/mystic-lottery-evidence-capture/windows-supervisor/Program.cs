@@ -111,6 +111,9 @@ if (args.Length == 1 && args[0] == "--windows-worker-preflight-smoke")
 if (args.Length == 1 && args[0] == "--windows-ed25519-smoke")
     return WindowsEd25519SignatureVerifier.RunSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-production-config-object-root-smoke")
+    return WindowsProductionConfig.RunSmoke();
+
 if (args.Length == 1 && args[0] == "--windows-deployment-manifest-smoke")
     return WindowsDeploymentManifest.RunSmoke();
 
