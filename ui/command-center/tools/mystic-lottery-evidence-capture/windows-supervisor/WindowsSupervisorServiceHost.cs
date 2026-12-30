@@ -212,10 +212,11 @@ public static class WindowsSupervisorServiceHost
             if (!session.VerifyContainmentPolicy())
                 throw new InvalidOperationException("The supervisor Job Object policy is not compliant.");
 
-            var dataRoot = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                "MysticOS", "LotteryEvidenceCapture", "Data");
-            var objectRoot = Path.Combine(dataRoot, "objects");
+            stage = "production-config-object-root-validation";
+            var objectRoot = WindowsProductionConfig.ResolveVerifiedObjectRoot(
+                deploymentManifest.ConfigPath,
+                deploymentManifest.ConfigSha256);
+            Console.WriteLine("WINDOWS_PRODUCTION_CONFIG_OBJECT_ROOT=PASS");
             var publicationPipeName = WindowsObjectPublicationPipeServer.CreatePipeName();
             var commandPipeName = WindowsWorkerCommandPipeServer.CreatePipeName();
             var publicationPipePath = WindowsObjectPublicationPipeServer.CreateClientPipePath(publicationPipeName);
