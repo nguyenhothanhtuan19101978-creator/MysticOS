@@ -22,14 +22,14 @@ Do not describe this ceremony as out-of-band verification, independent publisher
 | Keyring schema | v1 |
 | Trust directory | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust` |
 | Keyring file | `ed25519-keyring.json` |
-| Private-key custody directory | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\SigningKey` |
-| Private-key file | `m2-deployment-ed25519.pk8.pem` |
+| Private-key custody directory | `T:\\MysticOS-KeyCustody\\Private` |
+| Private-key file | `m2-deployment-ed25519.pk8.pem` (under the custody directory) |
 | Broker service | `MysticOSP1A2SigningBroker` |
 | Supervisor service SID | `S-1-5-80-1981394911-4285399649-182206739-3858481678-1332187504` |
 
-The private-key directory is deliberately separate from the public Trust directory. The Trust loader must never be able to read the private key. The private key is stored on C: only if BitLocker protection is active on that volume; NTFS ACLs alone do not protect a powered-off or physically accessed disk.
+The private-key directory is deliberately separate from the public Trust directory. The Trust loader must never be able to read the private key. The private key is stored on T: only after BitLocker protection is active on that volume; NTFS ACLs alone do not protect a powered-off or physically accessed disk. The operator explicitly authorized enabling BitLocker on T: before local key generation. The recovery password must be escrowed securely outside M2 before provisioning proceeds.
 
-The provider's immutable M2 profile must later be updated to use this exact private-key path. Until that source integration exists, the key is provisioned but not usable by a production signing broker.
+The provider's immutable M2 profile must later be updated to use `T:\\MysticOS-KeyCustody\\Private\\m2-deployment-ed25519.pk8.pem`. Until that source integration exists, the key is provisioned but not usable by a production signing broker.
 
 ## 3. Keyring v1 schema
 
@@ -72,7 +72,7 @@ No Supervisor, Worker, Users, Everyone or Authenticated Users ACE is granted. Th
 ## 5. Procedure and fail-closed conditions
 
 1. Confirm the host is M2 and Node is the approved x64 Node 24 runtime.
-2. Confirm C: BitLocker ProtectionStatus is On. Stop if BitLocker is unavailable or protection is not active.
+2. Confirm T: BitLocker ProtectionStatus is On. Stop if BitLocker is unavailable or protection is not active. Before enabling protection, ensure a recovery-password protector exists and securely escrow its recovery password outside M2; do not store the only recovery copy on T:.
 3. Refuse to overwrite any existing Trust directory, private-key directory, keyring or private-key file. Existing material must be investigated and handled through a separately approved rotation procedure.
 4. Generate Ed25519 using Node's `crypto.generateKeyPairSync`, writing PKCS#8 private PEM and SPKI public PEM.
 5. Create keyring v1 with the immutable M2 key ID.
