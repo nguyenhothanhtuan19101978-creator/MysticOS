@@ -1,8 +1,9 @@
-import {createHash} from "node:crypto";
+import {createHash,webcrypto} from "node:crypto";
+import {TextEncoder} from "node:util";
 import {mkdtemp,mkdir,readFile,readdir,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {afterEach,describe,expect,it} from "vitest";
+import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 import {exportXSMBArchiveResearchArtifact} from "./export-xsmb-archive-research-artifact.js";
 const results={db:["91568"],g1:["24081"],g2:["34274","77041"],g3:["18696","76590","10001","20002","30003","40004"],g4:["6034","3027","1234","5678"],g5:["7262","3025","4215","0331","2308","3957"],g6:["629","753","998"],g7:["07","39","12","45"]};
 const sha=(v:string|Buffer)=>"sha256:"+createHash("sha256").update(v).digest("hex");
@@ -22,7 +23,8 @@ async function makeArchive(root:string){
 }
 describe("XSMB archive research artifact exporter",()=>{
  const roots:string[]=[];
- afterEach(async()=>{await Promise.all(roots.splice(0).map(p=>rm(p,{recursive:true,force:true})));});
+ beforeEach(()=>{vi.stubGlobal("crypto",webcrypto);vi.stubGlobal("TextEncoder",TextEncoder);});
+ afterEach(async()=>{vi.unstubAllGlobals();await Promise.all(roots.splice(0).map(p=>rm(p,{recursive:true,force:true})));});
  async function root(){const p=await mkdtemp(join(tmpdir(),"xsmb-export-test-"));roots.push(p);return p;}
  it("writes a hash-bound artifact outside the archive without changing archive bytes",async()=>{
   const base=await root(); const {archiveDirectory,archivePath,bytes}=await makeArchive(base); const outputDirectory=join(base,"artifacts");
