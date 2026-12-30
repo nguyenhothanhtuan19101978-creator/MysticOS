@@ -1,5 +1,8 @@
 import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
 import { webcrypto } from "node:crypto";
+import { deserialize, serialize } from "node:v8";
+import { TextEncoder } from "node:util";
+const clone = <T>(value: T): T => deserialize(serialize(value)) as T;
 import { buildXSMBArchiveResearchBridge,XSMB_ARCHIVE_HMM_STATUS } from "./XSMBArchiveResearchBridge.js";
 import { createXSMBArchiveResearchDataset,XSMB_ARCHIVE_RESEARCH_TIER_IDS,type XSMBArchiveResearchRecord,type XSMBArchiveTierResults } from "./XSMBArchiveResearchDataset.js";
 const tiers:XSMBArchiveTierResults={db:["91568"],g1:["24081"],g2:["107","212"],g3:["18696","76590","10001","20002","30003","40004"],g4:["6034","3027","1234","5678"],g5:["7262","3025","4215","0331","2308","3957"],g6:["629","753","998"],g7:["07","39","12","45"]};
@@ -9,11 +12,11 @@ function makeRecord(day:number):XSMBArchiveResearchRecord{
  const date="2026-12-"+String(day).padStart(2,"0");
  const results=Object.fromEntries(XSMB_ARCHIVE_RESEARCH_TIER_IDS.map(t=>[t,[...tiers[t]]])) as XSMBArchiveTierResults;
  const projectedResults=XSMB_ARCHIVE_RESEARCH_TIER_IDS.flatMap(t=>results[t].map((value,i)=>({resultId:t+"-"+(i+1),tierId:t,ordinal:i+1,value})));
- return {drawId:"xsmb-"+date,drawDate:date,resultCount:27,originalResults:structuredClone(results),results,projectedResults,manifest:{drawDate:date,archiveRelativePath:"xsmb-"+date+".json",archiveFileHash:hash("a"),contentHash:hash("b"),normalizedContentHash:hash("c"),fetchedAt:date+"T20:00:00.000Z",provider:"XoSoVN",sourceUrl:"https://api.xosovnm.net/api/lottery/region/mien-bac",upstreamOriginId:"https://api.xosovnm.net",upstreamOriginEvidence:"OBSERVED_FROM_SOURCE_URL",archiveFormat:"STANDARD",projectionVersion:"xsmb-two-digit-last-two-v1",resultCount:27}};
+ return {drawId:"xsmb-"+date,drawDate:date,resultCount:27,originalResults:clone(results),results,projectedResults,manifest:{drawDate:date,archiveRelativePath:"xsmb-"+date+".json",archiveFileHash:hash("a"),contentHash:hash("b"),normalizedContentHash:hash("c"),fetchedAt:date+"T20:00:00.000Z",provider:"XoSoVN",sourceUrl:"https://api.xosovnm.net/api/lottery/region/mien-bac",upstreamOriginId:"https://api.xosovnm.net",upstreamOriginEvidence:"OBSERVED_FROM_SOURCE_URL",archiveFormat:"STANDARD",projectionVersion:"xsmb-two-digit-last-two-v1",resultCount:27}};
 }
 async function dataset(count:number){return createXSMBArchiveResearchDataset({datasetId:"xsmb-bridge-test",source,manifestHash:hash("f"),records:Array.from({length:count},(_,i)=>makeRecord(i+1)).reverse()});}
 describe("XSMBArchiveResearchBridge",()=>{
- beforeEach(()=>vi.stubGlobal("crypto",webcrypto)); afterEach(()=>vi.unstubAllGlobals());
+ beforeEach(()=>{vi.stubGlobal("crypto",webcrypto);vi.stubGlobal("TextEncoder",TextEncoder);}); afterEach(()=>vi.unstubAllGlobals());
  it("creates chronological per-position MSSA streams and tier-isolated G2-G7 graphs",async()=>{
   const result=await buildXSMBArchiveResearchBridge(await dataset(8));
   expect(result).toMatchObject({provenance:"SINGLE_SOURCE_ARCHIVE",productionConsensusEligible:false,recordCount:8,resultCount:216});
@@ -49,7 +52,7 @@ describe("XSMBArchiveResearchBridge",()=>{
   expect(result.limitations.some(x=>/not independent-source consensus/i.test(x))).toBe(true);
  });
  it("rejects content-hash tampering before research",async()=>{
-  const damaged=structuredClone(await dataset(2));
+  const damaged=clone(await dataset(2));
   (damaged.records[0]!.results.g7 as string[])[0]="99";
   await expect(buildXSMBArchiveResearchBridge(damaged)).rejects.toThrow(/content hash verification failed/i);
  });

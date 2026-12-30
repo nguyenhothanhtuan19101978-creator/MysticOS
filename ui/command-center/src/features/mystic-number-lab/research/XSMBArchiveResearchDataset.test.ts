@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { webcrypto } from "node:crypto";
+import { deserialize, serialize } from "node:v8";
+import { TextEncoder } from "node:util";
+const clone = <T>(value: T): T => deserialize(serialize(value)) as T;
 import { createXSMBArchiveResearchDataset, XSMB_ARCHIVE_RESEARCH_TIER_IDS, type XSMBArchiveResearchRecord, type XSMBArchiveTierResults } from "./XSMBArchiveResearchDataset.js";
 
 const tiers: XSMBArchiveTierResults = {
@@ -13,13 +16,13 @@ const hash = (c:string) => "sha256:"+c.repeat(64);
 function makeRecord(date:string, drawId="xsmb-"+date):XSMBArchiveResearchRecord {
   const results = Object.fromEntries(XSMB_ARCHIVE_RESEARCH_TIER_IDS.map(t=>[t,[...tiers[t]]])) as XSMBArchiveTierResults;
   const projectedResults = XSMB_ARCHIVE_RESEARCH_TIER_IDS.flatMap(t=>results[t].map((value,i)=>({resultId:t+"-"+(i+1),tierId:t,ordinal:i+1,value})));
-  return { drawId, drawDate:date, resultCount:27, originalResults:structuredClone(results), results, projectedResults,
+  return { drawId, drawDate:date, resultCount:27, originalResults:clone(results), results, projectedResults,
     manifest:{drawDate:date,archiveRelativePath:"xsmb-"+date+".json",archiveFileHash:hash("a"),contentHash:hash("b"),normalizedContentHash:hash("c"),fetchedAt:date+"T20:00:00.000Z",provider:"XoSoVN",sourceUrl:"https://api.xosovnm.net/api/lottery/region/mien-bac",upstreamOriginId:"https://api.xosovnm.net",upstreamOriginEvidence:"OBSERVED_FROM_SOURCE_URL",archiveFormat:"STANDARD",projectionVersion:"xsmb-two-digit-last-two-v1",resultCount:27}
   };
 }
 const input=(records:readonly XSMBArchiveResearchRecord[])=>({datasetId:"xsmb-test",source,manifestHash:hash("f"),records});
 describe("XSMBArchiveResearchDataset",()=>{
- beforeEach(()=>vi.stubGlobal("crypto",webcrypto)); afterEach(()=>vi.unstubAllGlobals());
+ beforeEach(()=>{vi.stubGlobal("crypto",webcrypto);vi.stubGlobal("TextEncoder",TextEncoder);}); afterEach(()=>vi.unstubAllGlobals());
  it("sorts chronologically, binds counts and returns a deeply frozen defensive copy",async()=>{
   const later=makeRecord("2026-12-02"), earlier=makeRecord("2026-12-01");
   const result=await createXSMBArchiveResearchDataset(input([later,earlier]));
