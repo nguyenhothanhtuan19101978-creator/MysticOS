@@ -1047,3 +1047,38 @@ The M2-only amendment is specified in [P1_A2_SIGNING_PROVIDER_CONTRACT.md](./P1_
 - DPAPI CurrentUser is identity/profile-bound, not process-exclusive; same-identity code can potentially unprotect. This is not HSM-equivalent and does not protect against full host-administrator or broker-identity compromise.
 
 The former M2 ceremony's BitLocker prerequisite and plaintext PEM output are superseded. The old ceremony must not be executed. No production profile, directory, key, DPAPI blob, ACL, service, or trust artifact has been created or changed by this design decision. Implementation and provisioning remain separately gated; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 10.5 M2 isolated DPAPI qualification — temporary service start blocked; qualification DACL prepared — 2026-12-30
+
+### First temporary-service attempt
+
+The operator-authorized non-production harness was built successfully and the SCM accepted creation of a temporary service named `MysticOSP1A2SigningBroker` with service account `NT SERVICE\\MysticOSP1A2SigningBroker`. The service executable was under the user's profile TEMP tree:
+
+`C:\\Users\\PC\\AppData\\Local\\Temp\\P1A2-DpapiQualification-9b8ec9d8e6294da5bc4667735a04d7f4\\bin\\Release\\net8.0\\MysticOS.P1A2.DpapiQualification.exe`
+
+SCM then returned Win32 error 5 (Access is denied) on service start (Event 7000). Event 7045 recorded the service registration and configured virtual service account. The temporary service was cleaned up; a subsequent read-only service query reported that the service was not installed. DPAPI Protect/Unprotect was **not reached**.
+
+The follow-up read-only investigation confirmed the exact service SID as `S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368`. The inspected TEMP path ACLs did not grant that SID an explicit ACE. Logon auditing was configured for Success and Failure, but the selected event query found no Security 4625 event. AppLocker/Code Integrity event logs were unavailable or empty in that diagnostic. These observations do not establish the unique cause of error 5; in particular, the absence of a queried 4625 event does not prove that service logon or process creation was successful or unsupported.
+
+### Approved isolated qualification directory and observed DACL
+
+After the original TEMP parent `C:\\ProgramData\\MysticOS` was found not to exist, the operator separately approved using the existing `C:\\ProgramData` parent and creating only this non-production directory:
+
+`C:\\ProgramData\\P1A2-DpapiQualification`
+
+The operator reported that the directory was created and its DACL read back as follows:
+
+- Owner: `BUILTIN\\Administrators`.
+- DACL protected: `True`; exactly three explicit, non-inherited Allow ACEs.
+- `NT AUTHORITY\\SYSTEM`: FullControl.
+- `BUILTIN\\Administrators`: FullControl.
+- `NT SERVICE\\MysticOSP1A2SigningBroker` (the exact service SID above): Modify + Synchronize.
+
+The .NET verification script initially emitted `DACL_ACE_VERIFICATION_FAILED` for the broker entry because it compared the returned rights enum for exact equality with `Modify`. The readback returned `Modify, Synchronize` (the normal effective rights representation for this ACE); `icacls` independently displayed `NT SERVICE\\MysticOSP1A2SigningBroker:(OI)(CI)(M)`. The subsequent readback therefore verifies the intended broker Modify ACE; no second ACL mutation was needed.
+
+### Current qualification disposition
+
+The isolated qualification directory DACL readback is **PASS**. The temporary service has **not yet been retried** from this directory, and no DPAPI Protect/Unprotect, profile persistence, cross-identity isolation, reboot persistence, or Ed25519 synthetic-signature test has been demonstrated. The first TEMP-path failure remains unexplained rather than resolved.
+
+This activity changed only the separately approved non-production qualification directory. It did not authorize or modify production trust/key/custody paths, production ACLs, production keys or DPAPI blobs, service account/logon rights, production broker installation, named-pipe IPC, or live signing/capture. Preserve the existing qualification directory until its cleanup is explicitly performed and verified. P1-A2 remains **OPEN / NOT PASS / PRODUCTION BLOCKED**.
