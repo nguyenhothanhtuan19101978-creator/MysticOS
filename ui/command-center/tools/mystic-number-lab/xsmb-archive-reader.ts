@@ -1,11 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import {
-  lstat,
-  mkdir,
-  readFile,
-  readdir,
-  writeFile,
-} from "node:fs/promises";
+import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
@@ -107,8 +101,7 @@ export interface XSMBArchiveEvidenceManifest {
   readonly manifestHash: string;
 }
 
-export interface XSMBArchiveEvidenceManifestOptions
-  extends XSMBArchiveReaderOptions {
+export interface XSMBArchiveEvidenceManifestOptions extends XSMBArchiveReaderOptions {
   readonly manifestDirectory?: string;
   readonly now?: Date;
 }
@@ -133,9 +126,7 @@ function isRealIsoDate(value: string): boolean {
 function isValidTimestamp(value: unknown): value is string {
   if (
     typeof value !== "string" ||
-    !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$/.test(
-      value,
-    )
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(value)
   ) {
     return false;
   }
@@ -145,12 +136,7 @@ function isValidTimestamp(value: unknown): value is string {
 function defaultArchiveDirectory(): string {
   const localAppData =
     process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
-  return join(
-    localAppData,
-    "MysticOS",
-    "mystic-number-lab",
-    "archive",
-  );
+  return join(localAppData, "MysticOS", "mystic-number-lab", "archive");
 }
 
 function dataDirectory(archiveDirectory: string): string {
@@ -164,19 +150,16 @@ function relativeArchivePath(
   return relative(
     dataDirectory(archiveDirectory),
     join(archiveDirectory, archiveName),
-  ).split(sep).join("/");
+  )
+    .split(sep)
+    .join("/");
 }
 
-function expectedContentHash(
-  drawDate: string,
-  results: unknown,
-): string {
+function expectedContentHash(drawDate: string, results: unknown): string {
   return sha256(JSON.stringify({ drawDate, results }));
 }
 
-function validateResults(
-  value: unknown,
-): {
+function validateResults(value: unknown): {
   readonly format: XSMBArchiveFormat;
   readonly sourceResults: XSMBArchiveResults;
   readonly results: XSMBArchiveResults;
@@ -190,19 +173,14 @@ function validateResults(
     throw new Error("TIER_SET_MISMATCH");
   }
 
-  const sourceResults = {} as Record<
-    XSMBArchiveTierId,
-    readonly string[]
-  >;
+  const sourceResults = {} as Record<XSMBArchiveTierId, readonly string[]>;
   for (let index = 0; index < XSMB_ARCHIVE_TIER_IDS.length; index += 1) {
     const tier = XSMB_ARCHIVE_TIER_IDS[index]!;
     const tierValues = value[tier];
     if (
       !Array.isArray(tierValues) ||
       tierValues.length !== TIER_COUNTS[index] ||
-      tierValues.some(
-        (item) => typeof item !== "string" || !/^\d+$/.test(item),
-      )
+      tierValues.some((item) => typeof item !== "string" || !/^\d+$/.test(item))
     ) {
       throw new Error("TIER_CARDINALITY_OR_VALUE_INVALID:" + tier);
     }
@@ -210,16 +188,13 @@ function validateResults(
   }
 
   const isStandard = XSMB_ARCHIVE_TIER_IDS.every((tier, index) =>
-    sourceResults[tier].every(
-      (item) => item.length === TIER_WIDTHS[index],
-    ),
+    sourceResults[tier].every((item) => item.length === TIER_WIDTHS[index]),
   );
   const isLegacy = XSMB_ARCHIVE_TIER_IDS.every((tier, index) => {
     const padding = "0".repeat(5 - TIER_WIDTHS[index]!);
     return sourceResults[tier].every(
       (item) =>
-        item.length === 5 &&
-        (padding.length === 0 || item.startsWith(padding)),
+        item.length === 5 && (padding.length === 0 || item.startsWith(padding)),
     );
   });
 
@@ -227,9 +202,7 @@ function validateResults(
     throw new Error("TIER_WIDTH_FORMAT_UNRECOGNIZED");
   }
 
-  const format: XSMBArchiveFormat = isStandard
-    ? "STANDARD"
-    : "RECOVERY_LEGACY";
+  const format: XSMBArchiveFormat = isStandard ? "STANDARD" : "RECOVERY_LEGACY";
   const normalized = {} as Record<XSMBArchiveTierId, readonly string[]>;
   for (let index = 0; index < XSMB_ARCHIVE_TIER_IDS.length; index += 1) {
     const tier = XSMB_ARCHIVE_TIER_IDS[index]!;
@@ -419,7 +392,8 @@ async function inspectArchiveFile(
 export async function readXSMBArchiveHistory(
   options: XSMBArchiveReaderOptions = {},
 ): Promise<XSMBArchiveReadResult> {
-  const archiveDirectory = options.archiveDirectory ?? defaultArchiveDirectory();
+  const archiveDirectory =
+    options.archiveDirectory ?? defaultArchiveDirectory();
   let names: string[];
   try {
     names = await readdir(archiveDirectory);
@@ -480,7 +454,11 @@ export async function readXSMBArchiveHistory(
   }
 
   uniqueRecords.sort((left, right) =>
-    left.drawDate < right.drawDate ? -1 : left.drawDate > right.drawDate ? 1 : 0,
+    left.drawDate < right.drawDate
+      ? -1
+      : left.drawDate > right.drawDate
+        ? 1
+        : 0,
   );
   return {
     archiveDirectory,
@@ -549,10 +527,7 @@ export async function createXSMBArchiveEvidenceManifest(
     ...new Set(readResult.records.map((item) => item.upstreamOriginId)),
   ].sort();
 
-  const unsignedManifest: Omit<
-    XSMBArchiveEvidenceManifest,
-    "manifestHash"
-  > = {
+  const unsignedManifest: Omit<XSMBArchiveEvidenceManifest, "manifestHash"> = {
     schemaVersion: 1,
     kind: "XSMB_ARCHIVE_EVIDENCE_MANIFEST",
     mode: "LOCAL_ARCHIVE_RESEARCH",
@@ -560,8 +535,9 @@ export async function createXSMBArchiveEvidenceManifest(
     productionConsensusEligible: false,
     projectionVersion: XSMB_ARCHIVE_PROJECTION_VERSION,
     generatedAt,
-    archiveDirectoryRelative:
-      relative(dataRoot, readResult.archiveDirectory).split(sep).join("/"),
+    archiveDirectoryRelative: relative(dataRoot, readResult.archiveDirectory)
+      .split(sep)
+      .join("/"),
     observedUpstreamOrigins: origins,
     entries: readResult.records.map((item) => ({
       drawDate: item.drawDate,
