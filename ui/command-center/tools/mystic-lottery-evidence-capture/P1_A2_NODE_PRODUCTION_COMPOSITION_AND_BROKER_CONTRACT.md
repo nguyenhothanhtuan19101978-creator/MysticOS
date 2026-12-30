@@ -961,3 +961,17 @@ No process-token DACL, filesystem ACL, pipe DACL, account, logon right, SID allo
 This source change requires M1 native Release compilation and targeted smoke execution. The new switch --windows-worker-command-initial-frame-smoke exercises bounded READY-frame parsing, truncation, trailing-data and size-limit rejection without starting a service or Worker process.
 
 Next: synchronize main, perform the native Release build and run only the non-launch WorkerCommand frame smoke plus the already-relevant synthetic token-policy/control-protocol smokes. Do not launch a Worker or Node process, start/restart the Supervisor, or run live capture without separate explicit authorization. P1-A2 remains OPEN — NOT FULL PRODUCTION ACCEPTANCE — PRODUCTION BLOCKED.
+
+
+## 10. P1-A2 host-local signing provider contract — approved design
+
+The separately approved provider design is specified in [P1_A2_SIGNING_PROVIDER_CONTRACT.md](./P1_A2_SIGNING_PROVIDER_CONTRACT.md). Its decisions are binding for P1-A2 implementation:
+
+- Host-local, independent M1/M2 Ed25519 keypairs; no cross-host private-key movement or fallback.
+- Unencrypted PKCS#8 PEM at rest, protected by a restrictive host-specific NTFS DACL. The broker receives read-only access; only explicitly approved administrative principals may receive additional access.
+- The broker imports the private key for one signing operation only. It does not cache or return private-key material.
+- Bouncy Castle Ed25519 2.7.0 is the selected implementation baseline, matching the Supervisor verifier. P5 signer APIs and envelopes remain separate.
+- The broker owns the P1-A2 v2 signing context, host key ID, and output envelope; callers cannot select a key, path, host, or arbitrary signing context.
+
+This is design approval only. The exact key-file path leaf, per-host owner/DACL, M1/M2 broker and client identity qualification, P1-A2 pipe schema, and manifest-input authorization boundary remain unresolved implementation prerequisites. No key generation/provisioning, custody-directory creation, ACL mutation, service installation/start, production signing, or deployment activation is authorized.
+
