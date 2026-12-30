@@ -63,6 +63,7 @@ describe("XSMBArchiveResearchBridge",()=>{
  it("rejects content-hash tampering before research",async()=>{
   const damaged=clone(await dataset(2));
   (damaged.records[0]!.results.g7 as string[])[0]="99";
+   (damaged.records[0]!.projectedResults[23] as {value:string}).value="99";
   await expect(buildXSMBArchiveResearchBridge(damaged)).rejects.toThrow(/content hash verification failed/i);
  });
  it("rejects projected-result tampering even if the outer content hash is unchanged",async()=>{
