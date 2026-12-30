@@ -990,3 +990,17 @@ The P1-A2-only signing request/response protocol is approved and specified in [P
 - M1 client SID/host binding remains an acceptance prerequisite. M2 remains unqualified until its broker identity, caller SID and host binding are separately evidenced. M1 and M2 keypairs/keyrings remain independent with no cross-host fallback.
 
 This approval closes the protocol and manifest-input authorization design decision only. It does not authorize implementation, key generation/provisioning, custody directory or ACL changes, broker service installation/start, production signing, or deployment activation. P1-A2 remains OPEN / PRODUCTION BLOCKED.
+
+### 10.2 P1-A2 named-pipe transport framing — approved
+
+The P1-A2 endpoint `MysticOS.P1A2.SigningBroker.v1` uses the approved bounded framing contract in [P1_A2_SIGNING_PROVIDER_CONTRACT.md](./P1_A2_SIGNING_PROVIDER_CONTRACT.md), §10:
+
+- Strict UTF-8 without BOM.
+- Four-byte unsigned little-endian payload-length prefix.
+- Request JSON payload maximum 2 MiB; response JSON payload maximum 16 KiB. Limits exclude the four-byte header and include the complete JSON envelope.
+- Exactly one JSON object per frame. Reject invalid UTF-8, BOM, malformed or out-of-schema JSON, duplicate fields, zero/oversized lengths, truncated frames and trailing bytes.
+- One request and one response per connection, then close. No multi-request connection, pipelining or concatenated frames.
+- Enforce length bounds before allocation; use checked length arithmetic and bounded reads.
+- Failure responses remain bounded and expose only stable non-sensitive error codes; no stack traces, exception messages, custody paths or provider internals.
+
+The framing is P1-A2-specific and does not alter the existing P5 pipe protocol. This approval is design-only and does not authorize implementation, key provisioning, ACL mutation, service installation/start, production signing or deployment activation.
