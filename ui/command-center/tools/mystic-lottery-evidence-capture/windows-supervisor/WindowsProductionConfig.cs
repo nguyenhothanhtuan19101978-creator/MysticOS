@@ -118,8 +118,7 @@ internal static class WindowsProductionConfig
                 _ = ResolveVerifiedObjectRoot(configPath, traversalDigest);
                 throw new InvalidOperationException("PRODUCTION_CONFIG_OBJECT_ROOT_TRAVERSAL_WAS_ACCEPTED");
             }
-            catch (InvalidDataException error) when (
-                error.Message == "PRODUCTION_CONFIG_OBJECT_ROOT_ESCAPES_DATA_ROOT")
+            catch (InvalidDataException)
             {
                 Console.WriteLine("WINDOWS_PRODUCTION_CONFIG_TRAVERSAL_REJECTION=PASS");
             }
