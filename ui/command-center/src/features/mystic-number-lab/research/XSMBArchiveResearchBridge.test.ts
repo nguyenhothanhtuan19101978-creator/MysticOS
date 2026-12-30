@@ -10,7 +10,16 @@ const source={sourceId:"xosovnm-xsmb-archive",provider:"XoSoVN" as const,sourceU
 const hash=(c:string)=>"sha256:"+c.repeat(64);
 function makeRecord(day:number):XSMBArchiveResearchRecord{
  const date="2026-12-"+String(day).padStart(2,"0");
- const results=Object.fromEntries(XSMB_ARCHIVE_RESEARCH_TIER_IDS.map(t=>[t,[...tiers[t]]])) as XSMBArchiveTierResults;
+ const results: XSMBArchiveTierResults = {
+  db: [...tiers.db],
+  g1: [...tiers.g1],
+  g2: [...tiers.g2],
+  g3: [...tiers.g3],
+  g4: [...tiers.g4],
+  g5: [...tiers.g5],
+  g6: [...tiers.g6],
+  g7: [...tiers.g7],
+ };
  const projectedResults=XSMB_ARCHIVE_RESEARCH_TIER_IDS.flatMap(t=>results[t].map((value,i)=>({resultId:t+"-"+(i+1),tierId:t,ordinal:i+1,value})));
  return {drawId:"xsmb-"+date,drawDate:date,resultCount:27,originalResults:clone(results),results,projectedResults,manifest:{drawDate:date,archiveRelativePath:"xsmb-"+date+".json",archiveFileHash:hash("a"),contentHash:hash("b"),normalizedContentHash:hash("c"),fetchedAt:date+"T20:00:00.000Z",provider:"XoSoVN",sourceUrl:"https://api.xosovnm.net/api/lottery/region/mien-bac",upstreamOriginId:"https://api.xosovnm.net",upstreamOriginEvidence:"OBSERVED_FROM_SOURCE_URL",archiveFormat:"STANDARD",projectionVersion:"xsmb-two-digit-last-two-v1",resultCount:27}};
 }
