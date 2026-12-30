@@ -266,3 +266,31 @@ The DPAPI profile/master-key recovery and backup model must be separately docume
 The exact ciphertext path is fixed above. The custody directory remains `T:\\MysticOS-KeyCustody\\Private`. The runtime broker receives Read only on the ciphertext; SYSTEM and BUILTIN\\Administrators retain only separately approved administrative rights. No Supervisor, Worker, Users, Everyone, or Authenticated Users access is permitted.
 
 This amendment approves the M2 custody design and the identity principal only. It does **not** authorize implementation, profile creation/configuration, directory/file creation, key generation, DPAPI blob creation, ACL mutation, service installation/start, production signing, or deployment activation. All M2 DPAPI qualification gates remain open. P1-A2 remains OPEN / PRODUCTION BLOCKED.
+
+
+## 12. M2 DPAPI qualification execution record — 2026-12-30
+
+The approved M2 DPAPI CurrentUser design in §11 has entered isolated non-production qualification, but **has not passed**.
+
+### Temporary service attempt and blocker
+
+- The operator-authorized harness scaffold and Release build succeeded (zero warnings and zero errors); SCM accepted creation of the temporary `MysticOSP1A2SigningBroker` service under `NT SERVICE\\MysticOSP1A2SigningBroker`.
+- Starting that service from the user's profile TEMP location failed with SCM Event 7000 / Win32 error 5, “Access is denied.” Event 7045 recorded the temporary service registration. Cleanup removed the temporary service; a subsequent read-only query reported service-not-installed.
+- The service SID was read back as `S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368`. The inspected profile TEMP ACL chain did not explicitly grant that SID. A selected Security event query found no Event 4625 despite Logon Success/Failure auditing being enabled; this is inconclusive and does not identify the unique failure cause.
+- No DPAPI Protect or Unprotect operation was reached during this attempt.
+
+### Isolated directory ACL readback
+
+The operator separately approved and created only `C:\\ProgramData\\P1A2-DpapiQualification` under the already-existing `C:\\ProgramData` parent. The reported readback confirmed owner `BUILTIN\\Administrators`, a protected DACL, and exactly three explicit, non-inherited Allow ACEs:
+
+1. `NT AUTHORITY\\SYSTEM` — FullControl.
+2. `BUILTIN\\Administrators` — FullControl.
+3. `NT SERVICE\\MysticOSP1A2SigningBroker` (the exact service SID above) — Modify + Synchronize.
+
+The initial verification false-negative was caused by exact enum equality against `Modify`; .NET returned `Modify, Synchronize`, while `icacls` showed the broker ACE as `(OI)(CI)(M)`. The independent readback confirms the intended ACL. No further ACL change was performed.
+
+### Outstanding qualification gates
+
+The harness has **not** yet been relocated/rebuilt/run from the approved qualification directory. Service startup under the virtual account, CurrentUser DPAPI Protect/Unprotect, same-profile stop/start persistence, profile availability across reboot, different-identity denial, fail-closed profile-loss behavior, ciphertext access isolation, and verification of a synthetic Ed25519 signature by the existing verifier all remain untested.
+
+The first service-start failure is not considered resolved merely because the alternate directory ACL is correct. No production keypair, production DPAPI blob, production keyring/manifest/attestation, production ACL, service/logon-right configuration, named pipe, production signing, or live capture has been provisioned or authorized by this qualification record. P1-A2 remains **OPEN / NOT PASS / PRODUCTION BLOCKED**.
