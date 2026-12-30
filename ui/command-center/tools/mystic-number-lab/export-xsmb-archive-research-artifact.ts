@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   XSMB_ARCHIVE_PROJECTION_VERSION,
   XSMB_ARCHIVE_TIER_IDS,
@@ -330,8 +331,9 @@ async function writeArtifact(
   return outputPath;
 }
 
-async function main(): Promise<void> {
-  const options = parseArguments(process.argv.slice(2));
+export async function exportXSMBArchiveResearchArtifact(
+  options: CliOptions = parseArguments(process.argv.slice(2)),
+): Promise<{ readonly artifact: Record<string, unknown>; readonly outputPath: string }> {
 
   const manifestOptions = {
     ...(options.archiveDirectory
@@ -474,6 +476,13 @@ async function main(): Promise<void> {
   if (archiveResult.quarantined.length > 0) {
     process.exitCode = 1;
   }
+
+  return { artifact, outputPath };
 }
 
-await main();
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+) {
+  await exportXSMBArchiveResearchArtifact();
+}
