@@ -1031,3 +1031,19 @@ The smoke uses a synthetic temporary configuration and temporary directory. It v
 ### Qualification disposition
 
 The M2 config-bound object-root **source/build/synthetic-smoke gate is PASS**. No production directory, ACL, account, credential, service, key or deployment state was changed by this qualification. The broader P1-A2 state remains **OPEN / NOT FULL PRODUCTION ACCEPTANCE / PRODUCTION BLOCKED** pending the independent runtime, storage, identity, broker and deployment gates. This result must not be generalized into M1 acceptance.
+
+
+## 10.4 M2 Windows Home custody redesign — DPAPI CurrentUser — 2026-12-30
+
+The operator selected the Windows Home-compatible custody redesign and explicitly confirmed that the existing virtual service identity `NT SERVICE\\MysticOSP1A2SigningBroker` remains the DPAPI `CurrentUser` principal.
+
+The M2-only amendment is specified in [P1_A2_SIGNING_PROVIDER_CONTRACT.md](./P1_A2_SIGNING_PROVIDER_CONTRACT.md), §11:
+
+- Preserve Ed25519, Bouncy Castle 2.7.0, the M2 key ID, keyring v1, signed-manifest v2 envelope and P1-A2 broker protocol.
+- Replace M2 unencrypted PKCS#8 PEM at rest with a DPAPI CurrentUser-protected PKCS#8 payload. Never use DPAPI LocalMachine.
+- Store only the protected ciphertext at `T:\\MysticOS-KeyCustody\\Private\\m2-deployment-ed25519.dpapi`; keep the public keyring at the source-bound C: Trust path.
+- Keep M1's existing PEM custody profile unchanged. No cross-host key movement or fallback.
+- The DPAPI identity is the broker virtual service identity, but profile persistence and DPAPI availability under that identity are unqualified and must pass isolated non-production tests before any production key provisioning.
+- DPAPI CurrentUser is identity/profile-bound, not process-exclusive; same-identity code can potentially unprotect. This is not HSM-equivalent and does not protect against full host-administrator or broker-identity compromise.
+
+The former M2 ceremony's BitLocker prerequisite and plaintext PEM output are superseded. The old ceremony must not be executed. No production profile, directory, key, DPAPI blob, ACL, service, or trust artifact has been created or changed by this design decision. Implementation and provisioning remain separately gated; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
