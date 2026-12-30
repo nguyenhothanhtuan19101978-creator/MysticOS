@@ -1,3 +1,5 @@
+> **SUPERSEDED — DO NOT EXECUTE.** On 2026-12-30 the M2 custody design changed from BitLocker-protected plaintext PKCS#8 PEM to DPAPI CurrentUser-protected PKCS#8 under `NT SERVICE\\MysticOSP1A2SigningBroker`. The BitLocker precondition and PEM-writing procedure below are obsolete. See [P1_A2_SIGNING_PROVIDER_CONTRACT.md](./P1_A2_SIGNING_PROVIDER_CONTRACT.md), §11. A replacement non-production qualification and provisioning procedure has not yet been approved. No local provisioning is authorized by this notice.
+
 # P1-A2 M2 local trust bootstrap ceremony
 
 **Status:** Operator-authorized local bootstrap procedure; not independent trust-anchor qualification.  
