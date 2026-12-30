@@ -975,3 +975,18 @@ The separately approved provider design is specified in [P1_A2_SIGNING_PROVIDER_
 
 This is design approval only. The exact key-file path leaf, per-host owner/DACL, M1/M2 broker and client identity qualification, P1-A2 pipe schema, and manifest-input authorization boundary remain unresolved implementation prerequisites. No key generation/provisioning, custody-directory creation, ACL mutation, service installation/start, production signing, or deployment activation is authorized.
 
+
+
+### 10.1 P1-A2 signing broker protocol and authorization boundary — approved
+
+The P1-A2-only signing request/response protocol is approved and specified in [P1_A2_SIGNING_PROVIDER_CONTRACT.md](./P1_A2_SIGNING_PROVIDER_CONTRACT.md), §9.
+
+- Dedicated endpoint: `MysticOS.P1A2.SigningBroker.v1`. The existing P5 endpoint `MysticOS.ReleaseSignerBroker.v1`, P5 operation and M1 machine-SID guard are not changed or reused.
+- Caller: authenticated host-local `NT SERVICE\\MysticOSSupervisor` SID. Broker authentication occurs before request parsing and before private-key access.
+- Request: exact-schema v1 JSON containing `schemaVersion`, UUID `requestId`, fixed operation `sign-p1-a2-deployment-manifest-v2`, and canonical Base64 of the exact deployment-manifest v2 bytes. Decoded manifest maximum is 1 MiB.
+- Broker computes SHA-256 over those exact bytes, strictly parses/validates manifest v2 and its fixed readiness tuple, selects its immutable host profile/key internally, and signs the fixed P1-A2 v2 context. Caller cannot supply host/key/path/keyring/digest/context/algorithm or arbitrary message.
+- Success returns the fixed v2 Ed25519 detached-attestation envelope with the matching request ID, immutable host key ID, broker-computed manifest digest and canonical Base64 64-byte signature. Failures return a bounded stable error code without sensitive exception details.
+- **Approved authorization boundary:** the authenticated Supervisor is authorized to request signing of any deployment-manifest v2 payload that passes broker schema/readiness validation. The broker does not independently verify the referenced artifact files or their hashes before signing. The Supervisor deployment pipeline remains responsible for artifact existence, reparse-point and SHA-256 checks before launch. A valid signature alone is not artifact-integrity-at-launch evidence.
+- M1 client SID/host binding remains an acceptance prerequisite. M2 remains unqualified until its broker identity, caller SID and host binding are separately evidenced. M1 and M2 keypairs/keyrings remain independent with no cross-host fallback.
+
+This approval closes the protocol and manifest-input authorization design decision only. It does not authorize implementation, key generation/provisioning, custody directory or ACL changes, broker service installation/start, production signing, or deployment activation. P1-A2 remains OPEN / PRODUCTION BLOCKED.
