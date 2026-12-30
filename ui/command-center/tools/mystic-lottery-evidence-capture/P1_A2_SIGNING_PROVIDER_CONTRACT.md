@@ -221,3 +221,48 @@ The P1-A2 endpoint defined in §9 uses the following bounded transport contract:
 The four-byte length prefix is not included in the payload length. All length arithmetic must be checked for overflow before allocation or read. This framing is specific to `MysticOS.P1A2.SigningBroker.v1`; it does not modify the P5 pipe protocol.
 
 **Approval boundary:** this section approves transport framing design only. It does not authorize broker implementation, key generation/provisioning, custody-directory creation, ACL mutation, service installation/start, production signing or deployment activation.
+
+
+## 11. M2 DPAPI CurrentUser custody amendment — approved design decision
+
+**Decision date:** 2026-12-30  
+**Decision:** M2 retains the existing virtual service identity `NT SERVICE\\MysticOSP1A2SigningBroker` as the Windows DPAPI `CurrentUser` protection principal. M2 does not require a Windows Edition upgrade or BitLocker for this proposed custody design. This amendment is M2-only; M1's approved PEM custody design is unchanged.
+
+This section supersedes conflicting M2-specific unencrypted-PEM-at-rest, PEM-file parsing, and BitLocker precondition statements in this contract and in the M2 bootstrap procedure. It does not supersede the Ed25519 algorithm, key IDs, keyring v1 schema, signing context, attestation envelope, broker protocol, host separation, or fail-closed requirements.
+
+### 11.1 M2 protected-key representation
+
+- Generate an independent M2 Ed25519 keypair inside the qualified broker identity context using the approved Bouncy Castle 2.7.0 implementation.
+- Serialize the private key only to a bounded transient PKCS#8 representation in broker memory, then protect those bytes using Windows DPAPI with `DataProtectionScope.CurrentUser`. Do not use `LocalMachine`.
+- Persist only the DPAPI-protected ciphertext at the immutable M2 path `T:\\MysticOS-KeyCustody\\Private\\m2-deployment-ed25519.dpapi`. No plaintext PEM, DER, seed, or private-key file is written to disk.
+- On each signing request, read the bounded ciphertext through a validated handle, unprotect it under the same broker service identity/profile, parse the PKCS#8 Ed25519 key in memory, verify its derived public key against the active M2 keyring entry, sign once, and release temporary state. Do not cache private-key objects between requests.
+- The public keyring remains at the source-bound Trust path `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\ed25519-keyring.json`; its schema and independent trust role do not change.
+- M1 continues to use its separately approved host-local PEM custody profile. No M1/M2 private-key movement, synchronization, import, or fallback is permitted.
+
+### 11.2 Identity and DPAPI profile qualification
+
+The selected DPAPI principal is the existing virtual service identity `NT SERVICE\\MysticOSP1A2SigningBroker`. This is an approved design choice, **not evidence that DPAPI CurrentUser works under that identity on this M2 installation**.
+
+Before any production key generation or provisioning, an isolated non-production qualification must establish:
+
+1. The service can load and retain a usable user profile across service stop/start and machine restart.
+2. DPAPI CurrentUser Protect and Unprotect succeed when executed under the exact service SID and that profile.
+3. A different local account and the Supervisor/Worker identities cannot unprotect the test blob.
+4. Loss, reset, recreation, or corruption of the service profile/master-key material causes a stable fail-closed result; there is no automatic key regeneration or trust-anchor replacement.
+5. A protected test blob remains readable after service restart and machine restart, with no profile or master-key migration assumptions.
+6. The service SID can read the ciphertext under the exact approved DACL, while Supervisor and Worker cannot read it.
+7. A test Ed25519 signature verifies using the existing `WindowsEd25519SignatureVerifier` and the corresponding synthetic public keyring.
+
+The qualification must not create the production keypair, write production trust artifacts, alter production ACLs, install/start the production broker, or invoke production signing.
+
+### 11.3 Security boundary and limitations
+
+DPAPI CurrentUser binds protection to the Windows user/profile cryptographic context, not exclusively to one process. Any code executing as the same service identity may be able to invoke DPAPI Unprotect. It is not an HSM and does not protect against a fully compromised host administrator, service identity compromise, or malicious code running as the broker identity. NTFS DACLs remain mandatory defense-in-depth for the ciphertext and custody directory.
+
+The DPAPI profile/master-key recovery and backup model must be separately documented before production provisioning. Do not copy the service profile, DPAPI master keys, ciphertext, or private key to another host as a recovery shortcut. Loss of the DPAPI protection context requires an explicitly approved key-rotation and trust-anchor update; it must never trigger silent key regeneration.
+
+### 11.4 Provisioning and acceptance boundary
+
+The exact ciphertext path is fixed above. The custody directory remains `T:\\MysticOS-KeyCustody\\Private`. The runtime broker receives Read only on the ciphertext; SYSTEM and BUILTIN\\Administrators retain only separately approved administrative rights. No Supervisor, Worker, Users, Everyone, or Authenticated Users access is permitted.
+
+This amendment approves the M2 custody design and the identity principal only. It does **not** authorize implementation, profile creation/configuration, directory/file creation, key generation, DPAPI blob creation, ACL mutation, service installation/start, production signing, or deployment activation. All M2 DPAPI qualification gates remain open. P1-A2 remains OPEN / PRODUCTION BLOCKED.
