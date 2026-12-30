@@ -126,3 +126,81 @@ Before implementation can be accepted, separately resolve:
 No key generation, key-file provisioning, custody directory creation, ACL mutation, service installation/start, production signing, or deployment activation is authorized by this provider contract.
 
 **Current disposition:** provider design approved; implementation not yet present; M1/M2 production signing not qualified; P1-A2 remains OPEN / PRODUCTION BLOCKED.
+
+
+## 9. P1-A2 signing broker request/response protocol — approved
+
+**Decision:** The request/response boundary below is approved for P1-A2 design. Implementation, key provisioning, service installation, ACL mutation and production activation remain separately gated.
+
+### Endpoint and caller authorization
+
+- Use the dedicated P1-A2 named pipe `MysticOS.P1A2.SigningBroker.v1`.
+- Do not reuse or overload the P5 pipe `MysticOS.ReleaseSignerBroker.v1`; the P5 service endpoint, client identity allowlist and M1 machine-SID guard remain unchanged.
+- The only currently approved caller identity is the host-local `NT SERVICE\\MysticOSSupervisor` SID, authenticated by the broker before request parsing or private-key access.
+- Broker host profile and key ID are selected internally from the authenticated, qualified host. No caller field can select a host, key, key path, keyring, digest, algorithm or signing context.
+- M1 runtime client SID/host binding and M2 broker/client identity qualification remain implementation acceptance prerequisites. This approval does not qualify M2.
+
+### Request schema v1
+
+The request is one bounded JSON object with exactly these fields; duplicate, missing or unknown fields are rejected:
+
+```json
+{
+  "schemaVersion": 1,
+  "requestId": "UUID",
+  "operation": "sign-p1-a2-deployment-manifest-v2",
+  "manifestBase64": "<canonical Base64 of exact deployment-manifest v2 file bytes>"
+}
+```
+
+- The payload contains the exact manifest file bytes, encoded as canonical Base64. The decoded manifest is bounded to 1 MiB.
+- `requestId` is a UUID used only for request/response correlation. It is not an authorization token, replay exemption, or idempotency guarantee.
+- No caller-supplied digest, key ID, host ID, key/path/keyring location, context, algorithm, output path or arbitrary message is accepted.
+- The broker authenticates the client SID before decoding/parsing the request or opening the key file.
+
+### Broker validation and signing
+
+1. Decode canonical Base64 and enforce the 1 MiB manifest byte limit.
+2. Compute SHA-256 inside the broker over the exact decoded manifest bytes; encode the digest as lowercase hexadecimal.
+3. Strictly parse and validate deployment-manifest v2 using the same exact-field, duplicate-field, path and readiness-tuple rules as the Supervisor's `WindowsDeploymentManifest.Parse` implementation.
+4. Resolve the immutable host profile internally and enforce its one active key ID and independent host keyring/public-key binding.
+5. Construct the fixed P1-A2 v2 signing message defined in §3 and sign it using only that host's private key.
+6. Return the fixed attestation envelope. Never return key material or sensitive exception detail.
+
+**Authorization boundary explicitly approved:** An authenticated `NT SERVICE\\MysticOSSupervisor` on a qualified host is authorized to request an attestation for any deployment-manifest v2 payload that passes the broker's strict syntactic/schema/readiness validation. The broker does **not** independently open or hash the manifest's referenced Node executable, Worker bundle or config artifacts before signing. Artifact-file existence, reparse-point checks and artifact SHA-256 verification remain mandatory responsibilities of the Supervisor deployment pipeline before launch. A valid attestation alone does not prove that referenced artifacts currently match their declared hashes.
+
+### Response schema
+
+Success response has exactly these fields:
+
+```json
+{
+  "schemaVersion": 1,
+  "requestId": "UUID",
+  "ok": true,
+  "attestation": {
+    "schemaVersion": 1,
+    "attestationType": "mysticos-p1-a2-deployment-manifest-v2",
+    "algorithm": "Ed25519",
+    "keyId": "<immutable host-profile key ID>",
+    "manifestSha256": "sha256:<64 lowercase hexadecimal characters>",
+    "signature": "<canonical Base64 encoding of exactly 64 bytes>"
+  }
+}
+```
+
+Failure response is a bounded, exact-schema object containing `schemaVersion`, the matching `requestId`, `ok: false`, and a stable non-sensitive `error` code. Do not return exception messages, filesystem paths, key identifiers beyond what is necessary, or private-key/provider internals on failure. All malformed, unauthorized, oversized, unsupported and cryptographic failure paths are fail-closed.
+
+### Required protocol tests
+
+- Wrong client SID is rejected before request parsing and before key-file access.
+- Duplicate/unknown/missing JSON fields, invalid UUID, wrong operation, malformed/non-canonical Base64, oversized manifest and trailing frame data are rejected.
+- Caller attempts to supply host/key/path/keyring/digest/context/algorithm/output fields are rejected.
+- Manifest schema/readiness violations are rejected before key import.
+- Broker-computed digest matches SHA-256 of the exact submitted manifest bytes.
+- M1/M2 host-key separation and no fallback are enforced.
+- Success envelope exact keys, request correlation, immutable host key ID, digest and canonical 64-byte signature are verified.
+- Failure responses are stable, bounded and contain no sensitive exception details.
+- P5 endpoint behavior and M1-only machine-SID guard remain unchanged.
+
+This approved protocol supersedes the open protocol/input-boundary decisions listed in §8. All other implementation prerequisites and production blocks remain in force.
