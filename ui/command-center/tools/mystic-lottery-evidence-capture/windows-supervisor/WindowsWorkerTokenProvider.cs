@@ -999,6 +999,99 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
+    internal static void VerifyDiagnosticProbeDaclAccess(
+        SafeKernelHandle primaryToken, string probePath)
+    {
+        ArgumentNullException.ThrowIfNull(primaryToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(probePath);
+        if (primaryToken.IsInvalid || primaryToken.IsClosed)
+            throw new ArgumentException("A valid Worker primary token is required.", nameof(primaryToken));
+
+        if (!Native.DuplicateToken(primaryToken, 2, out var impersonationToken))
+            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                "Could not duplicate Worker token for diagnostic probe AccessCheck.");
+
+        using (impersonationToken)
+        {
+            var fullPath = Path.GetFullPath(probePath);
+            var file = new FileInfo(fullPath);
+            if (!file.Exists || (file.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new FileNotFoundException("WORKER_PROBE_FILE_MISSING_OR_REPARSE_POINT", fullPath);
+
+            var directories = new List<string>();
+            var directory = file.Directory;
+            while (directory is not null)
+            {
+                if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException("WORKER_PROBE_DIRECTORY_REPARSE_POINT:" + directory.FullName);
+                directories.Add(directory.FullName);
+                directory = directory.Parent;
+            }
+
+            var mapping = new GenericMapping
+            {
+                GenericRead = 0x00120089,
+                GenericWrite = 0x00120116,
+                GenericExecute = 0x001200A0,
+                GenericAll = 0x001F01FF
+            };
+
+            foreach (var path in directories)
+                VerifyDiagnosticObjectAccess(impersonationToken, path,
+                    0x001200A0, ref mapping, "DIRECTORY_TRAVERSE");
+
+            VerifyDiagnosticObjectAccess(impersonationToken, fullPath,
+                0x00120089, ref mapping, "FILE_READ");
+            VerifyDiagnosticObjectAccess(impersonationToken, fullPath,
+                0x001200A0, ref mapping, "IMAGE_EXECUTE");
+        }
+    }
+
+    private static void VerifyDiagnosticObjectAccess(
+        SafeKernelHandle impersonationToken,
+        string path,
+        uint desiredAccess,
+        ref GenericMapping mapping,
+        string operation)
+    {
+        var error = Native.GetNamedSecurityInfoW(
+            path, 1, 0x00000007,
+            out _, out _, out _, out _, out var securityDescriptor);
+        if (error != 0)
+            throw new Win32Exception(unchecked((int)error),
+                "WORKER_PROBE_DACL_QUERY_FAILED:" + operation + ":" + path);
+
+        try
+        {
+            var privilegeSetLength = 4096;
+            var privilegeSet = Marshal.AllocHGlobal(privilegeSetLength);
+            try
+            {
+                if (!Native.AccessCheck(
+                        securityDescriptor, impersonationToken, desiredAccess,
+                        ref mapping, privilegeSet, ref privilegeSetLength,
+                        out var grantedAccess, out var accessStatus))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "WORKER_PROBE_ACCESSCHECK_API_FAILED:" + operation + ":" + path);
+                if (!accessStatus || (grantedAccess & desiredAccess) != desiredAccess)
+                    throw new UnauthorizedAccessException(
+                        "WORKER_PROBE_ACCESS_DENIED:" + operation + ":" + path +
+                        ";GRANTED=0x" + grantedAccess.ToString("X8") +
+                        ";REQUESTED=0x" + desiredAccess.ToString("X8"));
+                Console.WriteLine(
+                    "USER32_STAGE2_WORKER_DACL_ACCESS=PASS;OP=" + operation + ";PATH=" + path);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(privilegeSet);
+            }
+        }
+        finally
+        {
+            Native.LocalFree(securityDescriptor);
+        }
+    }
+
     internal static int RunTokenAcquisitionProbe()
     {
         try
