@@ -223,7 +223,7 @@ No event, service start, process launch, source edit, ACL or identity change, cr
 
 ## Source follow-up — suspended-only Stage 1 snapshot and orchestration — 2026-12-31
 
-**GitHub source baseline:** `main` at `3baea1169dab6ca94568a99224fbd09892bc6192`.  
+**GitHub source baseline:** `main` at `5842dcbdcaf2e7cf3e1867daebb436e647766f45`.  
 **M1 validation:** the source changes below have not yet been built on M1. The preceding thread-ID-only source commit was built successfully, but that PASS does not cover this Stage 1 implementation.  
 **Runtime status:** Stage 1 command has not been invoked. No service start, Worker/Node execution, identity or ACL changes occurred.
 
