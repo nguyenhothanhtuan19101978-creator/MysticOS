@@ -34,20 +34,15 @@ internal sealed record WindowsWindowStationDesktopSnapshot(
         return WindowStation.Name + "\\" + Desktop.Name;
     }
 
-    internal static WindowsWindowStationDesktopSnapshot CaptureCurrent() =>
-        CaptureForThread(Native.GetCurrentThreadId());
-
-    internal static WindowsWindowStationDesktopSnapshot CaptureForThread(uint threadId)
+    internal static WindowsWindowStationDesktopSnapshot CaptureCurrent()
     {
         EnsureWindows();
-        if (threadId == 0)
-            throw new ArgumentOutOfRangeException(nameof(threadId));
-
         var station = Native.GetProcessWindowStation();
         if (station == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error(),
                 "USER32_STAGE1_WINDOW_STATION_HANDLE_UNAVAILABLE");
 
+        var threadId = Native.GetCurrentThreadId();
         var desktop = Native.GetThreadDesktop(threadId);
         if (desktop == IntPtr.Zero)
         {
