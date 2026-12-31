@@ -52,11 +52,35 @@ Microsoft documents a read-only observation path:
 - `GetUserObjectInformation` supports `UOI_NAME`, `UOI_TYPE`, and `UOI_USER_SID`: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getuserobjectinformationw
 - The Window Station/Desktop function index lists `GetUserObjectSecurity` as the read API for their security information: https://learn.microsoft.com/en-us/windows/win32/winstation/window-station-and-desktop-functions
 
-### Revised bounded probe
+### Mandatory side-effect correction — do not run the NULL-desktop probe
 
-Before any Node startup attempt, use one controlled `CreateProcessWithTokenW` call with the existing Worker primary token and `CREATE_SUSPENDED`, targeting a harmless system executable. Do not resume the primary thread. Immediately before and after the API call, capture read-only security descriptors for the caller's current Window Station and the inherited Desktop; query the returned initial thread's Desktop by its thread ID; record the exact token User SID and Logon SID; then terminate and observe the suspended process through the existing Job Object. This isolates whether the API's documented permission addition is reflected in the actual object DACL and identifies the principal used, without running Node, Worker code, or capture logic.
+The previously proposed before/after probe used `StartupInfo.Desktop = null` and described itself as non-mutating. That description was incorrect.
 
-This probe must not call `SetProcessWindowStation`, `SetThreadDesktop`, `SetUserObjectSecurity`, `SetUserObjectInformation`, or otherwise mutate any ACL. Do not run it until the dedicated diagnostic switch has been reviewed and separately authorized. No Worker/Node production launch is authorized by this documentation update.
+Microsoft explicitly documents that `CreateProcessWithTokenW` automatically adds permission for the specified user account to the inherited Window Station and Desktop when `lpDesktop` is NULL or empty. Therefore, calling this API with the current launch configuration can change both object DACLs as a side effect, even when the diagnostic code never calls `SetUserObjectSecurity`. The documentation does not promise that those added ACEs are removed when the child exits.
+
+**Do not run a NULL/empty-`lpDesktop` probe against the live Supervisor Window Station/Desktop under the current no-ACL-mutation boundary.** Recording the before/after DACL would detect a mutation; it would not prevent one.
+
+Source: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw
+
+### Revised non-mutating stage 1 — explicit desktop, suspended process
+
+The first diagnostic stage must use the explicit, non-empty `lpDesktop` form:
+
+1. Read the calling process Window Station with `GetProcessWindowStation` and the calling thread Desktop with `GetThreadDesktop(GetCurrentThreadId())`.
+2. Read `UOI_NAME`, `UOI_TYPE`, `UOI_USER_SID`, and the security descriptors for both objects. Record the exact Worker token User SID and Logon SID from the already-held primary token.
+3. Form the documented `lpDesktop` name as `<WindowStationName>\\<DesktopName>` and pass that non-empty value to `CreateProcessWithTokenW` with `CREATE_SUSPENDED`. Microsoft states that when an explicit desktop is supplied, adding permission for the specified account is the application's responsibility; the API does not perform the automatic inherited-object grant described for NULL/empty `lpDesktop`.
+4. If creation succeeds, immediately assign the process to the existing Job Object, query `GetThreadDesktop(returnedThreadId)`, record object identity and security information, and terminate the still-suspended process. Confirm process termination and Job Object fencing. Never call `ResumeThread`.
+5. Compare before/after descriptors and fail the diagnostic if either DACL changes. If explicit desktop creation fails, preserve the exact Win32 error and do not fall back to NULL/empty `lpDesktop`.
+
+This stage is designed to establish the exact object names, target Desktop association, token principals, and whether the API accepts creation against the explicitly named objects—without invoking the NULL-desktop automatic DACL grant. Because the thread remains suspended, it does **not** test USER32 DLL initialization and must not be reported as reproducing or resolving `0xC0000142`.
+
+### Separate stage 2 — USER32 initialization (requires separate approval)
+
+A failure-specific USER32 test must use an explicitly named Desktop and a purpose-built, minimal diagnostic executable that loads `user32.dll` and reports the exact load/initialization status. That executable must run under the same Worker primary token and within a kill-on-close Job Object. It must not be Node, the production Worker bundle, or capture code. The test must not use NULL/empty `lpDesktop`, and before/after DACL snapshots must prove that neither object descriptor changed.
+
+Do not build/run this stage or resume any child until its exact executable, output channel, timeout, and termination procedure have been reviewed. It is a process launch under the Worker identity and requires separate authorization. It must not be conflated with stage 1.
+
+Neither stage may call `SetProcessWindowStation`, `SetThreadDesktop`, `SetUserObjectSecurity`, `SetUserObjectInformation`, or otherwise mutate an ACL. No fallback to an empty or NULL `lpDesktop` is permitted.
 
 ## Assessment and limits
 
