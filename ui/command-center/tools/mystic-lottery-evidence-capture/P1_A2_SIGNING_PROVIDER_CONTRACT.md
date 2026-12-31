@@ -525,3 +525,32 @@ It does **not** qualify the production Worker batch-logon token, \`SeBatchLogonR
 No production keypair, production ciphertext, production keyring, production manifest/attestation, production ACL, production service activation, named pipe, or live signing operation was created or activated by this qualification.
 
 **Current disposition:** M2 Supervisor/Worker denial and Broker positive-control identity-boundary qualification PASS, with the Worker interactive-token limitation recorded; synthetic DPAPI + Ed25519 integration and same-ciphertext service stop/start and machine reboot persistence remain PASS as §§14–16; F3/F4 remain DEFERRED; production broker/protocol/host-binding/key-custody acceptance remains open; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 18. M2 production ciphertext file DACL baseline — approved
+
+**Decision date:** 2026-12-31  
+**Approval:** The operator approved the exact file-DACL ACE set observed in the §17 non-production identity-boundary qualification as the M2 production ciphertext file baseline.
+
+The production ciphertext file must have a protected DACL containing exactly these explicit Allow ACEs:
+
+| Principal | SID | Rights |
+|---|---|---|
+| `NT AUTHORITY\\SYSTEM` | `S-1-5-18` | FullControl |
+| `BUILTIN\\Administrators` | `S-1-5-32-544` | FullControl |
+| `NT SERVICE\\MysticOSP1A2SigningBroker` | `S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368` | Read + Synchronize |
+
+No other ACE is permitted. In particular, Supervisor, Worker, interactive users, BUILTIN\\Users, and broad authenticated-user principals receive no access. The DACL must be protected; inherited ACEs are not permitted.
+
+### Explicitly unresolved; not covered by this approval
+
+- **Ciphertext file owner SID:** must be separately specified and approved before production provisioning or reader acceptance. Do not infer it from the qualification file or directory owner.
+- **Private directory owner and DACL:** separate from the file DACL; not approved by this decision.
+- **Custody root and intermediate directory ACLs:** require their own host-specific specification and approval.
+- **Production path leaf and production artifact existence:** remain separate implementation/provisioning prerequisites.
+
+This approval establishes the M2 production ciphertext **file ACE baseline only**. It does not authorize creating production directories or ciphertext, changing any ACL, provisioning a production key or ciphertext, installing/starting the broker service, activating the named pipe, signing production manifests, or activating deployment.
+
+The §17 DACL is qualification evidence supporting this approved ACE baseline; it is not evidence that the production file or its parent directories exist or already comply. Reader enforcement must compare the opened file's owner and complete security descriptor against the separately approved exact policy and fail closed on any deviation.
+
+**Disposition:** M2 production ciphertext file ACE baseline approved; owner SID and directory policies remain unresolved; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
