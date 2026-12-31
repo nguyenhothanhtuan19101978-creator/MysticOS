@@ -1046,7 +1046,7 @@ internal static class IdentityBoundaryResultSecurity
             uint securityInformation,
             IntPtr securityDescriptor);
 
-        [DllImport("advapi32.dll", EntryPoint = "CreateDirectoryW",
+        [DllImport("kernel32.dll", EntryPoint = "CreateDirectoryW",
             CharSet = CharSet.Unicode, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool CreateDirectoryW(string path, ref SecurityAttributes securityAttributes);
