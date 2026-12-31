@@ -2390,3 +2390,31 @@ Latest M1 operator evidence:
 No ACL, account, group, privilege, token policy, credential or service configuration was changed. No Worker production process or capture was launched. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 
 Detailed record: [M1 Node USER32 / Window Station diagnostic](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_M1_NODE_USER32_WINDOW_STATION_DIAGNOSTIC_2026-12-29.md).
+
+
+## M2 P1-A2 identity-boundary qualification — 2026-12-31
+
+### Qualification result — PASS
+
+The M2-only, non-production identity-boundary qualification completed on 2026-12-31 using the isolated synthetic ciphertext copy. Detailed evidence and all operator-reported markers are recorded in [P1_A2_SIGNING_PROVIDER_CONTRACT.md](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_SIGNING_PROVIDER_CONTRACT.md), §17.
+
+- **Supervisor:** temporary SCM service ran under \`NT SERVICE\\MysticOSSupervisor\`. Exact identity, non-administrator token, loaded profile hive, DPAPI CurrentUser denial and NTFS protected-ciphertext read denial all PASS. The service reached STOPPED with zero service exit codes.
+- **Worker:** temporary local account \`MysticLotteryWorker\`, SID \`S-1-5-21-3057113196-2164262938-3280137893-1025\`, was verified as BUILTIN\\Users only and not Administrators. The profile-loaded credential-process probe exited 0; identity, standard-user token, profile hive, DPAPI CurrentUser denial and NTFS read denial all PASS. No \`SeBatchLogonRight\` was assigned. This is an interactive-style token test only and does not qualify the production batch-logon token.
+- **Broker positive control:** temporary SCM service ran under \`NT SERVICE\\MysticOSP1A2SigningBroker\`. Exact identity, non-administrator token, loaded Broker profile, DPAPI CurrentUser Unprotect and protected ciphertext read all PASS. This is a positive control, not the production P1-A2 signing broker.
+- **Shared ciphertext:** 400 bytes; SHA-256 \`416CA0C070FEDA6D79460CB7B34B3D933CCCFAB7D265CBC0DDE9B121336B4692\`. The value remained unchanged through all three probes and final audit.
+
+### Cleanup and preservation — PASS
+
+- Temporary Supervisor and Broker qualification services were deleted; final SCM checks confirmed the Supervisor service absent, and the Broker service deletion completed successfully.
+- Temporary Worker account and its profile were removed after confirming the profile was unloaded and non-special.
+- Temporary Worker harness Read & Execute ACEs and temporary Broker Results Modify ACE were removed. Existing Results ACEs and the original \`ProbeBin\` directory were preserved; the versioned harness DACL was verified to match the original directory DACL, with no residual Worker ACE across seven checked paths.
+- Broker profile remained loaded and was not deleted, reset, recreated or modified.
+- The original signing/restart/reboot evidence and the synthetic ciphertext were preserved.
+
+### Qualification boundary and next work
+
+This PASS closes only the M2 non-production Supervisor/Worker/Broker identity-boundary test for the tested tokens and synthetic ciphertext copy. It does not qualify the production Worker batch-logon token, P1-A2 production broker implementation/service hardening, named-pipe server/client authentication and framing, M2 machine/client host binding, production key custody/trust provisioning, or production signing. F3 and F4 remain DEFERRED.
+
+The repository contract defines \`MysticOS.P1A2.SigningBroker.v1\` and the fixed signing operation, but this qualification harness does not implement that production endpoint. No production key, ciphertext, keyring, trust artifact, service, named pipe, or signing request was provisioned or activated.
+
+**Current disposition:** M2 synthetic DPAPI + Ed25519 integration, same-ciphertext service stop/start persistence, same-ciphertext machine reboot persistence, and Supervisor/Worker/Broker identity-boundary qualification are PASS within their stated scopes. Worker interactive-token limitation and F3/F4 deferrals remain. P1-A2 overall remains **OPEN / NOT PASS / PRODUCTION BLOCKED**. M1 Node USER32 / Window Station investigation is a separate workstream and remains unresolved as recorded in the preceding M1 diagnostic checkpoint.
