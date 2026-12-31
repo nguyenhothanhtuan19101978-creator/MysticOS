@@ -36,6 +36,9 @@ public sealed class WindowsJobSession : IDisposable
     private readonly string jobObjectName;
     private readonly List<AdmittedProcess> processes = [];
     private static readonly System.Collections.Concurrent.ConcurrentBag<WindowsJobSession> RetainedUnresolvedSessions = new();
+    private SafeKernelHandle? unresolvedLaunchProcessHandle;
+    private SafeKernelHandle? unresolvedLaunchThreadHandle;
+    private bool retainedForUnresolvedCleanup;
     private bool launchClosed;
     private bool disposed;
     private long launchGeneration;
@@ -86,6 +89,7 @@ public sealed class WindowsJobSession : IDisposable
     public Guid SessionId => sessionId;
     public string JobObjectName => jobObjectName;
     public long LaunchGeneration { get { lock (gate) return launchGeneration; } }
+    internal bool HasUnresolvedCleanup { get { lock (gate) return retainedForUnresolvedCleanup; } }
 
     public static IReadOnlyList<JobSessionRecoveryObservation> RecoverUnfencedSessions(
         WindowsProcessIncarnationRegistry registry, TimeSpan timeout)
@@ -388,7 +392,7 @@ public sealed class WindowsJobSession : IDisposable
                     primaryToken is null ? "CreateProcessW failed." : "CreateProcessWithTokenW failed.");
 
             var process = new SafeKernelHandle(info.Process);
-            using var thread = new SafeKernelHandle(info.Thread);
+            var thread = new SafeKernelHandle(info.Thread);
             AdmittedProcess? record = null;
             var admissionRecorded = false;
             var admitted = false;
@@ -424,26 +428,164 @@ public sealed class WindowsJobSession : IDisposable
             }
             finally
             {
-                if (!admitted)
+                try
                 {
-                    if (!Native.TerminateProcess(process, 0xE001))
+                    if (!admitted)
                     {
-                        var error = Marshal.GetLastWin32Error();
-                        process.Dispose();
-                        throw new Win32Exception(error, "Failed to terminate an unadmitted worker.");
+                        CompleteUnadmittedLaunchCleanup(
+                            process,
+                            thread,
+                            record,
+                            admissionRecorded,
+                            () => Native.TerminateProcess(process, 0xE001),
+                            () => Native.WaitForSingleObject(process, 10_000));
                     }
-                    if (Native.WaitForSingleObject(process, 10_000) != WaitObject0)
+                }
+                finally
+                {
+                    if (!HasUnresolvedCleanup)
                     {
-                        process.Dispose();
-                        throw new InvalidOperationException("Unadmitted worker termination was not observed.");
+                        if (!admitted) process.Dispose();
+                        thread.Dispose();
                     }
-                    if (record is not null) processes.Remove(record);
-                    if (admissionRecorded && record is not null)
-                        registry.RecordProcessLaunchAborted(sessionId, record);
-                    process.Dispose();
                 }
             }
         }
+    }
+
+    private void CompleteUnadmittedLaunchCleanup(
+        SafeKernelHandle processHandle,
+        SafeKernelHandle threadHandle,
+        AdmittedProcess? record,
+        bool admissionRecorded,
+        Func<bool> terminateProcess,
+        Func<uint> waitForProcessExit)
+    {
+        ArgumentNullException.ThrowIfNull(processHandle);
+        ArgumentNullException.ThrowIfNull(threadHandle);
+        ArgumentNullException.ThrowIfNull(terminateProcess);
+        ArgumentNullException.ThrowIfNull(waitForProcessExit);
+
+        lock (gate)
+        {
+            var terminationRequested = terminateProcess();
+            var terminationError = terminationRequested ? 0 : Marshal.GetLastWin32Error();
+            var waitResult = waitForProcessExit();
+            var waitError = waitResult == WaitFailed ? Marshal.GetLastWin32Error() : 0;
+            if (waitResult != WaitObject0)
+            {
+                RetainUnresolvedLaunchHandles(processHandle, threadHandle);
+                var waitDetail = waitResult == WaitFailed
+                    ? $"wait-failed-win32={waitError}"
+                    : $"wait-result=0x{waitResult:X8}";
+                throw new InvalidOperationException(
+                    $"UNADMITTED_LAUNCH_CLEANUP_UNRESOLVED;termination-requested={terminationRequested};" +
+                    $"termination-win32={terminationError};{waitDetail};process-and-thread-handles-retained",
+                    waitError == 0 ? null : new Win32Exception(waitError));
+            }
+
+            if (record is not null)
+            {
+                processes.Remove(record);
+                if (admissionRecorded)
+                    registry.RecordProcessLaunchAborted(sessionId, record);
+            }
+        }
+    }
+
+    private void RetainUnresolvedLaunchHandles(
+        SafeKernelHandle processHandle,
+        SafeKernelHandle threadHandle)
+    {
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            if (processHandle.IsClosed || processHandle.IsInvalid ||
+                threadHandle.IsClosed || threadHandle.IsInvalid)
+                throw new InvalidOperationException("UNRESOLVED_LAUNCH_HANDLES_INVALID");
+            if (retainedForUnresolvedCleanup)
+            {
+                if (!ReferenceEquals(unresolvedLaunchProcessHandle, processHandle) ||
+                    !ReferenceEquals(unresolvedLaunchThreadHandle, threadHandle))
+                    throw new InvalidOperationException("UNRESOLVED_LAUNCH_HANDLES_ALREADY_RETAINED");
+                return;
+            }
+
+            unresolvedLaunchProcessHandle = processHandle;
+            unresolvedLaunchThreadHandle = threadHandle;
+            RetainForUnresolvedCleanup();
+        }
+    }
+
+    internal static int RunUnresolvedLaunchCleanupRetentionSmoke()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_CLEANUP_RETENTION=UNSUPPORTED_PLATFORM");
+            return 3;
+        }
+
+        var journalPath = Path.Combine(
+            Path.GetTempPath(), $"mysticos-unresolved-launch-cleanup-{Guid.NewGuid():N}.jsonl");
+        WindowsProcessIncarnationRegistry? registry = null;
+        WindowsJobSession? session = null;
+        try
+        {
+            registry = new WindowsProcessIncarnationRegistry(journalPath);
+            session = new WindowsJobSession(registry);
+            using var processEvent = new EventWaitHandle(false, EventResetMode.ManualReset);
+            using var threadEvent = new EventWaitHandle(false, EventResetMode.ManualReset);
+            var processHandle = TransferEventHandle(processEvent);
+            var threadHandle = TransferEventHandle(threadEvent);
+
+            try
+            {
+                session.CompleteUnadmittedLaunchCleanup(
+                    processHandle, threadHandle, null, false,
+                    () => false, () => WaitTimeout);
+                throw new InvalidOperationException("UNRESOLVED_LAUNCH_RETENTION_SMOKE_DID_NOT_FAIL_CLOSED");
+            }
+            catch (InvalidOperationException error) when (
+                error.Message.StartsWith("UNADMITTED_LAUNCH_CLEANUP_UNRESOLVED;", StringComparison.Ordinal))
+            {
+                // The injected timeout must take the same retention path as a native wait timeout.
+            }
+
+            session.Dispose();
+            if (!session.HasUnresolvedCleanup || processHandle.IsClosed || threadHandle.IsClosed)
+                throw new InvalidOperationException("UNRESOLVED_LAUNCH_HANDLES_WERE_NOT_RETAINED");
+            if (session.GetActiveProcessCount() != 0)
+                throw new InvalidOperationException("UNRESOLVED_LAUNCH_JOB_HANDLE_WAS_CLOSED");
+
+            Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_CLEANUP_RETENTION=PASS");
+            Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_PROCESS_HANDLE_RETAINED=PASS");
+            Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_THREAD_HANDLE_RETAINED=PASS");
+            Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_JOB_HANDLE_RETAINED=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WINDOWS_JOB_UNRESOLVED_LAUNCH_CLEANUP_RETENTION=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+        finally
+        {
+            if (session is not null && !session.HasUnresolvedCleanup)
+                session.Dispose();
+            registry?.Dispose();
+            try { if (File.Exists(journalPath)) File.Delete(journalPath); } catch { }
+        }
+    }
+
+    private static SafeKernelHandle TransferEventHandle(EventWaitHandle eventHandle)
+    {
+        var waitHandle = eventHandle.SafeWaitHandle;
+        var rawHandle = waitHandle.DangerousGetHandle();
+        if (rawHandle == IntPtr.Zero || rawHandle == new IntPtr(-1))
+            throw new InvalidOperationException("UNRESOLVED_LAUNCH_RETENTION_SMOKE_EVENT_HANDLE_INVALID");
+        waitHandle.SetHandleAsInvalid();
+        return new SafeKernelHandle(rawHandle);
     }
 
     internal uint GetActiveProcessCount() => QueryJobAccounting().ActiveProcesses;
@@ -510,6 +652,8 @@ public sealed class WindowsJobSession : IDisposable
         {
             ThrowIfDisposed();
             launchClosed = true;
+            if (retainedForUnresolvedCleanup) return;
+            retainedForUnresolvedCleanup = true;
             RetainedUnresolvedSessions.Add(this);
         }
     }
@@ -578,6 +722,7 @@ public sealed class WindowsJobSession : IDisposable
         {
             if (disposed) return;
             launchClosed = true;
+            if (retainedForUnresolvedCleanup) return;
             disposed = true;
             job.Dispose(); // KILL_ON_JOB_CLOSE is the final containment backstop.
             foreach (var process in processes) process.Handle.Dispose();
