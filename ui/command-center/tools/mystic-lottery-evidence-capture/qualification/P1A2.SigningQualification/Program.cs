@@ -22,7 +22,10 @@ internal static class Program
         if (args.Length == 2 && StringComparer.Ordinal.Equals(args[0], "--service-verify-existing"))
             return QualificationService.Run(args[1], verifyExisting: true);
 
-        Console.Error.WriteLine("Usage: P1A2.SigningQualification.exe --service|--service-verify-existing <qualification-directory>");
+        if (args.Length == 2 && StringComparer.Ordinal.Equals(args[0], "--service-verify-reboot"))
+            return QualificationService.Run(args[1], verifyExisting: true, verifyReboot: true);
+
+        Console.Error.WriteLine("Usage: P1A2.SigningQualification.exe --service|--service-verify-existing|--service-verify-reboot <qualification-directory>");
         return 2;
     }
 }
@@ -42,18 +45,22 @@ internal static class QualificationService
     private static string qualificationDirectory = string.Empty;
     private static string resultFileName = "qualification.result.txt";
     private static bool verifyExisting;
+    private static bool verifyReboot;
     private static IntPtr statusHandle;
 
-    internal static int Run(string path, bool verifyExisting)
+    internal static int Run(string path, bool verifyExisting, bool verifyReboot = false)
     {
         if (!OperatingSystem.IsWindows())
             return 3;
 
         qualificationDirectory = Path.GetFullPath(path);
         QualificationService.verifyExisting = verifyExisting;
-        resultFileName = verifyExisting
-            ? "qualification.restart.result.txt"
-            : "qualification.result.txt";
+        QualificationService.verifyReboot = verifyReboot;
+        resultFileName = verifyReboot
+            ? "qualification.reboot.result.txt"
+            : verifyExisting
+                ? "qualification.restart.result.txt"
+                : "qualification.result.txt";
         var table = new[]
         {
             new ServiceTableEntry { Name = ServiceName, Procedure = ServiceMainRoot },
@@ -94,9 +101,11 @@ internal static class QualificationService
             {
                 WriteResult(new[]
                 {
-                    verifyExisting
-                        ? "P1A2_SYNTHETIC_DPAPI_ED25519_RESTART_QUALIFICATION=FAIL"
-                        : "P1A2_SYNTHETIC_DPAPI_ED25519_QUALIFICATION=FAIL",
+                    verifyReboot
+                        ? "P1A2_SYNTHETIC_DPAPI_ED25519_REBOOT_QUALIFICATION=FAIL"
+                        : verifyExisting
+                            ? "P1A2_SYNTHETIC_DPAPI_ED25519_RESTART_QUALIFICATION=FAIL"
+                            : "P1A2_SYNTHETIC_DPAPI_ED25519_QUALIFICATION=FAIL",
                     "ERROR_TYPE=" + error.GetType().Name,
                     "ERROR=" + error.Message
                 });
