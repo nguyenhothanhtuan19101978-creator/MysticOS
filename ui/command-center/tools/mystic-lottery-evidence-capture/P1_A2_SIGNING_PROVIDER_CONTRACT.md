@@ -592,3 +592,28 @@ starting services, activating the pipe, or production signing. Provisioning
 and reader acceptance must validate the complete security descriptor of each
 object against its own approved policy and fail closed on deviation.
 
+### 18.3 M2 production custody root owner and DACL — approved
+
+The operator approved the following policy for the M2 custody root
+`T:\\MysticOS-KeyCustody` only.
+
+- Owner: `BUILTIN\\Administrators` — SID `S-1-5-32-544`.
+- DACL: protected; explicit Allow ACEs only; no inherited ACEs.
+- `NT AUTHORITY\\SYSTEM` — SID `S-1-5-18`: `FullControl`.
+- `BUILTIN\\Administrators` — SID `S-1-5-32-544`: `FullControl`.
+- `NT SERVICE\\MysticOSP1A2SigningBroker` — SID
+  `S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368`:
+  directory traverse/execute only; no ListDirectory, create, write, delete,
+  or child-object management rights.
+- No ACE for Supervisor, Worker, BUILTIN\\Users, interactive users, or
+  broad authenticated-user principals.
+
+This policy applies only to the custody root. It does not change the volume
+root `T:\\`, and it does not replace the separately approved protected
+security descriptors for the `Private` directory and ciphertext file in
+§§18–18.2. The root DACL must not be inherited by those child objects.
+
+This approval does not authorize creating the root or changing host ACLs.
+Production provisioning must verify the exact owner and complete protected
+security descriptor for each object independently and fail closed on deviation.
+
