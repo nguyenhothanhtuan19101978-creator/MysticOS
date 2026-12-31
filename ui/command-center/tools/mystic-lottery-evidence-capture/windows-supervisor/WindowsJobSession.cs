@@ -415,6 +415,7 @@ public sealed class WindowsJobSession : IDisposable
                     if (accounting.ActiveProcesses != 1 || accounting.TotalProcesses != 1)
                         throw new InvalidOperationException(
                             $"USER32_DIAGNOSTIC_JOB_MEMBERSHIP_UNPROVEN:active={accounting.ActiveProcesses};total={accounting.TotalProcesses}");
+                    Console.WriteLine("USER32_DIAGNOSTIC_JOB_ACTIVE_PROCESSES_BEFORE_RESUME=1;TOTAL_PROCESSES=1");
                 }
                 if (Native.ResumeThread(thread) == uint.MaxValue)
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Worker resume failed.");
@@ -518,7 +519,7 @@ public sealed class WindowsJobSession : IDisposable
         lock (gate)
         {
             ThrowIfDisposed();
-            if (!Native.QueryInformationJobObject(job, JobObjectBasicAccountingInformation,
+            if (!Native.QueryJobAccountingInformation(job, JobObjectBasicAccountingInformation,
                     out JobObjectBasicAccountingInformation accounting,
                     (uint)Marshal.SizeOf<JobObjectBasicAccountingInformation>()))
                 throw new Win32Exception(Marshal.GetLastWin32Error(),
@@ -683,9 +684,9 @@ internal static class Native
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool QueryInformationJobObject(SafeJobHandle job, uint infoClass,
         out JobObjectExtendedLimitInformation info, uint length);
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "QueryInformationJobObject")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    internal static extern bool QueryInformationJobObject(SafeJobHandle job, uint infoClass,
+    internal static extern bool QueryJobAccountingInformation(SafeJobHandle job, uint infoClass,
         out JobObjectBasicAccountingInformation info, uint length);
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
