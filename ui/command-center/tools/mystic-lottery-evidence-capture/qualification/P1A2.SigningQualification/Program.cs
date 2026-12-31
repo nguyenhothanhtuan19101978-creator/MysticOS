@@ -25,13 +25,13 @@ internal static class Program
         if (args.Length == 2 && StringComparer.Ordinal.Equals(args[0], "--service-verify-reboot"))
             return QualificationService.Run(args[1], verifyExisting: true, verifyReboot: true);
 
-        if (args.Length == 5 && StringComparer.Ordinal.Equals(args[0], "--service-access-probe"))
-            return IdentityBoundaryService.Run(args[1], args[2], args[3], args[4]);
+        if (args.Length == 6 && StringComparer.Ordinal.Equals(args[0], "--service-access-probe"))
+            return IdentityBoundaryService.Run(args[1], args[2], args[3], args[4], args[5]);
 
         if (args.Length == 4 && StringComparer.Ordinal.Equals(args[0], "--worker-access-probe"))
             return IdentityBoundaryProbe.RunWorker(args[1], args[2], args[3]);
 
-        Console.Error.WriteLine("Usage: P1A2.SigningQualification.exe --service|--service-verify-existing|--service-verify-reboot <qualification-directory> | --service-access-probe <supervisor|broker> <protected-ciphertext-path> <ciphertext-base64> <sha256> | --worker-access-probe <protected-ciphertext-path> <ciphertext-base64> <sha256>");
+        Console.Error.WriteLine("Usage: P1A2.SigningQualification.exe --service|--service-verify-existing|--service-verify-reboot <qualification-directory> | --service-access-probe <supervisor|broker> <protected-ciphertext-path> <ciphertext-base64> <sha256> <result-file-path> | --worker-access-probe <protected-ciphertext-path> <ciphertext-base64> <sha256>");
         return 2;
     }
 }
