@@ -724,11 +724,6 @@ public sealed class WindowsJobSession : IDisposable
                 throw new InvalidOperationException(
                     $"USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:active={after.ActiveProcesses};total={after.TotalProcesses};job-not-terminated");
 
-            var jobWait = Native.WaitForSingleObject(job, (uint)timeout.TotalMilliseconds);
-            if (jobWait != WaitObject0)
-                throw new InvalidOperationException(
-                    $"USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:job-wait={jobWait};job-not-terminated");
-
             foreach (var admitted in processes)
             {
                 if (Native.WaitForSingleObject(admitted.Handle, 0) != WaitObject0)
@@ -736,6 +731,8 @@ public sealed class WindowsJobSession : IDisposable
                         "USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:retained-process-handle-not-signaled");
             }
 
+            // A Job Object is not a general completion signal when its processes exit normally.
+            // Exact process-handle signaling plus ActiveProcesses == 0 is the fence evidence.
             var observedAt = DateTimeOffset.UtcNow;
             var snapshots = processes.Select(item => item.Snapshot()).ToArray();
             registry.RecordFenceObservation(sessionId, launchGeneration, snapshots, observedAt);
