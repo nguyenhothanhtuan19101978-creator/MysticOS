@@ -699,6 +699,14 @@ The original `SeBatchLogonRight` assignment was restored and verified as exactly
 
 The operator could not read `broker.result.txt` or `supervisor.result.txt` from the Results directory because Windows returned Access Denied. Their existence and prior recorded sizes do not establish their contents or qualification outcomes. No ACL or owner change was made to bypass this restriction. This Worker execution record therefore does not claim a new Broker or Supervisor qualification result.
 
+### Result-file DACL root cause — identified; remediation pending
+
+A source review of `ui/command-center/tools/mystic-lottery-evidence-capture/qualification/P1A2.SigningQualification/IdentityBoundaryQualification.cs` on `main` confirms that `IdentityBoundaryService.WriteResult()` creates the result file with `FileStream(resultPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read)` and supplies no explicit security descriptor or subsequent file-ACL assignment. The live `Results` directory DACL was protected and contained only non-inheritable FullControl Allow ACEs for SYSTEM (`S-1-5-18`) and BUILTIN\\Administrators (`S-1-5-32-544`). The two created result files were observed with zero access rules and SDDL ending in `D:AI`, i.e. a present but empty DACL.
+
+The observed file owners match the service identities selected by the qualification source: Broker (`NT SERVICE\\MysticOSP1A2SigningBroker`) and Supervisor (`NT SERVICE\\MysticOSSupervisor`). The service can write through the handle returned during file creation; after that handle closes, the empty file DACL explains why subsequent reads are denied. The same writer persists both successful marker lists and failure diagnostics. Therefore, file existence, owner SID, file size, service stop state, or the writer's source code do not establish whether either run passed.
+
+No existing result file, owner, DACL, service, or qualification artifact was modified to recover its contents. The current files remain preserved but unreadable. Before any repeat qualification, the harness result writer needs a separately reviewed explicit file-security policy and a new isolated output path; the existing artifacts must not be overwritten or repaired in place. This remediation has not been implemented or executed.
+
 This qualification does not prove production key custody, production signing, production service installation/start, named-pipe authentication, deployment activation, or production acceptance.
 
 **Worker batch-logon qualification disposition:** PASS for the exact tested identity-boundary checks and preserved evidence above. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
