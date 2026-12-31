@@ -687,6 +687,163 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
+
+    internal static int RunUser32DaclDiagnosticProbe()
+    {
+        var failures = 0;
+        try
+        {
+            EnsureWindows();
+            using var workerToken = AcquireRestrictedPrimaryToken(emitDiagnostics: true);
+            if (workerToken.IsInvalid || workerToken.IsClosed)
+                throw new UnauthorizedAccessException("WORKER_PRIMARY_TOKEN_INVALID");
+
+            if (!Native.DuplicateToken(workerToken, 2, out var impersonationToken))
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "Could not duplicate the restricted Worker token for USEROBJECT AccessCheck.");
+
+            using (impersonationToken)
+            {
+                var station = Native.GetProcessWindowStation();
+                var desktop = Native.GetThreadDesktop(Native.GetCurrentThreadId());
+                Console.WriteLine("USER32_DIAGNOSTIC_SCOPE=READ_ONLY_CURRENT_USER_OBJECT_DACL");
+                Console.WriteLine("USER32_DIAGNOSTIC_INTERPRETATION=ACCESSCHECK_IS_NOT_PROOF_OF_USER32_INITIALIZATION");
+                if (station == IntPtr.Zero)
+                {
+                    Console.WriteLine($"USER32_WINDOW_STATION=INDETERMINATE;WIN32_ERROR={Marshal.GetLastWin32Error()}");
+                    failures++;
+                }
+                else if (!WriteUserObjectDaclAccessCheck(
+                    impersonationToken, station, "WINDOW_STATION",
+                    new GenericMapping
+                    {
+                        GenericRead = 0x00020103,
+                        GenericWrite = 0x0002000C,
+                        GenericExecute = 0x00020060,
+                        GenericAll = 0x000F016F
+                    }))
+                    failures++;
+
+                if (desktop == IntPtr.Zero)
+                {
+                    Console.WriteLine($"USER32_DESKTOP=INDETERMINATE;WIN32_ERROR={Marshal.GetLastWin32Error()}");
+                    failures++;
+                }
+                else if (!WriteUserObjectDaclAccessCheck(
+                    impersonationToken, desktop, "DESKTOP",
+                    new GenericMapping
+                    {
+                        GenericRead = 0x00020041,
+                        GenericWrite = 0x000200BE,
+                        GenericExecute = 0x00020100,
+                        GenericAll = 0x000F01FF
+                    }))
+                    failures++;
+            }
+
+            Console.WriteLine($"USER32_DACL_DIAGNOSTIC={(failures == 0 ? "COMPLETE" : "INDETERMINATE")}");
+            return failures == 0 ? 0 : 2;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"USER32_DACL_DIAGNOSTIC=INDETERMINATE:{error.GetType().Name}:{error.Message}");
+            return 2;
+        }
+    }
+
+    private static bool WriteUserObjectDaclAccessCheck(
+        SafeKernelHandle impersonationToken, IntPtr userObject,
+        string objectType, GenericMapping mapping)
+    {
+        var objectName = ReadUserObjectName(userObject);
+        var securityInformation = 0x00000007u;
+        uint requiredLength = 0;
+        _ = Native.GetUserObjectSecurity(
+            userObject, ref securityInformation, IntPtr.Zero, 0, out requiredLength);
+        var queryError = Marshal.GetLastWin32Error();
+        if (requiredLength == 0)
+        {
+            Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};RESULT=INDETERMINATE;SECURITY_QUERY_ERROR={queryError}");
+            return false;
+        }
+
+        var descriptor = Marshal.AllocHGlobal(checked((int)requiredLength));
+        IntPtr sddlPointer = IntPtr.Zero;
+        IntPtr privilegeSet = IntPtr.Zero;
+        try
+        {
+            if (!Native.GetUserObjectSecurity(
+                userObject, ref securityInformation, descriptor, requiredLength, out _))
+            {
+                var error = Marshal.GetLastWin32Error();
+                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};RESULT=INDETERMINATE;SECURITY_QUERY_ERROR={error}");
+                return false;
+            }
+
+            if (Native.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                descriptor, 1, securityInformation,
+                out sddlPointer, out var sddlLength))
+            {
+                var sddl = Marshal.PtrToStringUni(sddlPointer, checked((int)sddlLength))
+                    ?? string.Empty;
+                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};SDDL={sddl.TrimEnd('\0')}");
+            }
+            else
+            {
+                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};SDDL_FORMAT_ERROR={Marshal.GetLastWin32Error()}");
+            }
+
+            const uint maximumAllowed = 0x02000000;
+            var privilegeSetLength = 4096;
+            privilegeSet = Marshal.AllocHGlobal(privilegeSetLength);
+            var apiSuccess = Native.AccessCheck(
+                descriptor, impersonationToken, maximumAllowed,
+                ref mapping, privilegeSet, ref privilegeSetLength,
+                out var grantedAccess, out var accessStatus);
+            if (!apiSuccess)
+            {
+                var error = Marshal.GetLastWin32Error();
+                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};RESULT=INDETERMINATE;ACCESSCHECK_ERROR={error};PRIVILEGE_SET_LENGTH={privilegeSetLength}");
+                return false;
+            }
+
+            Console.WriteLine(
+                $"USER32_OBJECT={objectType};NAME={objectName};RESULT={(accessStatus ? "GRANTED" : "DENIED")};GRANTED=0x{grantedAccess:X8};REQUESTED=MAXIMUM_ALLOWED");
+            return true;
+        }
+        finally
+        {
+            if (privilegeSet != IntPtr.Zero)
+                Marshal.FreeHGlobal(privilegeSet);
+            if (sddlPointer != IntPtr.Zero)
+                Native.LocalFree(sddlPointer);
+            Marshal.FreeHGlobal(descriptor);
+        }
+    }
+
+    private static string ReadUserObjectName(IntPtr userObject)
+    {
+        const int userObjectName = 2;
+        _ = Native.GetUserObjectInformationW(
+            userObject, userObjectName, IntPtr.Zero, 0, out var requiredLength);
+        if (requiredLength == 0)
+            return $"UNAVAILABLE:{Marshal.GetLastWin32Error()}";
+
+        var buffer = Marshal.AllocHGlobal(checked((int)requiredLength));
+        try
+        {
+            if (!Native.GetUserObjectInformationW(
+                userObject, userObjectName, buffer, requiredLength, out _))
+                return $"UNAVAILABLE:{Marshal.GetLastWin32Error()}";
+            return Marshal.PtrToStringUni(buffer) ?? "EMPTY";
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
     private static void WriteWorkerPrivilegeDiagnostics(SafeKernelHandle token)
     {
         var changeNotifyLuid = LookupPrivilegeLuid("SeChangeNotifyPrivilege");
@@ -1766,6 +1923,26 @@ internal static class WindowsWorkerTokenProvider
 
         [DllImport("advapi32.dll")]
         internal static extern uint LsaNtStatusToWinError(int status);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        internal static extern IntPtr GetProcessWindowStation();
+
+        [DllImport("user32.dll", SetLastError = true)]
+        internal static extern IntPtr GetThreadDesktop(uint threadId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetUserObjectInformationW(
+            IntPtr userObject, int index, IntPtr information, uint length, out uint needed);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetUserObjectSecurity(
+            IntPtr userObject, ref uint securityInformation, IntPtr securityDescriptor,
+            uint length, out uint needed);
+
+        [DllImport("kernel32.dll")]
+        internal static extern uint GetCurrentThreadId();
 
         [DllImport("advapi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
