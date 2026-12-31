@@ -294,3 +294,18 @@ The initial verification false-negative was caused by exact enum equality agains
 The harness has **not** yet been relocated/rebuilt/run from the approved qualification directory. Service startup under the virtual account, CurrentUser DPAPI Protect/Unprotect, same-profile stop/start persistence, profile availability across reboot, different-identity denial, fail-closed profile-loss behavior, ciphertext access isolation, and verification of a synthetic Ed25519 signature by the existing verifier all remain untested.
 
 The first service-start failure is not considered resolved merely because the alternate directory ACL is correct. No production keypair, production DPAPI blob, production keyring/manifest/attestation, production ACL, service/logon-right configuration, named pipe, production signing, or live capture has been provisioned or authorized by this qualification record. P1-A2 remains **OPEN / NOT PASS / PRODUCTION BLOCKED**.
+
+
+## 13. M2 DPAPI qualification disposition — 2026-12-31
+
+The operator has explicitly deferred the destructive profile/master-key failure tests because no dedicated Windows VM with snapshot/rollback is available.
+
+- **F3 — DPAPI master-key unavailable/reset/corrupt:** DEFERRED.
+- **F4 — service profile loss/recreation:** DEFERRED.
+- The existing M2 qualification profile and reboot-persistence evidence must remain untouched. No deletion, reset, recreation, or mutation of its DPAPI master-key material is permitted as part of this deferred work.
+- The deferral accepts the residual risk for the development environment only. It is not evidence that profile/master-key loss is recoverable or that the broker fails closed under those failure modes.
+- The completed basic CurrentUser Protect/Unprotect, service stop/start persistence, and machine reboot persistence results remain PASS as separately recorded qualification evidence.
+
+This deferral does not waive the remaining Supervisor/Worker identity-isolation, ciphertext DACL access-isolation, synthetic Ed25519 signing/verifier integration, or fail-closed behavior checks for errors that can be tested without damaging the preserved profile. It does not authorize production key generation, production ciphertext or trust-artifact creation, production ACL changes, production broker installation/start, named-pipe activation, or production signing.
+
+**Current disposition:** F3/F4 DEFERRED; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
