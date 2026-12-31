@@ -26,6 +26,8 @@ F3 (DPAPI master-key failure) and F4 (service-profile loss/recreation) remain de
 
 The harness also supports a second one-shot SCM start using `--service-verify-existing <qualification-directory>`. This mode does not generate or overwrite evidence. It reads the exact existing `synthetic-signing-key.dpapi`, compares its SHA-256 with the first run record, unprotects it under the same service identity/profile, compares the derived public key to the preserved synthetic keyring, reproduces the original deterministic Ed25519 signature, verifies it with the existing verifier, and checks tamper rejection. Its separate result file is `qualification.restart.result.txt`. This mode is intended to qualify same-profile persistence across service stop/start; it does not test machine reboot unless the second service start occurs after a separately confirmed reboot.
 
+After a separately confirmed machine reboot, use `--service-verify-reboot <qualification-directory>`. It runs the same read-only verification against the existing ciphertext and writes to the distinct `qualification.reboot.result.txt`, preserving both the initial and service-restart result files. Do not use `--service` again for this test because that mode creates a fresh synthetic key and ciphertext.
+
 The service writes `qualification.result.txt` in the supplied directory and preserves:
 
 - `synthetic-signing-key.dpapi`
