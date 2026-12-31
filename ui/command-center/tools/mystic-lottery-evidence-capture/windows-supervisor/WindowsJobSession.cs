@@ -12,6 +12,7 @@ public sealed class WindowsJobSession : IDisposable
 {
     private const uint CreateSuspended = 0x00000004;
     private const uint CreateUnicodeEnvironment = 0x00000400;
+    private const uint JobObjectBasicAccountingInformation = 1;
     private const uint JobObjectExtendedLimitInformation = 9;
     private const uint KillOnJobClose = 0x00002000;
     private const uint BreakawayOk = 0x00000800;
@@ -34,6 +35,7 @@ public sealed class WindowsJobSession : IDisposable
     private readonly Guid sessionId = Guid.NewGuid();
     private readonly string jobObjectName;
     private readonly List<AdmittedProcess> processes = [];
+    private static readonly System.Collections.Concurrent.ConcurrentBag<WindowsJobSession> RetainedUnresolvedSessions = new();
     private bool launchClosed;
     private bool disposed;
     private long launchGeneration;
@@ -315,6 +317,21 @@ public sealed class WindowsJobSession : IDisposable
         string applicationPath, string arguments, string? workingDirectory = null) =>
         LaunchSuspendedThenResumeCore(applicationPath, arguments, workingDirectory, null);
 
+    internal AdmittedProcess LaunchDiagnosticSuspendedThenResume(
+        string applicationPath, string arguments, string? workingDirectory,
+        SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock,
+        string desktop)
+    {
+        ArgumentNullException.ThrowIfNull(primaryToken);
+        ArgumentNullException.ThrowIfNull(environmentBlock);
+        ArgumentException.ThrowIfNullOrWhiteSpace(desktop);
+        if (primaryToken.IsInvalid || primaryToken.IsClosed)
+            throw new ArgumentException("A valid Worker primary token is required.", nameof(primaryToken));
+        return LaunchSuspendedThenResumeCore(
+            applicationPath, arguments, workingDirectory, primaryToken, environmentBlock.Handle,
+            desktop, requireSingleActiveProcess: true);
+    }
+
     internal AdmittedProcess LaunchSuspendedThenResume(
         string applicationPath, string arguments, string? workingDirectory,
         SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock)
@@ -339,7 +356,8 @@ public sealed class WindowsJobSession : IDisposable
 
     private AdmittedProcess LaunchSuspendedThenResumeCore(
         string applicationPath, string arguments, string? workingDirectory,
-        SafeKernelHandle? primaryToken, IntPtr environmentBlock = default)
+        SafeKernelHandle? primaryToken, IntPtr environmentBlock = default,
+        string? desktop = null, bool requireSingleActiveProcess = false)
     {
         EnsureWindows();
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationPath);
@@ -354,7 +372,11 @@ public sealed class WindowsJobSession : IDisposable
                 (string.IsNullOrWhiteSpace(arguments) ? string.Empty : " " + arguments));
             // Worker JSONL uses the authenticated WorkerCommand pipe; do not inherit or expose Supervisor standard handles.
             // STARTF_USESTDHANDLES stays unset and all hStd* values remain zero.
-            var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
+            var startup = new StartupInfo
+            {
+                Size = Marshal.SizeOf<StartupInfo>(),
+                Desktop = desktop
+            };
             var created = primaryToken is null
                 ? Native.CreateProcessW(applicationPath, commandLine, IntPtr.Zero, IntPtr.Zero,
                     false, CreateSuspended, IntPtr.Zero, workingDirectory, ref startup, out var info)
@@ -387,6 +409,13 @@ public sealed class WindowsJobSession : IDisposable
                 processes.Add(record);
                 registry.RecordProcessAdmitted(sessionId, record);
                 admissionRecorded = true;
+                if (requireSingleActiveProcess)
+                {
+                    var accounting = QueryJobAccounting();
+                    if (accounting.ActiveProcesses != 1 || accounting.TotalProcesses != 1)
+                        throw new InvalidOperationException(
+                            $"USER32_DIAGNOSTIC_JOB_MEMBERSHIP_UNPROVEN:active={accounting.ActiveProcesses};total={accounting.TotalProcesses}");
+                }
                 if (Native.ResumeThread(thread) == uint.MaxValue)
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Worker resume failed.");
                 admitted = true;
@@ -413,6 +442,88 @@ public sealed class WindowsJobSession : IDisposable
                     process.Dispose();
                 }
             }
+        }
+    }
+
+    internal uint GetActiveProcessCount() => QueryJobAccounting().ActiveProcesses;
+
+    internal FenceObservation TerminateDiagnosticProcessAndObserve(
+        AdmittedProcess process, TimeSpan timeout)
+    {
+        ArgumentNullException.ThrowIfNull(process);
+        if (timeout <= TimeSpan.Zero || timeout.TotalMilliseconds > uint.MaxValue - 1)
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            if (!processes.Contains(process))
+                throw new InvalidOperationException("The diagnostic process is not owned by this Job session.");
+            launchClosed = true;
+
+            var before = QueryJobAccounting();
+            if (before.TotalProcesses != 1 || before.ActiveProcesses > 1)
+                throw new InvalidOperationException(
+                    $"USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:active={before.ActiveProcesses};total={before.TotalProcesses};job-not-terminated");
+
+            var processWait = Native.WaitForSingleObject(process.Handle, 0);
+            if (before.ActiveProcesses == 1 && processWait == WaitTimeout)
+            {
+                if (!Native.TerminateProcess(process.Handle, 0xE005))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "Could not terminate the exact USER32 diagnostic process.");
+                processWait = Native.WaitForSingleObject(process.Handle, (uint)timeout.TotalMilliseconds);
+            }
+
+            if (processWait != WaitObject0)
+                throw new InvalidOperationException(
+                    "USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:process-exit-not-observed");
+
+            var after = QueryJobAccounting();
+            if (after.ActiveProcesses != 0 || after.TotalProcesses != 1)
+                throw new InvalidOperationException(
+                    $"USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:active={after.ActiveProcesses};total={after.TotalProcesses};job-not-terminated");
+
+            var jobWait = Native.WaitForSingleObject(job, (uint)timeout.TotalMilliseconds);
+            if (jobWait != WaitObject0)
+                throw new InvalidOperationException(
+                    $"USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:job-wait={jobWait};job-not-terminated");
+
+            foreach (var admitted in processes)
+            {
+                if (Native.WaitForSingleObject(admitted.Handle, 0) != WaitObject0)
+                    throw new InvalidOperationException(
+                        "USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:retained-process-handle-not-signaled");
+            }
+
+            var observedAt = DateTimeOffset.UtcNow;
+            var snapshots = processes.Select(item => item.Snapshot()).ToArray();
+            registry.RecordFenceObservation(sessionId, launchGeneration, snapshots, observedAt);
+            return new FenceObservation(sessionId, jobObjectName, launchGeneration, snapshots, observedAt);
+        }
+    }
+
+    internal void RetainForUnresolvedCleanup()
+    {
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            launchClosed = true;
+            RetainedUnresolvedSessions.Add(this);
+        }
+    }
+
+    private JobObjectBasicAccountingInformation QueryJobAccounting()
+    {
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            if (!Native.QueryInformationJobObject(job, JobObjectBasicAccountingInformation,
+                    out JobObjectBasicAccountingInformation accounting,
+                    (uint)Marshal.SizeOf<JobObjectBasicAccountingInformation>()))
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "Could not query Job Object accounting information.");
+            return accounting;
         }
     }
 
@@ -536,6 +647,18 @@ internal struct JobObjectBasicLimitInformation
     public uint PriorityClass, SchedulingClass;
 }
 [StructLayout(LayoutKind.Sequential)]
+internal struct JobObjectBasicAccountingInformation
+{
+    public long TotalUserTime;
+    public long TotalKernelTime;
+    public long ThisPeriodTotalUserTime;
+    public long ThisPeriodTotalKernelTime;
+    public uint TotalPageFaultCount;
+    public uint TotalProcesses;
+    public uint ActiveProcesses;
+    public uint TotalTerminatedProcesses;
+}
+[StructLayout(LayoutKind.Sequential)]
 internal struct JobObjectExtendedLimitInformation
 {
     public JobObjectBasicLimitInformation BasicLimitInformation;
@@ -560,6 +683,10 @@ internal static class Native
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool QueryInformationJobObject(SafeJobHandle job, uint infoClass,
         out JobObjectExtendedLimitInformation info, uint length);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool QueryInformationJobObject(SafeJobHandle job, uint infoClass,
+        out JobObjectBasicAccountingInformation info, uint length);
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool IsProcessInJob(IntPtr process, IntPtr job, [MarshalAs(UnmanagedType.Bool)] out bool result);
