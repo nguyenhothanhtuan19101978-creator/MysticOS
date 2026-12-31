@@ -531,7 +531,7 @@ public sealed class WindowsJobSession : IDisposable
         WindowsJobSession? session = null;
         try
         {
-            registry = new WindowsProcessIncarnationRegistry(journalPath);
+            registry = new WindowsProcessIncarnationRegistry(journalPath, FileOptions.DeleteOnClose);
             session = new WindowsJobSession(registry);
             using var processEvent = new EventWaitHandle(false, EventResetMode.ManualReset);
             using var threadEvent = new EventWaitHandle(false, EventResetMode.ManualReset);
@@ -556,11 +556,14 @@ public sealed class WindowsJobSession : IDisposable
                 throw new InvalidOperationException("UNRESOLVED_LAUNCH_HANDLES_WERE_NOT_RETAINED");
             if (session.GetActiveProcessCount() != 0)
                 throw new InvalidOperationException("UNRESOLVED_LAUNCH_JOB_HANDLE_WAS_CLOSED");
+            if (registry.ReserveLaunchGeneration(Guid.NewGuid()) != 1)
+                throw new InvalidOperationException("UNRESOLVED_LAUNCH_REGISTRY_WAS_CLOSED");
 
             Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_CLEANUP_RETENTION=PASS");
             Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_PROCESS_HANDLE_RETAINED=PASS");
             Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_THREAD_HANDLE_RETAINED=PASS");
             Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_JOB_HANDLE_RETAINED=PASS");
+            Console.WriteLine("WINDOWS_JOB_UNRESOLVED_LAUNCH_REGISTRY_RETAINED=PASS");
             return 0;
         }
         catch (Exception error)
@@ -574,7 +577,6 @@ public sealed class WindowsJobSession : IDisposable
             if (session is not null && !session.HasUnresolvedCleanup)
                 session.Dispose();
             registry?.Dispose();
-            try { if (File.Exists(journalPath)) File.Delete(journalPath); } catch { }
         }
     }
 
@@ -653,6 +655,7 @@ public sealed class WindowsJobSession : IDisposable
             ThrowIfDisposed();
             launchClosed = true;
             if (retainedForUnresolvedCleanup) return;
+            registry.RetainForUnresolvedCleanup();
             retainedForUnresolvedCleanup = true;
             RetainedUnresolvedSessions.Add(this);
         }
