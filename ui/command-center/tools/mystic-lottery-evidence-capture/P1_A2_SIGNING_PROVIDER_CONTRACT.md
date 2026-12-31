@@ -309,3 +309,43 @@ The operator has explicitly deferred the destructive profile/master-key failure 
 This deferral does not waive the remaining Supervisor/Worker identity-isolation, ciphertext DACL access-isolation, synthetic Ed25519 signing/verifier integration, or fail-closed behavior checks for errors that can be tested without damaging the preserved profile. It does not authorize production key generation, production ciphertext or trust-artifact creation, production ACL changes, production broker installation/start, named-pipe activation, or production signing.
 
 **Current disposition:** F3/F4 DEFERRED; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 14. M2 synthetic DPAPI and Ed25519 integration — 2026-12-31
+
+The isolated qualification harness in `qualification/P1A2.SigningQualification` was built and executed on M2 under the exact virtual service identity `NT SERVICE\\MysticOSP1A2SigningBroker`. The one-shot qualification service was deleted successfully after execution.
+
+### Recorded results
+
+The operator-provided runtime output recorded all of the following as PASS:
+
+- Exact service identity verification.
+- DPAPI `CurrentUser` Protect and Unprotect of a synthetic PKCS#8 Ed25519 private key.
+- Derived public-key equality after DPAPI round-trip.
+- Synthetic deployment-manifest v2 schema and artifact-hash validation using the existing `WindowsDeploymentManifest` implementation.
+- Synthetic Ed25519 signing with the restored private key.
+- Positive verification using the existing `WindowsEd25519SignatureVerifier.VerifySignedDeploymentManifest` implementation.
+- Rejection of a tampered deployment manifest.
+- Overall marker: `P1A2_SYNTHETIC_DPAPI_ED25519_QUALIFICATION=PASS`.
+- SCM service cleanup: `[SC] DeleteService SUCCESS` and `QUALIFICATION_SERVICE_CLEANUP=PASS`.
+
+Synthetic DPAPI ciphertext SHA-256:
+`416CA0C070FEDA6D79460CB7B34B3D933CCCFAB7D265CBC0DDE9B121336B4692`.
+
+The harness preserves synthetic ciphertext and public verification evidence under the unique M2 qualification directory. No production private key, production keyring, production manifest/attestation, production custody ACL, production signing endpoint, or live signing operation was created or activated by this test.
+
+### Scope and remaining acceptance gates
+
+This result qualifies the DPAPI CurrentUser + PKCS#8 + Ed25519 signing/verifier path in one process execution under the selected virtual service identity. It does not by itself qualify:
+
+- Reopening this exact synthetic PKCS#8 ciphertext after a separate service stop/start or machine reboot.
+- Supervisor or Worker DPAPI denial under their actual runtime tokens; neither identity was provisioned on M2 during the inventory.
+- Runtime ciphertext DACL denial for Supervisor/Worker, or production ciphertext read-only ACL enforcement.
+- Production broker service hardening, P1-A2 named-pipe authentication/framing, request authorization, or Supervisor client binding.
+- DPAPI profile/master-key failure modes F3/F4, which remain DEFERRED.
+
+The separate earlier generic DPAPI stop/start and reboot persistence qualification remains recorded in §12/§13; it is not substituted for persistence testing of this exact synthetic PKCS#8 signing ciphertext.
+
+No additional identity, logon right, ACL, production key, trust artifact, service, named pipe, or production signing resource is authorized by this execution record.
+
+**Current disposition:** synthetic DPAPI + Ed25519 integration PASS; exact signing-ciphertext restart/reboot persistence and Supervisor/Worker isolation remain unqualified; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
