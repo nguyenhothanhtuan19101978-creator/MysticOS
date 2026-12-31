@@ -322,3 +322,51 @@ The Job Object's `KILL_ON_JOB_CLOSE` limit remains a containment backstop, not a
 These changes correct source contracts only. They do not retroactively add a `job-fenced` event to the prior runtime journal. A fresh targeted M1 Release build is required. Any further runtime invocation requires separate explicit approval.
 
 P1-A2 remains **OPEN / NOT PASS / PRODUCTION BLOCKED**.
+
+## Stage 2 source design — isolated USER32 initialization probe — 2026-12-31
+
+**Status:** source implementation added; M1 build and runtime have not been performed. Stage 2 runtime remains separately gated and is not authorized by the prior Stage 1 approval.
+
+### Probe executable
+
+A separate x64 .NET 8 framework-dependent single-file console application is added under `windows-user32-init-probe`. It is not the Supervisor executable, Node, or the production Worker bundle.
+
+The probe:
+1. Checks whether `user32.dll` is already mapped at managed entry using `GetModuleHandleW`.
+2. Calls `LoadLibraryW("user32.dll")` from Kernel32. If not already loaded, this invokes USER32's `DLL_PROCESS_ATTACH`; if already loaded, successful startup means that process attach completed before entry.
+3. Calls `GetProcessWindowStation` and `GetThreadDesktop(GetCurrentThreadId())` from its own running thread.
+4. Reads `UOI_NAME`, `UOI_TYPE`, and `UOI_USER_SID` for both objects, validates object types/names against the exact explicit `lpDesktop` requested by Supervisor, and validates the returned SIDs.
+5. Returns a structured 32-bit process exit code; no pipe, inherited handle, shared writable file, or ACL change is required.
+
+Exit code 0 means USER32 was dynamically loaded by the probe and the object checks passed. Exit code 1 means USER32 was already loaded at managed entry and the object checks passed. Failure codes use prefix `0x55`, with a stage byte and low 16-bit Win32 error. A process startup exit of `0xC0000142` is reported separately as startup DLL-init failure; without Loader Snaps for this probe it does not independently identify the failing module.
+
+### Supervisor orchestration
+
+The separate `--windows-userobject-stage2-user32-probe` command:
+- verifies the probe file's canonical path and SHA-256 before launch;
+- validates deployment trust and the current Supervisor token;
+- obtains the existing restricted Worker primary token and records its User/Logon SID;
+- captures Window Station/Desktop Owner, Group, DACL and control state before launch;
+- uses the existing explicit, non-empty `lpDesktop` and a dedicated Job Object;
+- launches the purpose-built probe under the Worker token with `CREATE_SUSPENDED`, assigns the process to the Job, then calls `ResumeThread` once through the existing diagnostic launch method;
+- reads the exact process exit code, captures the Supervisor Window Station/Desktop again, compares the captured descriptors, and fences the exact process using its process handle plus Job accounting;
+- retains handles/session on unresolved cleanup.
+
+No NULL/empty `lpDesktop`, service start, Node launch, production Worker bundle, capture activity, ACL edit, identity change or credential mutation is included.
+
+### Interpretation limits
+
+- A successful probe proves USER32 was loaded and the probe's own running thread could query its actual Window Station/Desktop and associated User SIDs. It does not prove Node startup will succeed; Node has a distinct loader/dependency graph.
+- A `0xC0000142` before probe entry remains an unidentified process-startup DLL-init failure unless Loader Snaps independently identify USER32 for this probe.
+- The .NET 8 apphost/runtime is itself part of the probe's startup dependency graph. This is intentionally isolated from Node but is not a native no-runtime C executable.
+- Owner/Group/DACL/control are compared; SACL is not captured.
+- The probe's process exit code communicates success/failure without a writable output file. Exact child object names are checked against the Supervisor-supplied expected names; object User SID values are validated as SIDs but are not emitted as raw child text.
+
+### Next gates
+
+1. Build the Supervisor Release apphost and publish the probe as a single-file x64 executable into a temporary output directory.
+2. Place the probe executable at a canonical path readable/executable by the restricted Worker token, without changing any ACL; record its SHA-256.
+3. Review both build outputs and the planned probe path.
+4. Obtain separate explicit approval before invoking the Stage 2 command once.
+
+P1-A2 remains **OPEN / NOT PASS / PRODUCTION BLOCKED**.
