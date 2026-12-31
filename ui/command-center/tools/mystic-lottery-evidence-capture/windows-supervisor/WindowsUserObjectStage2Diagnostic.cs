@@ -48,6 +48,8 @@ internal static class WindowsUserObjectStage2Diagnostic
             var workerIdentity =
                 WindowsWorkerTokenProvider.ReadVerifiedPrimaryTokenIdentity(workerToken);
             Console.WriteLine("USER32_STAGE2_WORKER_TOKEN=PASS");
+            WindowsWorkerTokenProvider.VerifyDiagnosticProbeDaclAccess(workerToken, fullProbePath);
+            Console.WriteLine("USER32_STAGE2_WORKER_DACL_PREFLIGHT=PASS;SCOPE=DACL_ONLY;MIC_NOT_EVALUATED");
             Console.WriteLine("USER32_STAGE2_WORKER_USER_SID=" + workerIdentity.UserSid);
             Console.WriteLine("USER32_STAGE2_WORKER_LOGON_SID=" + workerIdentity.LogonSid);
 
