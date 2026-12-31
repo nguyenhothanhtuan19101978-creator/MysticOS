@@ -1108,6 +1108,21 @@ internal static class WindowsWorkerTokenProvider
         VerifyRestrictedToken(primaryToken, expectedSid);
     }
 
+    internal static (string UserSid, string LogonSid) ReadVerifiedPrimaryTokenIdentity(
+        SafeKernelHandle primaryToken)
+    {
+        VerifyPrimaryToken(primaryToken);
+        var userSid = ReadFirstSid(primaryToken, TokenUser).Value;
+        var logonSids = ReadSidAndAttributes(primaryToken, TokenGroups)
+            .Where(group => (group.Attributes & GroupLogonId) == GroupLogonId)
+            .Select(group => group.Sid.Value)
+            .ToArray();
+        if (logonSids.Length != 1 ||
+            !logonSids[0].StartsWith("S-1-5-5-", StringComparison.Ordinal))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_NOT_UNIQUE");
+        return (userSid, logonSids[0]);
+    }
+
     internal static SecurityIdentifier ResolveWorkerSidForPublication() => ResolveWorkerSid();
 
     private static SecurityIdentifier ResolveWorkerSid()
