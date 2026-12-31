@@ -137,3 +137,55 @@ Reviewed GitHub `main` at `3b5883bb8ae71d3ec93599f91be5d891a0cb585c`:
 No ACL, account, group membership, privilege, credential, service configuration, or Data Root change is recorded. No production capture or live Worker protocol was run. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 
 **Next action:** harden `WindowsJobSession` so failed/unobserved exact-process cleanup retains the process handle, Job handle and registry/session state even when launch throws before returning `AdmittedProcess`; add deterministic coverage for that failure path, then perform a targeted .NET Release build/smoke without starting the service or launching another Worker.
+
+
+## M1 follow-up — targeted Release build and unresolved-cleanup retention smoke — 2026-12-31 21:02 +07:00
+
+**GitHub source baseline:** `main` at `0e57755714cd95d1505a2d00f4926af69f2eac59`.  
+**Evidence source:** operator-supplied M1 terminal output.  
+**Result:** targeted build and deterministic cleanup-retention smoke PASS. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+### Build and smoke output
+
+```text
+LEGACY_SOURCE_PRESERVED=75A1AF302C926D5CE91D76C3D6A5A6C26A485DE34FBB9E448E30ABE871975894
+Build succeeded.
+0 Warning(s)
+0 Error(s)
+Time Elapsed 00:00:04.09
+SUPERVISOR_RELEASE_BUILD=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_CLEANUP_RETENTION=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_PROCESS_HANDLE_RETAINED=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_THREAD_HANDLE_RETAINED=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_JOB_HANDLE_RETAINED=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_REGISTRY_RETAINED=PASS
+SERVICE_REMAINS_STOPPED=PASS
+INSTALLED_SERVICE_BINARY_UNCHANGED=PASS
+P1A2_TARGETED_VERIFICATION=COMPLETE
+```
+
+### Interpretation
+
+The current `main` source compiles as Release with zero warnings/errors when the stale local source file is excluded from the project directory. The smoke deterministically forces the unadmitted-launch cleanup-unresolved path and proves retention of:
+- the exact process handle;
+- the exact thread handle;
+- the Job Object handle;
+- the registry/session state, including registry writability after Dispose was invoked.
+
+The smoke is a local deterministic handle-lifetime test; it does not launch the production Worker or prove USER32 initialization.
+
+### Legacy file and service integrity
+
+The local untracked file `WindowsWorkerUser32InitDiagnostic.cs` was preserved outside the project directory at:
+`tools/mystic-lottery-evidence-capture/windows-supervisor-local-preserved-20261231/WindowsWorkerUser32InitDiagnostic.cs`.
+
+SHA-256 after preservation:
+`75A1AF302C926D5CE91D76C3D6A5A6C26A485DE34FBB9E448E30ABE871975894`.
+
+The installed `MysticOSSupervisor` service remained Stopped. The before/after SHA-256 comparison of the installed service image was equal; the digest itself was not included in the copied output. No service binary was replaced and no service lifecycle operation was performed.
+
+### Scope limits and next step
+
+This result closes the specific source/build blocker and validates the unresolved-cleanup retention regression smoke. It does not close the USER32/Window Station root-cause investigation or any production acceptance criterion.
+
+Next: continue read-only review of the current explicit-desktop USER32 diagnostic and available evidence. Do not run the preserved legacy diagnostic, start Node/Worker, use NULL/empty `lpDesktop`, alter DACLs, provision identities/credentials, or activate capture. A resumed child / USER32 initialization test remains separately gated and requires explicit approval.
