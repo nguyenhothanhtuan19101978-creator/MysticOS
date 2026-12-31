@@ -236,24 +236,22 @@ internal static class IdentityBoundaryProbe
 
     private static void RequireCiphertextReadDenied(string path)
     {
+        var accessDenied = false;
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var bytes = new byte[checked((int)Math.Min(stream.Length, MaximumCiphertextBytes))];
-            if (bytes.Length > 0)
-                stream.ReadExactly(bytes);
-            Zero(bytes);
-            throw new UnauthorizedAccessException("PROTECTED_CIPHERTEXT_READ_UNEXPECTEDLY_ALLOWED");
         }
-        catch (UnauthorizedAccessException error) when (
-            !StringComparer.Ordinal.Equals(error.Message, "PROTECTED_CIPHERTEXT_READ_UNEXPECTEDLY_ALLOWED"))
+        catch (UnauthorizedAccessException)
         {
-            // Expected NTFS access denial.
+            accessDenied = true;
         }
         catch (IOException error) when ((error.HResult & 0xFFFF) == 5)
         {
-            // Expected Win32 ERROR_ACCESS_DENIED.
+            accessDenied = true;
         }
+
+        if (!accessDenied)
+            throw new UnauthorizedAccessException("PROTECTED_CIPHERTEXT_READ_UNEXPECTEDLY_ALLOWED");
     }
 
     private static void RequireCiphertextReadAllowed(string path, string expectedSha256)
