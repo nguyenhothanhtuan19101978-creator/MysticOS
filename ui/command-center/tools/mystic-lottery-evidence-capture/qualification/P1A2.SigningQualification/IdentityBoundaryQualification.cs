@@ -12,7 +12,7 @@ internal static class IdentityBoundaryProbe
     private const int MaximumPlaintextBytes = 16 * 1024;
     private const int NteBadKeyState = unchecked((int)0x8009000B);
     private const uint CryptProtectUiForbidden = 0x00000001;
-    private const string QualificationRoot = @"C:\ProgramData\P1A2-DpapiQualification";
+    internal const string QualificationRoot = @"C:\ProgramData\P1A2-DpapiQualification";
 
     internal static int RunWorker(string protectedCiphertextPath, string ciphertextBase64, string expectedSha256)
     {
