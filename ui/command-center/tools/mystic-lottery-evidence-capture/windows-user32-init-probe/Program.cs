@@ -7,7 +7,6 @@ internal static class Program
     private const int UserObjectName = 2;
     private const int UserObjectType = 3;
     private const int UserObjectUserSid = 4;
-    private const int ErrorInsufficientBuffer = 122;
     private const int MaximumUserObjectBytes = 64 * 1024;
     private const uint SuccessPreloaded = 1;
 
