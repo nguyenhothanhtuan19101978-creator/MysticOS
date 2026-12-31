@@ -581,6 +581,7 @@ public sealed class WindowsJobSession : IDisposable
             }
 
             session.Dispose();
+            registry.Dispose();
             if (!session.HasUnresolvedCleanup || processHandle.IsClosed || threadHandle.IsClosed)
                 throw new InvalidOperationException("UNRESOLVED_LAUNCH_HANDLES_WERE_NOT_RETAINED");
             if (session.GetActiveProcessCount() != 0)
