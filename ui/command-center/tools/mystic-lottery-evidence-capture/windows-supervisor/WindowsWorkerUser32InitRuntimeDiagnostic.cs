@@ -75,7 +75,6 @@ internal static class WindowsWorkerUser32InitRuntimeDiagnostic
                 workerToken,
                 environmentBlock,
                 desktopPath);
-            Console.WriteLine($"USER32_DIAGNOSTIC_JOB_ACTIVE_PROCESSES_BEFORE_RESUME=1");
             Console.WriteLine($"USER32_DIAGNOSTIC_PROCESS_ADMITTED=PASS:{process.ProcessId}");
 
             if (!session.WaitForProcessExit(process, ProcessTimeout))
@@ -100,7 +99,7 @@ internal static class WindowsWorkerUser32InitRuntimeDiagnostic
                 return 2;
             }
 
-            Console.WriteLine("USER32_INITIALIZATION_RUNTIME=PASS");
+            Console.WriteLine("USER32_DESKTOP_NODE_STARTUP=PASS;NODE_VERSION_ONLY;USER32_DLL_LOAD_NOT_INDEPENDENTLY_ASSERTED");
             return 0;
         }
         catch (Exception error)
