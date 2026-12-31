@@ -161,7 +161,7 @@ internal static class IdentityBoundaryProbe
             throw new UnauthorizedAccessException("IDENTITY_BOUNDARY_PATH_NOT_ABSOLUTE");
 
         var fullPath = Path.GetFullPath(path);
-        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(QualificationRoot)) +
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(IdentityBoundaryProbe.QualificationRoot)) +
             Path.DirectorySeparatorChar;
         if (!fullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
             throw new UnauthorizedAccessException("IDENTITY_BOUNDARY_PATH_OUTSIDE_QUALIFICATION_ROOT");
