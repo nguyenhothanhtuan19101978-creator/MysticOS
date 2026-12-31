@@ -699,7 +699,7 @@ The original `SeBatchLogonRight` assignment was restored and verified as exactly
 
 The operator could not read `broker.result.txt` or `supervisor.result.txt` from the Results directory because Windows returned Access Denied. Their existence and prior recorded sizes do not establish their contents or qualification outcomes. No ACL or owner change was made to bypass this restriction. This Worker execution record therefore does not claim a new Broker or Supervisor qualification result.
 
-### Result-file DACL root cause — identified; remediation pending
+### Result-file DACL root cause — identified
 
 A source review of `ui/command-center/tools/mystic-lottery-evidence-capture/qualification/P1A2.SigningQualification/IdentityBoundaryQualification.cs` on `main` confirms that `IdentityBoundaryService.WriteResult()` creates the result file with `FileStream(resultPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read)` and supplies no explicit security descriptor or subsequent file-ACL assignment. The live `Results` directory DACL was protected and contained only non-inheritable FullControl Allow ACEs for SYSTEM (`S-1-5-18`) and BUILTIN\\Administrators (`S-1-5-32-544`). The two created result files were observed with zero access rules and SDDL ending in `D:AI`, i.e. a present but empty DACL.
 
