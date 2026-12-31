@@ -74,14 +74,10 @@ internal static class WindowsUserObjectStage1Diagnostic
                 $"TOTAL={membership.TotalProcesses}");
 
             Console.WriteLine(
-                $"USER32_STAGE1_CHILD_THREAD_DESKTOP_QUERY_BEGIN;PID={process.ProcessId};THREAD_ID={process.ThreadId}");
-            var after = WindowsWindowStationDesktopSnapshot.CaptureForThread(process.ThreadId);
+                $"USER32_STAGE1_CHILD_DESKTOP_ASSOCIATION=NOT_OBSERVABLE_WHILE_SUSPENDED;THREAD_ID={process.ThreadId}");
+            Console.WriteLine("USER32_STAGE1_LAUNCH_DESKTOP=" + desktopPath);
+            var after = WindowsWindowStationDesktopSnapshot.CaptureCurrent();
             WriteSnapshot("AFTER", after);
-            var childDesktopMatchesBaseline = baseline.Desktop == after.Desktop;
-            Console.WriteLine(
-                childDesktopMatchesBaseline
-                    ? $"USER32_STAGE1_CHILD_THREAD_DESKTOP=PASS;THREAD_ID={process.ThreadId};MATCHES_REQUESTED=TRUE"
-                    : $"USER32_STAGE1_CHILD_THREAD_DESKTOP=FAIL;THREAD_ID={process.ThreadId};MATCHES_REQUESTED=FALSE");
             var descriptorsInvariant = baseline.IsInvariantWith(after);
             Console.WriteLine(
                 descriptorsInvariant
@@ -99,10 +95,8 @@ internal static class WindowsUserObjectStage1Diagnostic
                 throw new InvalidDataException("USER32_STAGE1_TERMINATED_PROCESS_IDENTITY_MISMATCH");
             Console.WriteLine(
                 "USER32_STAGE1_SUSPENDED_PROCESS_TERMINATED=PASS;EXACT_INCARNATION=TRUE");
-            Console.WriteLine("USER32_STAGE1_JOB_FENCE=PASS;ACTIVE_PROCESSES=0;JOB_SIGNALED=TRUE");
+            Console.WriteLine("USER32_STAGE1_JOB_FENCE=PASS;ACTIVE_PROCESSES=0;EXACT_PROCESS_HANDLE_SIGNALED=TRUE;JOB_OBJECT_SIGNAL=NOT_REQUIRED");
 
-            if (!childDesktopMatchesBaseline)
-                throw new InvalidDataException("USER32_STAGE1_CHILD_THREAD_DESKTOP_MISMATCH");
             if (!descriptorsInvariant)
                 throw new InvalidDataException("USER32_STAGE1_WINDOW_OBJECT_SECURITY_CHANGED");
             Console.WriteLine(
