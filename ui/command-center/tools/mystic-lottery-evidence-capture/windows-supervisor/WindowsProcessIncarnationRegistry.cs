@@ -14,8 +14,6 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
 
     private readonly FileStream stream;
     private readonly List<JournalEntry> entries = [];
-    private static readonly System.Collections.Concurrent.ConcurrentBag<WindowsProcessIncarnationRegistry>
-        RetainedUnresolvedRegistries = new();
     private bool retainedForUnresolvedCleanup;
     private string previousHash = new('0', 64);
     private long sequence = -1;
@@ -435,7 +433,6 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
             throw new ObjectDisposedException(nameof(WindowsProcessIncarnationRegistry));
         if (retainedForUnresolvedCleanup) return;
         retainedForUnresolvedCleanup = true;
-        RetainedUnresolvedRegistries.Add(this);
     }
 
     public void Dispose()
