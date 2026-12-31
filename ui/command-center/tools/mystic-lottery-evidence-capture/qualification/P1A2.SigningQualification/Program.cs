@@ -94,7 +94,9 @@ internal static class QualificationService
             {
                 WriteResult(new[]
                 {
-                    "P1A2_SYNTHETIC_DPAPI_ED25519_QUALIFICATION=FAIL",
+                    verifyExisting
+                        ? "P1A2_SYNTHETIC_DPAPI_ED25519_RESTART_QUALIFICATION=FAIL"
+                        : "P1A2_SYNTHETIC_DPAPI_ED25519_QUALIFICATION=FAIL",
                     "ERROR_TYPE=" + error.GetType().Name,
                     "ERROR=" + error.Message
                 });
