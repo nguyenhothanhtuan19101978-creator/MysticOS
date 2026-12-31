@@ -569,3 +569,26 @@ directory. It does not authorize creating the production artifact or changing
 any host ACL. Production provisioning remains a separate controlled operation
 and must apply the approved owner and §18 protected DACL exactly.
 
+### 18.2 M2 production Private directory owner and DACL — approved
+
+The operator approved the following policy for the production private
+directory `T:\\MysticOS-KeyCustody\\Private` only.
+
+- Owner: `BUILTIN\\Administrators` — SID `S-1-5-32-544`.
+- DACL: protected; explicit Allow ACEs only; no inherited ACEs.
+- `NT AUTHORITY\\SYSTEM` — SID `S-1-5-18`: `FullControl`.
+- `BUILTIN\\Administrators` — SID `S-1-5-32-544`: `FullControl`.
+- `NT SERVICE\\MysticOSP1A2SigningBroker` — SID
+  `S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368`:
+  `ReadAndExecute` on this directory.
+- No ACE for Supervisor, Worker, BUILTIN\\Users, interactive users, or
+  broad authenticated-user principals.
+
+This directory policy is separate from the ciphertext file's exact protected
+DACL and owner approved in §§18 and 18.1. It does not approve the custody root
+or any intermediate directory ACL/owner, nor does it authorize creating
+production directories or artifacts, changing host ACLs, installing or
+starting services, activating the pipe, or production signing. Provisioning
+and reader acceptance must validate the complete security descriptor of each
+object against its own approved policy and fail closed on deviation.
+
