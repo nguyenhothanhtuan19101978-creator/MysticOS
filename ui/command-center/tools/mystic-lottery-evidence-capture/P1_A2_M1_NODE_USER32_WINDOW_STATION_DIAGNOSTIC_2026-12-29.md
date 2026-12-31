@@ -347,6 +347,7 @@ The separate `--windows-userobject-stage2-user32-probe` command:
 - validates deployment trust and the current Supervisor token;
 - obtains the existing restricted Worker primary token and records its User/Logon SID;
 - captures Window Station/Desktop Owner, Group, DACL and control state before launch;
+- verifies the Supervisor and child Process Session IDs match before comparing same-name Station/Desktop snapshots;
 - uses the existing explicit, non-empty `lpDesktop` and a dedicated Job Object;
 - launches the purpose-built probe under the Worker token with `CREATE_SUSPENDED`, assigns the process to the Job, then calls `ResumeThread` once through the existing diagnostic launch method;
 - reads the exact process exit code, captures the Supervisor Window Station/Desktop again, compares the captured descriptors, and fences the exact process using its process handle plus Job accounting;
