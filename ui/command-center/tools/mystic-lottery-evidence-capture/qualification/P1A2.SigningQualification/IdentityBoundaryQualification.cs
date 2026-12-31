@@ -521,6 +521,7 @@ internal static class IdentityBoundaryService
         internal static extern bool SetServiceStatus(IntPtr serviceStatusHandle, ref ServiceStatus serviceStatus);
     }
 
+}
 
 internal static class IdentityBoundaryResultSecurity
 {
@@ -559,9 +560,12 @@ internal static class IdentityBoundaryResultSecurity
             StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(leafDirectory), folder) &&
             StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(resultsDirectory), "Results-v2") &&
             resultsDirectory is not null &&
+            Path.GetDirectoryName(resultsDirectory) is string qualificationRoot &&
             StringComparer.OrdinalIgnoreCase.Equals(
-                Path.GetDirectoryName(resultsDirectory),
-                Path.GetFullPath(IdentityBoundaryProbe.QualificationRoot));
+                Path.GetDirectoryName(qualificationRoot),
+                Path.GetFullPath(IdentityBoundaryProbe.QualificationRoot)) &&
+            Path.GetFileName(qualificationRoot).StartsWith(
+                "IdentityBoundary-", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static FileStream CreateResultFile(string resultPath, string role)
@@ -1040,4 +1044,3 @@ internal static class IdentityBoundaryResultSecurity
     }
 }
 
-}
