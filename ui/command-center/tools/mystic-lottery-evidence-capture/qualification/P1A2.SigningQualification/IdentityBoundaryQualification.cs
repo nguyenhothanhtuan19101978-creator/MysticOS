@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 
 namespace MysticOS.P1A2.SigningQualification;
 
@@ -374,10 +375,7 @@ internal static class IdentityBoundaryService
         ciphertextBase64 = encodedCiphertext;
         expectedSha256 = sha256;
         resultPath = Path.GetFullPath(resultFilePath);
-        var approvedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(IdentityBoundaryProbe.QualificationRoot)) +
-            Path.DirectorySeparatorChar;
-        if (!resultPath.StartsWith(approvedRoot, StringComparison.OrdinalIgnoreCase) ||
-            !StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(Path.GetDirectoryName(resultPath)), "Results"))
+        if (!IdentityBoundaryResultSecurity.IsExpectedResultPath(role, resultPath))
             return 2;
 
         var table = new[]
@@ -453,7 +451,7 @@ internal static class IdentityBoundaryService
         if (!Directory.Exists(directory))
             throw new DirectoryNotFoundException("IDENTITY_BOUNDARY_RESULT_DIRECTORY_MISSING");
 
-        using var stream = new FileStream(resultPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+        using var stream = IdentityBoundaryResultSecurity.CreateResultFile(resultPath, role);
         using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
         foreach (var line in lines)
             writer.WriteLine(line);
@@ -522,4 +520,524 @@ internal static class IdentityBoundaryService
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool SetServiceStatus(IntPtr serviceStatusHandle, ref ServiceStatus serviceStatus);
     }
+
+
+internal static class IdentityBoundaryResultSecurity
+{
+    private const string BrokerSid = "S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368";
+    private const string SupervisorSid = "S-1-5-80-1981394911-4285399649-182206739-3858481678-1332187504";
+    private const uint GenericWrite = 0x40000000;
+    private const uint FileShareRead = 0x00000001;
+    private const uint CreateNew = 1;
+    private const uint CreateAlways = 2;
+    private const uint OpenExisting = 3;
+    private const uint TruncateExisting = 5;
+    private const uint FileAttributeNormal = 0x00000080;
+    private const uint OwnerSecurityInformation = 0x00000001;
+    private const uint DaclSecurityInformation = 0x00000004;
+    private const uint ProtectedDaclSecurityInformation = 0x80000000;
+    private const uint SecurityDescriptorRevision = 1;
+    private const uint ScManagerConnect = 0x0001;
+    private const uint ServiceQueryStatus = 0x0004;
+    private const uint ServiceStopped = 0x00000001;
+    private const int ErrorInsufficientBuffer = 122;
+
+    internal static bool IsExpectedResultPath(string role, string resultPath)
+    {
+        if (!StringComparer.Ordinal.Equals(role, "broker") &&
+            !StringComparer.Ordinal.Equals(role, "supervisor"))
+            return false;
+
+        var folder = StringComparer.Ordinal.Equals(role, "broker") ? "Broker" : "Supervisor";
+        var file = StringComparer.Ordinal.Equals(role, "broker")
+            ? "broker.result.txt"
+            : "supervisor.result.txt";
+        var full = Path.GetFullPath(resultPath);
+        var leafDirectory = Path.GetDirectoryName(full);
+        var resultsDirectory = leafDirectory is null ? null : Path.GetDirectoryName(leafDirectory);
+        return StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(full), file) &&
+            StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(leafDirectory), folder) &&
+            StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(resultsDirectory), "Results-v2") &&
+            resultsDirectory is not null &&
+            StringComparer.OrdinalIgnoreCase.Equals(
+                Path.GetDirectoryName(resultsDirectory),
+                Path.GetFullPath(IdentityBoundaryProbe.QualificationRoot));
+    }
+
+    internal static FileStream CreateResultFile(string resultPath, string role)
+    {
+        if (!IsExpectedResultPath(role, resultPath))
+            throw new UnauthorizedAccessException("IDENTITY_RESULT_PATH_INVALID");
+
+        var sid = GetServiceSid(role);
+        var descriptor = CreateSecurityDescriptor(FileDacl(sid));
+        try
+        {
+            var attributes = new SecurityAttributes
+            {
+                Length = Marshal.SizeOf<SecurityAttributes>(),
+                SecurityDescriptor = descriptor,
+                InheritHandle = false
+            };
+            var handle = Native.CreateFileW(
+                resultPath,
+                GenericWrite,
+                FileShareRead,
+                ref attributes,
+                CreateNew,
+                FileAttributeNormal,
+                IntPtr.Zero);
+            if (handle.IsInvalid)
+            {
+                var error = Marshal.GetLastWin32Error();
+                handle.Dispose();
+                throw new Win32Exception(error, "IDENTITY_RESULT_CREATE_FAILED");
+            }
+
+            return new FileStream(handle, FileAccess.Write);
+        }
+        finally
+        {
+            _ = Native.LocalFree(descriptor);
+        }
+    }
+
+    internal static int Prepare(string qualificationDirectory)
+    {
+        return RunGuarded(() =>
+        {
+            EnsureAdministrator();
+            var root = ValidateQualificationDirectory(qualificationDirectory);
+            var resultsRoot = Path.Combine(root, "Results-v2");
+            if (Directory.Exists(resultsRoot) || File.Exists(resultsRoot))
+                throw new IOException("IDENTITY_RESULTS_V2_ALREADY_EXISTS_NO_OVERWRITE");
+
+            CreateDirectoryWithSecurity(resultsRoot, ResultsRootDacl());
+            CreateDirectoryWithSecurity(Path.Combine(resultsRoot, "Broker"), RoleDirectoryDacl("broker"));
+            CreateDirectoryWithSecurity(Path.Combine(resultsRoot, "Supervisor"), RoleDirectoryDacl("supervisor"));
+
+            RequireSddl(resultsRoot, ResultsRootDacl());
+            RequireSddl(Path.Combine(resultsRoot, "Broker"), RoleDirectoryDacl("broker"));
+            RequireSddl(Path.Combine(resultsRoot, "Supervisor"), RoleDirectoryDacl("supervisor"));
+            Console.WriteLine("P1A2_IDENTITY_RESULT_DIRECTORIES=PASS");
+            Console.WriteLine("P1A2_IDENTITY_RESULT_DACL_POLICY=PASS");
+        }, "P1A2_IDENTITY_RESULT_PREPARATION=PASS");
+    }
+
+    internal static int SealAll(string qualificationDirectory)
+    {
+        return RunGuarded(() =>
+        {
+            EnsureAdministrator();
+            var root = ValidateQualificationDirectory(qualificationDirectory);
+            var resultsRoot = Path.Combine(root, "Results-v2");
+            var brokerDirectory = Path.Combine(resultsRoot, "Broker");
+            var supervisorDirectory = Path.Combine(resultsRoot, "Supervisor");
+            var brokerPath = Path.Combine(brokerDirectory, "broker.result.txt");
+            var supervisorPath = Path.Combine(supervisorDirectory, "supervisor.result.txt");
+            var manifestPath = Path.Combine(resultsRoot, "sealed-results.sha256");
+
+            RequireServiceStopped("MysticOSP1A2SigningBroker");
+            RequireServiceStopped("MysticOSSupervisor");
+            RequireSddl(resultsRoot, ResultsRootDacl());
+            RequireSddl(brokerDirectory, RoleDirectoryDacl("broker"));
+            RequireSddl(supervisorDirectory, RoleDirectoryDacl("supervisor"));
+            RequireResultDaclOrSealed(brokerPath, "broker");
+            RequireResultDaclOrSealed(supervisorPath, "supervisor");
+
+            SealResultFile(brokerPath, "broker");
+            SealResultFile(supervisorPath, "supervisor");
+
+            var brokerHash = HashFile(brokerPath);
+            var supervisorHash = HashFile(supervisorPath);
+            WriteSealedManifest(manifestPath, brokerHash, supervisorHash);
+            RequireSddl(manifestPath, SealedDacl());
+
+            Console.WriteLine("broker.result.txt SHA256=" + brokerHash);
+            Console.WriteLine("supervisor.result.txt SHA256=" + supervisorHash);
+            Console.WriteLine("sealed-results.sha256=" + manifestPath);
+            Console.WriteLine("P1A2_IDENTITY_RESULT_FILES_SEALED=PASS");
+            Console.WriteLine("P1A2_IDENTITY_RESULT_HASH_MANIFEST=PASS");
+        }, "P1A2_IDENTITY_RESULT_SEAL=PASS");
+    }
+
+    private static int RunGuarded(Action action, string successMarker)
+    {
+        try
+        {
+            action();
+            Console.WriteLine(successMarker);
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                "P1A2_IDENTITY_RESULT_SECURITY=FAIL;ERROR_TYPE=" +
+                error.GetType().Name + ";HRESULT=0x" + error.HResult.ToString("X8"));
+            return 1;
+        }
+    }
+
+    private static string ValidateQualificationDirectory(string path)
+    {
+        if (!Path.IsPathFullyQualified(path))
+            throw new UnauthorizedAccessException("IDENTITY_QUALIFICATION_ROOT_NOT_ABSOLUTE");
+
+        var full = Path.GetFullPath(path);
+        var expectedParent = Path.GetFullPath(IdentityBoundaryProbe.QualificationRoot);
+        if (!Directory.Exists(full) ||
+            !StringComparer.OrdinalIgnoreCase.Equals(Path.GetDirectoryName(full), expectedParent) ||
+            !Path.GetFileName(full).StartsWith("IdentityBoundary-", StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException("IDENTITY_QUALIFICATION_ROOT_INVALID");
+
+        RequireNotReparsePoint(expectedParent);
+        RequireNotReparsePoint(full);
+        return full;
+    }
+
+    private static void EnsureAdministrator()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var principal = new WindowsPrincipal(identity);
+        var administratorsSid = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+        if (!principal.IsInRole(administratorsSid))
+            throw new UnauthorizedAccessException("IDENTITY_RESULT_OPERATION_REQUIRES_ADMINISTRATORS");
+    }
+
+    private static string GetServiceSid(string role) => role switch
+    {
+        "broker" => BrokerSid,
+        "supervisor" => SupervisorSid,
+        _ => throw new ArgumentException("IDENTITY_RESULT_ROLE_INVALID", nameof(role))
+    };
+
+    private static string ResultsRootDacl() =>
+        "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x20;;;" + BrokerSid +
+        ")(A;;0x20;;;" + SupervisorSid + ")";
+
+    private static string RoleDirectoryDacl(string role)
+    {
+        var sid = GetServiceSid(role);
+        return "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x22;;;" + sid + ")";
+    }
+
+    private static string FileDacl(string sid) =>
+        "O:" + sid + "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x120116;;;" + sid + ")";
+
+    private static string SealedDacl() => "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)";
+
+    private static void CreateDirectoryWithSecurity(string path, string sddl)
+    {
+        var descriptor = CreateSecurityDescriptor(sddl);
+        try
+        {
+            var attributes = new SecurityAttributes
+            {
+                Length = Marshal.SizeOf<SecurityAttributes>(),
+                SecurityDescriptor = descriptor,
+                InheritHandle = false
+            };
+            if (!Native.CreateDirectoryW(path, ref attributes))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "IDENTITY_RESULT_DIRECTORY_CREATE_FAILED");
+        }
+        finally
+        {
+            _ = Native.LocalFree(descriptor);
+        }
+    }
+
+    private static IntPtr CreateSecurityDescriptor(string sddl)
+    {
+        if (!Native.ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            sddl, SecurityDescriptorRevision, out var descriptor, out _))
+            throw new Win32Exception(
+                Marshal.GetLastWin32Error(),
+                "IDENTITY_RESULT_SECURITY_DESCRIPTOR_INVALID");
+        return descriptor;
+    }
+
+    private static void RequireSddl(string path, string expected)
+    {
+        RequireNotReparsePoint(path);
+        var actual = ReadSddl(path);
+        if (!StringComparer.Ordinal.Equals(actual, expected))
+            throw new UnauthorizedAccessException("IDENTITY_RESULT_SECURITY_DESCRIPTOR_MISMATCH");
+    }
+
+    private static string ReadSddl(string path)
+    {
+        var information = OwnerSecurityInformation | DaclSecurityInformation;
+        _ = Native.GetFileSecurityW(path, information, IntPtr.Zero, 0, out var required);
+        var error = Marshal.GetLastWin32Error();
+        if (required == 0 || error != ErrorInsufficientBuffer)
+            throw new Win32Exception(error, "IDENTITY_RESULT_SECURITY_DESCRIPTOR_READ_FAILED");
+
+        var buffer = Marshal.AllocHGlobal(checked((int)required));
+        try
+        {
+            if (!Native.GetFileSecurityW(path, information, buffer, required, out _))
+                throw new Win32Exception(
+                    Marshal.GetLastWin32Error(),
+                    "IDENTITY_RESULT_SECURITY_DESCRIPTOR_READ_FAILED");
+
+            if (!Native.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                buffer,
+                SecurityDescriptorRevision,
+                information,
+                out var text,
+                out _))
+                throw new Win32Exception(
+                    Marshal.GetLastWin32Error(),
+                    "IDENTITY_RESULT_SDDL_CONVERSION_FAILED");
+
+            try
+            {
+                return Marshal.PtrToStringUni(text)
+                    ?? throw new InvalidDataException("IDENTITY_RESULT_SDDL_EMPTY");
+            }
+            finally
+            {
+                _ = Native.LocalFree(text);
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static void RequireNotReparsePoint(string path)
+    {
+        var attributes = File.GetAttributes(path);
+        if ((attributes & FileAttributes.ReparsePoint) != 0)
+            throw new UnauthorizedAccessException("IDENTITY_RESULT_REPARSE_POINT_REJECTED");
+    }
+
+    private static void RequireResultDaclOrSealed(string path, string role)
+    {
+        if (!File.Exists(path))
+            throw new FileNotFoundException("IDENTITY_RESULT_FILE_MISSING", path);
+
+        RequireNotReparsePoint(path);
+        var current = ReadSddl(path);
+        var expected = FileDacl(GetServiceSid(role));
+        var sealedDacl = SealedDacl();
+        if (!StringComparer.Ordinal.Equals(current, expected) &&
+            !StringComparer.Ordinal.Equals(current, sealedDacl))
+            throw new UnauthorizedAccessException("IDENTITY_RESULT_FILE_DACL_UNEXPECTED");
+    }
+
+    private static void SealResultFile(string path, string role)
+    {
+        if (StringComparer.Ordinal.Equals(ReadSddl(path), SealedDacl()))
+            return;
+
+        var descriptor = CreateSecurityDescriptor(SealedDacl());
+        try
+        {
+            var information = OwnerSecurityInformation |
+                DaclSecurityInformation |
+                ProtectedDaclSecurityInformation;
+            if (!Native.SetFileSecurityW(path, information, descriptor))
+                throw new Win32Exception(
+                    Marshal.GetLastWin32Error(),
+                    "IDENTITY_RESULT_FILE_SEAL_FAILED");
+        }
+        finally
+        {
+            _ = Native.LocalFree(descriptor);
+        }
+
+        RequireSddl(path, SealedDacl());
+    }
+
+    private static string HashFile(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        try
+        {
+            return Convert.ToHexString(SHA256.HashData(bytes));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
+        }
+    }
+
+    private static void WriteSealedManifest(string path, string brokerHash, string supervisorHash)
+    {
+        var manifestSddl = SealedDacl();
+        var creation = File.Exists(path) ? TruncateExisting : CreateNew;
+        if (File.Exists(path))
+            RequireSddl(path, manifestSddl);
+
+        var descriptor = CreateSecurityDescriptor(manifestSddl);
+        try
+        {
+            var attributes = new SecurityAttributes
+            {
+                Length = Marshal.SizeOf<SecurityAttributes>(),
+                SecurityDescriptor = descriptor,
+                InheritHandle = false
+            };
+            var handle = Native.CreateFileW(
+                path,
+                GenericWrite,
+                FileShareRead,
+                ref attributes,
+                creation,
+                FileAttributeNormal,
+                IntPtr.Zero);
+            if (handle.IsInvalid)
+            {
+                var error = Marshal.GetLastWin32Error();
+                handle.Dispose();
+                throw new Win32Exception(error, "IDENTITY_RESULT_MANIFEST_CREATE_FAILED");
+            }
+
+            using var stream = new FileStream(handle, FileAccess.Write);
+            using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
+            writer.WriteLine("P1A2 identity-boundary result evidence SHA-256");
+            writer.WriteLine("broker.result.txt SHA256=" + brokerHash);
+            writer.WriteLine("supervisor.result.txt SHA256=" + supervisorHash);
+            writer.Flush();
+            stream.Flush(flushToDisk: true);
+        }
+        finally
+        {
+            _ = Native.LocalFree(descriptor);
+        }
+    }
+
+    private static void RequireServiceStopped(string serviceName)
+    {
+        var manager = Native.OpenSCManagerW(null, null, ScManagerConnect);
+        if (manager == IntPtr.Zero)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "IDENTITY_RESULT_SCM_OPEN_FAILED");
+
+        try
+        {
+            var service = Native.OpenServiceW(manager, serviceName, ServiceQueryStatus);
+            if (service == IntPtr.Zero)
+                throw new Win32Exception(
+                    Marshal.GetLastWin32Error(),
+                    "IDENTITY_RESULT_SERVICE_QUERY_OPEN_FAILED");
+
+            try
+            {
+                if (!Native.QueryServiceStatus(service, out var status))
+                    throw new Win32Exception(
+                        Marshal.GetLastWin32Error(),
+                        "IDENTITY_RESULT_SERVICE_STATUS_QUERY_FAILED");
+                if (status.CurrentState != ServiceStopped)
+                    throw new InvalidOperationException("IDENTITY_RESULT_SERVICE_NOT_STOPPED");
+            }
+            finally
+            {
+                _ = Native.CloseServiceHandle(service);
+            }
+        }
+        finally
+        {
+            _ = Native.CloseServiceHandle(manager);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SecurityAttributes
+    {
+        public int Length;
+        public IntPtr SecurityDescriptor;
+        [MarshalAs(UnmanagedType.Bool)]
+        public bool InheritHandle;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ServiceStatus
+    {
+        public uint ServiceType;
+        public uint CurrentState;
+        public uint ControlsAccepted;
+        public uint Win32ExitCode;
+        public uint ServiceSpecificExitCode;
+        public uint CheckPoint;
+        public uint WaitHint;
+    }
+
+    private static class Native
+    {
+        [DllImport("advapi32.dll", EntryPoint = "ConvertStringSecurityDescriptorToSecurityDescriptorW",
+            CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            string stringSecurityDescriptor,
+            uint stringSDRevision,
+            out IntPtr securityDescriptor,
+            out uint securityDescriptorSize);
+
+        [DllImport("advapi32.dll", EntryPoint = "ConvertSecurityDescriptorToStringSecurityDescriptorW",
+            CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            IntPtr securityDescriptor,
+            uint stringSDRevision,
+            uint securityInformation,
+            out IntPtr stringSecurityDescriptor,
+            out uint stringSecurityDescriptorLen);
+
+        [DllImport("advapi32.dll", EntryPoint = "GetFileSecurityW",
+            CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetFileSecurityW(
+            string fileName,
+            uint requestedInformation,
+            IntPtr securityDescriptor,
+            uint length,
+            out uint lengthNeeded);
+
+        [DllImport("advapi32.dll", EntryPoint = "SetFileSecurityW",
+            CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool SetFileSecurityW(
+            string fileName,
+            uint securityInformation,
+            IntPtr securityDescriptor);
+
+        [DllImport("advapi32.dll", EntryPoint = "CreateDirectoryW",
+            CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CreateDirectoryW(string path, ref SecurityAttributes securityAttributes);
+
+        [DllImport("kernel32.dll", EntryPoint = "CreateFileW",
+            CharSet = CharSet.Unicode, SetLastError = true)]
+        internal static extern SafeFileHandle CreateFileW(
+            string fileName,
+            uint desiredAccess,
+            uint shareMode,
+            ref SecurityAttributes securityAttributes,
+            uint creationDisposition,
+            uint flagsAndAttributes,
+            IntPtr templateFile);
+
+        [DllImport("advapi32.dll", EntryPoint = "OpenSCManagerW",
+            CharSet = CharSet.Unicode, SetLastError = true)]
+        internal static extern IntPtr OpenSCManagerW(string? machineName, string? databaseName, uint desiredAccess);
+
+        [DllImport("advapi32.dll", EntryPoint = "OpenServiceW",
+            CharSet = CharSet.Unicode, SetLastError = true)]
+        internal static extern IntPtr OpenServiceW(IntPtr manager, string serviceName, uint desiredAccess);
+
+        [DllImport("advapi32.dll", EntryPoint = "QueryServiceStatus", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool QueryServiceStatus(IntPtr service, out ServiceStatus status);
+
+        [DllImport("advapi32.dll", EntryPoint = "CloseServiceHandle", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CloseServiceHandle(IntPtr handle);
+
+        [DllImport("kernel32.dll", EntryPoint = "LocalFree", SetLastError = true)]
+        internal static extern IntPtr LocalFree(IntPtr memory);
+    }
+}
+
 }
