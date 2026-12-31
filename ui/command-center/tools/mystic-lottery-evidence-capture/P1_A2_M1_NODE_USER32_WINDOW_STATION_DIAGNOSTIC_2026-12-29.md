@@ -294,3 +294,31 @@ The read-only snapshot now includes the target Thread ID and Win32 error code in
 This is diagnostic-only source instrumentation. It does not change process launch flags, call `ResumeThread`, change ACLs, or start the service. A targeted Release build is required. Another Stage 1 runtime invocation requires separate explicit approval.
 
 P1-A2 remains **OPEN / NOT PASS / PRODUCTION BLOCKED**.
+
+## Source correction — suspended Desktop association and Job Object fence semantics — 2026-12-31
+
+The approved one-time runtime retry produced:
+
+- Worker process admitted into the expected Job Object: PID `15236`, Thread ID `4716`, `ACTIVE=1/TOTAL=1`.
+- `GetThreadDesktop(4716)` returned NULL; the captured last-error value was `0`.
+- The exact-process cleanup path proceeded through process-handle wait and Job accounting (`ActiveProcesses=0`), then timed out waiting for the Job Object handle (`WAIT_TIMEOUT=258`).
+- No `job-fenced` journal record was written. The command returned failure and reported unresolved handle retention. The Supervisor service remained Stopped and the installed service binary was unchanged.
+
+### Corrected interpretation
+
+Microsoft's Thread Connection to a Desktop documentation describes Desktop assignment as part of the process's connection to its Window Station. The primary thread in this diagnostic was never resumed; therefore Stage 1 cannot require that the child thread has completed that connection or make `GetThreadDesktop(childThreadId)` a Stage 1 acceptance condition. The explicit non-empty `lpDesktop` value is recorded as the requested association. The before/after snapshots read the Supervisor's current Window Station/Desktop and compare their captured descriptors.
+
+A separate Stage 2 diagnostic must inspect the actual Desktop from inside the purpose-built child after it has run sufficiently to connect to USER32. That remains separately authorized and must not use Node or the production Worker.
+
+### Corrected Job fence contract
+
+The prior cleanup implementation waited for the Job Object handle to become signaled after ordinary process termination. This was an invalid general completion condition: a Job Object is not guaranteed to become signaled merely because all associated processes exit normally. The diagnostic fence now requires:
+- the exact retained process handle is signaled;
+- Job accounting reports `ActiveProcesses=0` and the expected single historical process;
+- the Job session identity and journal observation are recorded.
+
+The Job Object's `KILL_ON_JOB_CLOSE` limit remains a containment backstop, not a normal process-completion signal. The source no longer waits on the Job handle as the fence criterion.
+
+These changes correct source contracts only. They do not retroactively add a `job-fenced` event to the prior runtime journal. A fresh targeted M1 Release build is required. Any further runtime invocation requires separate explicit approval.
+
+P1-A2 remains **OPEN / NOT PASS / PRODUCTION BLOCKED**.
