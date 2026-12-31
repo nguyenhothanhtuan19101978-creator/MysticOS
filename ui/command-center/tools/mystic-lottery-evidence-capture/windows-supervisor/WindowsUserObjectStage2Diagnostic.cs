@@ -81,6 +81,19 @@ internal static class WindowsUserObjectStage2Diagnostic
             Console.WriteLine("USER32_STAGE2_THREAD_ID=" + process.ThreadId);
             Console.WriteLine("USER32_STAGE2_LAUNCH=PASS;CREATE_SUSPENDED=TRUE;RESUME_THREAD_CALLED_ONCE=TRUE");
 
+            if (!session.WaitForProcessExit(process, TimeSpan.Zero))
+            {
+                if (!Native.ProcessIdToSessionId((uint)Environment.ProcessId, out var supervisorSessionId) ||
+                    !Native.ProcessIdToSessionId(process.ProcessId, out var childSessionId))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_PROCESS_SESSION_QUERY_FAILED");
+                if (supervisorSessionId != childSessionId)
+                    throw new InvalidDataException(
+                        $"USER32_STAGE2_PROCESS_SESSION_MISMATCH:supervisor={supervisorSessionId};child={childSessionId}");
+                Console.WriteLine(
+                    $"USER32_STAGE2_PROCESS_SESSION=PASS;SESSION_ID={childSessionId}");
+            }
+
             if (!session.WaitForProcessExit(process, ProcessTimeout))
             {
                 Console.Error.WriteLine("USER32_STAGE2_PROBE_TIMEOUT=FAIL");
@@ -257,5 +270,12 @@ internal static class WindowsUserObjectStage2Diagnostic
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("The Stage 2 diagnostic requires Windows.");
+    }
+
+    private static class Native
+    {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        internal static extern bool ProcessIdToSessionId(uint processId, out uint sessionId);
     }
 }
