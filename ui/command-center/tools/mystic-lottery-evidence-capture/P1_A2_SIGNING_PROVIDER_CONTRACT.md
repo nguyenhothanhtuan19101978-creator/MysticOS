@@ -428,3 +428,33 @@ F3 (DPAPI master-key unavailable/reset/corrupt) and F4 (service profile loss/rec
 No production private key, production ciphertext, production keyring, manifest/attestation, production ACL, production service activation, named pipe, or live signing operation was created or activated by this test.
 
 **Current disposition:** M2 synthetic DPAPI + Ed25519 integration PASS; same-ciphertext service stop/start persistence PASS; same-ciphertext machine reboot persistence PASS; Supervisor/Worker identity and DACL isolation remain unqualified; F3/F4 remain DEFERRED; production broker/protocol acceptance remains open; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 17. M2 temporary Supervisor / Worker identity-boundary qualification authorization — 2026-12-31
+
+The operator explicitly authorized a temporary, M2-only qualification using exactly these additional principals:
+
+- Temporary SCM service MysticOSSupervisor, running as the virtual service identity NT SERVICE\MysticOSSupervisor.
+- Temporary local standard user MysticLotteryWorker, with a randomly generated temporary password and membership in the local Users group only; no local Administrators membership.
+
+This authorization is limited to qualification and cleanup. It does not authorize a production Supervisor installation, a production Worker account, production logon-right assignments, production ACL changes, production key custody, a named pipe, a production broker, or signing.
+
+### Test semantics and boundaries
+
+- The Supervisor probe runs inside the temporary SCM service under the actual NT SERVICE\MysticOSSupervisor token.
+- The Worker probe runs as MysticLotteryWorker in a profile-loaded credential process. No SeBatchLogonRight assignment is made. This is an interactive-style logon token test and does not establish equivalence with the planned production batch-logon token or qualify its privilege set.
+- Both probes require the current user's profile hive to be loaded before interpreting DPAPI results.
+- DPAPI denial is tested independently from NTFS denial: each process receives the existing synthetic ciphertext as Base64, verifies its expected SHA-256, then calls DPAPI CurrentUser Unprotect. This prevents an NTFS read denial from being mistaken for a DPAPI denial.
+- NTFS denial is tested against a separate byte-for-byte copy of the same ciphertext under a unique child directory of C:\ProgramData\P1A2-DpapiQualification. The protected child DACL grants SYSTEM and Administrators FullControl and NT SERVICE\MysticOSP1A2SigningBroker Read only; Supervisor and Worker are not granted access. The original §§14–16 ciphertext and its evidence are not modified.
+- The broker probe must positively read the protected copy with the expected hash and unprotect the same ciphertext under its existing CurrentUser profile.
+- Expected DPAPI denial is the specific NTE_BAD_KEY_STATE result, not an arbitrary decryption failure. A missing profile hive, missing ciphertext file, unexpected Win32 error, or successful read/unprotect fails the corresponding probe.
+
+### Cleanup and evidence status
+
+The qualification wrapper is required to stop and delete the temporary MysticOSSupervisor SCM service, remove the temporary MysticLotteryWorker local account, and remove only user profiles shown to have been created by this run and no longer loaded. It must not delete or alter the existing broker profile, the original synthetic ciphertext, or the §§14–16 result files. The temporary Worker password must not be printed or persisted.
+
+This section records explicit authorization and the test contract only; it is not runtime evidence. Supervisor/Worker DPAPI denial and NTFS denial remain unqualified until the M2 run completes with all expected zero-exit markers and cleanup PASS. The use of a profile-loaded interactive Worker token remains a stated limitation; production batch-token equivalence is still unqualified.
+
+No production resource or production signing action is authorized by this qualification approval.
+
+**Disposition pending execution:** identity-boundary qualification authorized; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
