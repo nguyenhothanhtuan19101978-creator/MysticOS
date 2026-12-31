@@ -374,7 +374,7 @@ internal static class IdentityBoundaryService
         ciphertextBase64 = encodedCiphertext;
         expectedSha256 = sha256;
         resultPath = Path.GetFullPath(resultFilePath);
-        var approvedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(QualificationRoot)) +
+        var approvedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(IdentityBoundaryProbe.QualificationRoot)) +
             Path.DirectorySeparatorChar;
         if (!resultPath.StartsWith(approvedRoot, StringComparison.OrdinalIgnoreCase) ||
             !StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(Path.GetDirectoryName(resultPath)), "Results"))
