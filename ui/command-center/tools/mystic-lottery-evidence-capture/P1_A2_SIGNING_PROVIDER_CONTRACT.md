@@ -617,3 +617,25 @@ This approval does not authorize creating the root or changing host ACLs.
 Production provisioning must verify the exact owner and complete protected
 security descriptor for each object independently and fail closed on deviation.
 
+
+
+## 18.4 M2 Dev-Local storage and parent-path risk waiver — accepted
+
+**Decision date:** 2026-12-31  
+**Approval:** The operator explicitly accepts the following deviations for the current M2 Dev-Local environment only.
+
+1. The requirement for a physical disk independent of the boot/system disk is waived. The existing single physical Disk 0 (KIOXIA NVMe) may host the M2 development custody directory on volume `T:`.
+2. The existing `T:\` volume-root DACL will not be modified as part of this waiver.
+3. The observed direct `Authenticated Users` Modify grant on `T:\` and its potential to permit deletion of a child custody directory through parent `DELETE_CHILD` access are accepted as a Dev-Local residual risk. A protected child DACL does not remove this parent-path risk.
+4. The waiver is not a production security acceptance, does not qualify the storage device or parent path for production, and must not be represented as `PRODUCTION PASS`.
+
+### Provisioning constraints retained
+
+- Keep the already pinned M2 custody root `T:\\MysticOS-KeyCustody`; do not silently change it to `T:\\MysticOS-Custody`. Any path change requires a separate source/configuration change and review.
+- Preserve the separately approved owner and protected DACL baselines in §§18–18.3 for the custody root, `Private` directory and ciphertext file.
+- Preserve the approved minimum Broker access in §§18.2–18.3. The waiver does not remove the Broker's required directory traversal/read access and does not authorize broad user, Supervisor or Worker access.
+- Do not modify the `T:\` volume-root owner or DACL.
+- This decision records acceptance of the parent-delete residual risk; it does not itself authorize directory creation, ACL mutation, key generation, ciphertext/keyring creation, service installation/start, pipe activation, production signing or deployment activation.
+- Before provisioning, the operator must still explicitly authorize the specific host-side provisioning operation and its exact target objects.
+
+**Disposition:** M2 single-disk and parent-path deletion risks accepted as Dev-Local waivers only. Production remains blocked; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
