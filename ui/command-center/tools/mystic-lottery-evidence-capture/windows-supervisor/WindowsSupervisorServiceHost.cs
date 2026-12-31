@@ -139,6 +139,43 @@ public static class WindowsSupervisorServiceHost
                 return;
             }
 
+            stage = "worker-user32-init-diagnostic-probe";
+            if (TryConsumeWorkerUser32InitDiagnosticProbeSignal())
+            {
+                if (!Directory.Exists(journalDirectory))
+                    throw new DirectoryNotFoundException(
+                        "The supervisor diagnostic directory must exist before the USER32 initialization diagnostic.");
+
+                using var standardOutput = new StringWriter();
+                using var standardError = new StringWriter();
+                var previousOutput = Console.Out;
+                var previousError = Console.Error;
+                int probeExitCode;
+                try
+                {
+                    Console.SetOut(standardOutput);
+                    Console.SetError(standardError);
+                    Console.WriteLine(workerUser32InitDiagnosticSignalAccessDenied
+                        ? "USER32_INIT_DIAGNOSTIC_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
+                        : "USER32_INIT_DIAGNOSTIC_SIGNAL=EVENT_PRESENT");
+                    probeExitCode = WindowsWorkerUser32InitRuntimeDiagnostic.Run(journalDirectory);
+                }
+                finally
+                {
+                    Console.SetOut(previousOutput);
+                    Console.SetError(previousError);
+                }
+
+                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=worker-user32-init-diagnostic-probe{Environment.NewLine}" +
+                    standardOutput + standardError + Environment.NewLine + "---" + Environment.NewLine;
+                File.AppendAllText(
+                    Path.Combine(journalDirectory, "startup-diagnostics.log"),
+                    probeLog, new System.Text.UTF8Encoding(false));
+                Console.WriteLine($"SUPERVISOR_USER32_INIT_DIAGNOSTIC_EXIT={probeExitCode}");
+                SetStatus(ServiceStopped, 0, 0, checked((uint)probeExitCode));
+                return;
+            }
+
             stage = "worker-node-startup-probe";
             if (TryConsumeWorkerNodeStartupProbeSignal())
             {
@@ -566,6 +603,30 @@ public static class WindowsSupervisorServiceHost
         catch (UnauthorizedAccessException)
         {
             user32DaclDiagnosticSignalAccessDenied = true;
+            return true;
+        }
+    }
+
+    private const string WorkerUser32InitDiagnosticProbeEventName =
+        @"Global\MysticOSSupervisor.User32InitDiagnosticProbe.20261231";
+
+    private static bool workerUser32InitDiagnosticSignalAccessDenied;
+
+    private static bool TryConsumeWorkerUser32InitDiagnosticProbeSignal()
+    {
+        try
+        {
+            using var signal = EventWaitHandle.OpenExisting(WorkerUser32InitDiagnosticProbeEventName);
+            return true;
+        }
+        catch (WaitHandleCannotBeOpenedException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Signal existence is sufficient; do not broaden the event DACL.
+            workerUser32InitDiagnosticSignalAccessDenied = true;
             return true;
         }
     }
