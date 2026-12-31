@@ -32,7 +32,7 @@ internal static class WindowsUserObjectStage2Diagnostic
             var fullProbePath = ValidateProbeArtifact(probePath, expectedProbeSha256);
             Console.WriteLine("USER32_STAGE2_PROBE_ARTIFACT_HASH=PASS");
 
-            var manifest = WindowsDeploymentTrustLoader.LoadAndVerify();
+            _ = WindowsDeploymentTrustLoader.LoadAndVerify();
             Console.WriteLine("USER32_STAGE2_DEPLOYMENT_TRUST=PASS");
 
             var preflight = WindowsWorkerLaunchPreflight.InspectCurrentProcessToken();
