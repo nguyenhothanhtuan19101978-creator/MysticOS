@@ -114,8 +114,8 @@ internal static class WindowsWorkerUser32InitRuntimeDiagnostic
             {
                 try
                 {
-                    session.RetainForUnresolvedCleanup();
                     retained = true;
+                    session.RetainForUnresolvedCleanup();
                     Console.Error.WriteLine(
                         "USER32_DIAGNOSTIC_CLEANUP=UNRESOLVED;JOB_AND_PROCESS_HANDLES_RETAINED;NO_JOB_TERMINATION");
                 }
