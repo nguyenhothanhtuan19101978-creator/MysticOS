@@ -613,12 +613,9 @@ internal static class IdentityBoundaryResultSecurity
             EnsureAdministrator();
             var root = ValidateQualificationDirectory(qualificationDirectory);
             var resultsRoot = Path.Combine(root, "Results-v2");
-            if (Directory.Exists(resultsRoot) || File.Exists(resultsRoot))
-                throw new IOException("IDENTITY_RESULTS_V2_ALREADY_EXISTS_NO_OVERWRITE");
-
-            CreateDirectoryWithSecurity(resultsRoot, ResultsRootDacl());
-            CreateDirectoryWithSecurity(Path.Combine(resultsRoot, "Broker"), RoleDirectoryDacl("broker"));
-            CreateDirectoryWithSecurity(Path.Combine(resultsRoot, "Supervisor"), RoleDirectoryDacl("supervisor"));
+            EnsureDirectoryWithSecurity(resultsRoot, ResultsRootDacl());
+            EnsureDirectoryWithSecurity(Path.Combine(resultsRoot, "Broker"), RoleDirectoryDacl("broker"));
+            EnsureDirectoryWithSecurity(Path.Combine(resultsRoot, "Supervisor"), RoleDirectoryDacl("supervisor"));
 
             RequireSddl(resultsRoot, ResultsRootDacl());
             RequireSddl(Path.Combine(resultsRoot, "Broker"), RoleDirectoryDacl("broker"));
@@ -730,6 +727,19 @@ internal static class IdentityBoundaryResultSecurity
 
     private static string SealedDacl() => "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)";
 
+    private static void EnsureDirectoryWithSecurity(string path, string sddl)
+    {
+        if (Directory.Exists(path))
+        {
+            RequireSddl(path, sddl);
+            return;
+        }
+        if (File.Exists(path))
+            throw new IOException("IDENTITY_RESULT_DIRECTORY_PATH_OCCUPIED");
+        CreateDirectoryWithSecurity(path, sddl);
+        RequireSddl(path, sddl);
+    }
+
     private static void CreateDirectoryWithSecurity(string path, string sddl)
     {
         var descriptor = CreateSecurityDescriptor(sddl);
@@ -764,8 +774,43 @@ internal static class IdentityBoundaryResultSecurity
     {
         RequireNotReparsePoint(path);
         var actual = ReadSddl(path);
-        if (!StringComparer.Ordinal.Equals(actual, expected))
+        var canonicalExpected = CanonicalizeSddl(expected);
+        if (!StringComparer.Ordinal.Equals(actual, canonicalExpected))
             throw new UnauthorizedAccessException("IDENTITY_RESULT_SECURITY_DESCRIPTOR_MISMATCH");
+    }
+
+    private static bool HasSddl(string path, string expected) =>
+        StringComparer.Ordinal.Equals(ReadSddl(path), CanonicalizeSddl(expected));
+
+    private static string CanonicalizeSddl(string sddl)
+    {
+        var descriptor = CreateSecurityDescriptor(sddl);
+        try
+        {
+            var information = OwnerSecurityInformation | DaclSecurityInformation;
+            if (!Native.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                descriptor,
+                SecurityDescriptorRevision,
+                information,
+                out var text,
+                out _))
+                throw new Win32Exception(
+                    Marshal.GetLastWin32Error(),
+                    "IDENTITY_RESULT_SDDL_CANONICALIZATION_FAILED");
+            try
+            {
+                return Marshal.PtrToStringUni(text)
+                    ?? throw new InvalidDataException("IDENTITY_RESULT_SDDL_EMPTY");
+            }
+            finally
+            {
+                _ = Native.LocalFree(text);
+            }
+        }
+        finally
+        {
+            _ = Native.LocalFree(descriptor);
+        }
     }
 
     private static string ReadSddl(string path)
@@ -823,17 +868,15 @@ internal static class IdentityBoundaryResultSecurity
             throw new FileNotFoundException("IDENTITY_RESULT_FILE_MISSING", path);
 
         RequireNotReparsePoint(path);
-        var current = ReadSddl(path);
         var expected = FileDacl(GetServiceSid(role));
         var sealedDacl = SealedDacl();
-        if (!StringComparer.Ordinal.Equals(current, expected) &&
-            !StringComparer.Ordinal.Equals(current, sealedDacl))
+        if (!HasSddl(path, expected) && !HasSddl(path, sealedDacl))
             throw new UnauthorizedAccessException("IDENTITY_RESULT_FILE_DACL_UNEXPECTED");
     }
 
     private static void SealResultFile(string path, string role)
     {
-        if (StringComparer.Ordinal.Equals(ReadSddl(path), SealedDacl()))
+        if (HasSddl(path, SealedDacl()))
             return;
 
         var descriptor = CreateSecurityDescriptor(SealedDacl());
