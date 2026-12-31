@@ -468,20 +468,49 @@ public sealed class WindowsJobSession : IDisposable
 
         lock (gate)
         {
-            var terminationRequested = terminateProcess();
-            var terminationError = terminationRequested ? 0 : Marshal.GetLastWin32Error();
-            var waitResult = waitForProcessExit();
-            var waitError = waitResult == WaitFailed ? Marshal.GetLastWin32Error() : 0;
+            var terminationRequested = false;
+            var terminationError = 0;
+            Exception? terminationCallError = null;
+            try
+            {
+                terminationRequested = terminateProcess();
+                if (!terminationRequested) terminationError = Marshal.GetLastWin32Error();
+            }
+            catch (Exception error)
+            {
+                terminationCallError = error;
+            }
+
+            uint waitResult;
+            int waitError;
+            try
+            {
+                waitResult = waitForProcessExit();
+                waitError = waitResult == WaitFailed ? Marshal.GetLastWin32Error() : 0;
+            }
+            catch (Exception error)
+            {
+                RetainUnresolvedLaunchHandles(processHandle, threadHandle);
+                throw new InvalidOperationException(
+                    $"UNADMITTED_LAUNCH_CLEANUP_UNRESOLVED;termination-requested={terminationRequested};" +
+                    $"termination-win32={terminationError};wait-call-threw={error.GetType().Name};" +
+                    "process-and-thread-handles-retained",
+                    error);
+            }
+
             if (waitResult != WaitObject0)
             {
                 RetainUnresolvedLaunchHandles(processHandle, threadHandle);
                 var waitDetail = waitResult == WaitFailed
                     ? $"wait-failed-win32={waitError}"
                     : $"wait-result=0x{waitResult:X8}";
+                var innerError = terminationCallError ??
+                    (waitError == 0 ? null : new Win32Exception(waitError));
                 throw new InvalidOperationException(
                     $"UNADMITTED_LAUNCH_CLEANUP_UNRESOLVED;termination-requested={terminationRequested};" +
-                    $"termination-win32={terminationError};{waitDetail};process-and-thread-handles-retained",
-                    waitError == 0 ? null : new Win32Exception(waitError));
+                    $"termination-win32={terminationError};terminate-call-error={terminationCallError?.GetType().Name ?? "none"};" +
+                    $"{waitDetail};process-and-thread-handles-retained",
+                    innerError);
             }
 
             if (record is not null)
@@ -655,9 +684,9 @@ public sealed class WindowsJobSession : IDisposable
             ThrowIfDisposed();
             launchClosed = true;
             if (retainedForUnresolvedCleanup) return;
-            registry.RetainForUnresolvedCleanup();
             retainedForUnresolvedCleanup = true;
             RetainedUnresolvedSessions.Add(this);
+            registry.RetainForUnresolvedCleanup();
         }
     }
 
