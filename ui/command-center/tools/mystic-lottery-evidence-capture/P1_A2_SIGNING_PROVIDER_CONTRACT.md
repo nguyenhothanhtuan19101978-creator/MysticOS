@@ -664,3 +664,39 @@ No account was created, no password was set, no scheduled task was registered or
 The next qualification operation remains a controlled temporary-account test. It must verify the actual task token's logon type is 4, capture its complete group/privilege evidence, run the existing `--worker-access-probe` CLI with its exact three arguments, and restore the original user-rights baseline while removing the temporary task, account and profile. Any missing logon-type or cleanup evidence is INCONCLUSIVE/FAILED, not PASS.
 
 **Current qualification disposition:** preflight PASS; Worker batch-logon execution NOT RUN; interactive-token Worker denial evidence in §17 remains the only completed Worker identity-boundary evidence. No change to the overall disposition: P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+## 20. M1 Windows USER32 initialization Stage 2 — build PASS; runtime NOT RUN
+
+**Date:** 2026-12-31
+
+Stage 1 remains CLOSED with the previously recorded one-shot runtime PASS. Stage 1 proved the suspended child launch, Job admission, explicit launch desktop, unchanged window-object security descriptor, exact suspended-process termination and Job fence. It did not test USER32 DLL initialization.
+
+Stage 2 source was added to the Windows Supervisor and a standalone x64 .NET 8 probe was published. Stage 2 is intended to resume one restricted-Worker child process, observe USER32 initialization and the child's Window Station/Desktop association, then enforce exact process termination and Job accounting. This is a separate runtime operation and has **not** been authorized or invoked.
+
+### Source and build evidence
+
+- Stage 2 implementation and probe source were present on GitHub `main` at commit `a4e6c72a830cc108daf9eeb02d9ffa628fc4c2e1`.
+- M1 fast-forwarded to that commit and built the Windows Supervisor Release configuration: **0 warnings, 0 errors**.
+- The standalone `WindowsUser32InitProbe` Release `win-x64` publish completed successfully.
+- Probe path: `C:\\Users\\Admin\\AppData\\Local\\Temp\\MysticOS-Stage2-Build-a4e6c72\\probe\\publish\\WindowsUser32InitProbe.exe`.
+- Probe SHA-256: `0B9E309D621C58B90F1E9B2C775FDDE5936E271C3126F66505A6BC778ABF1720`.
+- The installed `MysticOS.WindowsSupervisor.exe` SHA-256 was unchanged across the build/publish operation; the `MysticOSSupervisor` service remained STOPPED.
+- The Stage 2 orchestrator was then amended to add a Worker-token DACL preflight before child launch. The implementation duplicates the already-acquired Worker primary token as an impersonation token and calls Windows `AccessCheck` for directory traverse along the probe's parent path and file read/execute rights. The path/file reparse-point checks remain fail-closed.
+- The DACL preflight change was committed on `main` as `78b6c5b4768e490f57cfeb9670cbaf74f09e4d07`. The Windows Supervisor Release build on M1 at this exact commit succeeded with **0 warnings, 0 errors**.
+- The second build used a separate TEMP output directory. The installed service binary remained unchanged and the service remained STOPPED.
+
+### Evidence boundary and unresolved checks
+
+- The successful build proves the DACL preflight code compiles; it does **not** prove the Worker token is actually granted access to the published probe. The new AccessCheck has not yet been executed on M1.
+- The preflight checks DACL authorization only. It does not evaluate mandatory integrity control (MIC), application-control policy, loader dependencies, or guarantee that process creation and USER32 initialization will succeed.
+- The published probe is under the interactive `Admin` user's TEMP directory. Worker access must be established by the implemented preflight; it must not be inferred from Supervisor access.
+- No ACL, owner, service configuration, credential, or user-right assignment was changed by these build operations.
+- No Stage 2 diagnostic command was invoked; no child process was created or resumed; no USER32 initialization result or child Window Station/Desktop observation exists.
+- `MysticOSSupervisor` remained STOPPED and the installed service binary was not replaced.
+
+### Next gate and disposition
+
+Before any Stage 2 runtime, review the DACL preflight semantics and determine whether a separate read-only MIC/path qualification is required. Then obtain explicit operator approval for exactly one Stage 2 runtime invocation. A DACL denial or preflight error must fail closed before child creation. Do not alter ACLs to make the probe accessible as part of this diagnostic.
+
+**Current Stage 2 disposition:** source committed; Supervisor build PASS; probe publish PASS; DACL preflight build PASS but not yet executed; MIC NOT EVALUATED; runtime NOT RUN. Stage 1 CLOSED. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
