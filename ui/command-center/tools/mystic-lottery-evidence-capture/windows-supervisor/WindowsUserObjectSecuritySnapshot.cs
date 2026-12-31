@@ -31,7 +31,7 @@ internal sealed record WindowsWindowStationDesktopSnapshot(
         if (!StringComparer.Ordinal.Equals(WindowStation.Type, "WindowStation") ||
             !StringComparer.Ordinal.Equals(Desktop.Type, "Desktop"))
             throw new InvalidDataException("USER32_STAGE1_OBJECT_TYPES_INVALID");
-        return WindowStation.Name + "\\\\" + Desktop.Name;
+        return WindowStation.Name + "\\" + Desktop.Name;
     }
 
     internal static WindowsWindowStationDesktopSnapshot CaptureCurrent()
@@ -76,7 +76,8 @@ internal sealed record WindowsWindowStationDesktopSnapshot(
         _ = Native.GetUserObjectInformationW(
             userObject, informationClass, IntPtr.Zero, 0, out var requiredLength);
         var sizeError = Marshal.GetLastWin32Error();
-        if (requiredLength == 0 || sizeError != ErrorInsufficientBuffer)
+        if (requiredLength == 0 || requiredLength > MaximumUserObjectInformationBytes ||
+            sizeError != ErrorInsufficientBuffer)
             throw new Win32Exception(sizeError, "USER32_STAGE1_" + field + "_SIZE_QUERY_FAILED");
 
         var buffer = Marshal.AllocHGlobal(checked((int)requiredLength));
@@ -102,7 +103,10 @@ internal sealed record WindowsWindowStationDesktopSnapshot(
         _ = Native.GetUserObjectInformationW(
             userObject, UserObjectUserSid, IntPtr.Zero, 0, out var requiredLength);
         var sizeError = Marshal.GetLastWin32Error();
-        if (requiredLength == 0 || sizeError != ErrorInsufficientBuffer)
+        if (requiredLength == 0)
+            throw new InvalidDataException(
+                "USER32_STAGE1_" + objectKind.ToUpperInvariant() + "_USER_SID_NOT_ASSOCIATED");
+        if (requiredLength > MaximumSidBytes || sizeError != ErrorInsufficientBuffer)
             throw new Win32Exception(sizeError,
                 "USER32_STAGE1_" + objectKind.ToUpperInvariant() + "_USER_SID_SIZE_QUERY_FAILED");
 
@@ -132,7 +136,8 @@ internal sealed record WindowsWindowStationDesktopSnapshot(
         _ = Native.GetUserObjectSecurity(
             userObject, ref securityInformation, IntPtr.Zero, 0, out var requiredLength);
         var sizeError = Marshal.GetLastWin32Error();
-        if (requiredLength == 0 || sizeError != ErrorInsufficientBuffer)
+        if (requiredLength == 0 || requiredLength > MaximumSecurityDescriptorBytes ||
+            sizeError != ErrorInsufficientBuffer)
             throw new Win32Exception(sizeError,
                 "USER32_STAGE1_" + objectKind.ToUpperInvariant() + "_SECURITY_SIZE_QUERY_FAILED");
 
@@ -180,6 +185,9 @@ internal sealed record WindowsWindowStationDesktopSnapshot(
     }
 
     private const int ErrorInsufficientBuffer = 122;
+    private const int MaximumSidBytes = 68;
+    private const int MaximumUserObjectInformationBytes = 64 * 1024;
+    private const int MaximumSecurityDescriptorBytes = 1024 * 1024;
     private const int UserObjectName = 2;
     private const int UserObjectType = 3;
     private const int UserObjectUserSid = 4;
