@@ -265,3 +265,32 @@ This is source-level hardening only. The diagnostic was not invoked. The new
 source requires a fresh targeted M1 Release build before any further decision.
 Stage 1 runtime, USER32 initialization and production acceptance remain
 **OPEN / NOT PASS / PRODUCTION BLOCKED**.
+
+## M1 Stage 1 runtime attempt — suspended launch admitted; Desktop query and fence unresolved — 2026-12-31
+
+**Source baseline:** `main` at `c12ceac2f20f438ab31cd9c2c2c59264dd9b417a`.  
+**Operator-supplied M1 evidence:** Stage 1 runtime command was invoked once after explicit approval.
+
+### Verified output and journal state
+
+- Baseline Window Station/Desktop snapshot completed.
+- Explicit non-empty desktop launch completed with `CREATE_SUSPENDED=TRUE`; no `ResumeThread` call occurred.
+- PID `16144`, Thread ID `11668`, creation FILETIME `134432026298589341`.
+- Exact Job membership was reported as `ACTIVE=1 / TOTAL=1`.
+- The later read-only process check did not find PID `16144`.
+- Journal records through `process-admitted` are present; the supplied journal tail contains no `job-fenced` event.
+- Supervisor service remained Stopped and the installed service executable SHA-256 was unchanged.
+
+### Disposition
+
+The attempt is **not a Stage 1 PASS**. The process was admitted, but the target-thread Desktop lookup failed with `USER32_STAGE1_DESKTOP_HANDLE_UNAVAILABLE`, and the available journal does not contain a verified Job fence. The absence of the PID after the diagnostic process returned is consistent with the Job Object's kill-on-close backstop, but it does not establish that the diagnostic recorded exact-process termination and Job signaling.
+
+The supplied error text did not include `Win32Exception.NativeErrorCode`. No root cause is assigned to the Desktop lookup failure.
+
+### Source diagnostic correction
+
+The read-only snapshot now includes the target Thread ID and Win32 error code in a failed `GetThreadDesktop` lookup. Stage 1 error handling reports the native error code and HRESULT, including for the final exact-process fence and handle-retention failure paths. A query-start marker binds the PID and Thread ID to the attempted Desktop lookup.
+
+This is diagnostic-only source instrumentation. It does not change process launch flags, call `ResumeThread`, change ACLs, or start the service. A targeted Release build is required. Another Stage 1 runtime invocation requires separate explicit approval.
+
+P1-A2 remains **OPEN / NOT PASS / PRODUCTION BLOCKED**.
