@@ -559,7 +559,8 @@ internal static class IdentityBoundaryResultSecurity
             StringComparer.OrdinalIgnoreCase.Equals(
                 Path.GetDirectoryName(qualificationRoot),
                 Path.GetFullPath(IdentityBoundaryProbe.QualificationRoot)) &&
-            Path.GetFileName(qualificationRoot).StartsWith(
+            Path.GetFileName(qualificationRoot) is string qualificationRootName &&
+            qualificationRootName.StartsWith(
                 "IdentityBoundary-", StringComparison.OrdinalIgnoreCase);
     }
 
