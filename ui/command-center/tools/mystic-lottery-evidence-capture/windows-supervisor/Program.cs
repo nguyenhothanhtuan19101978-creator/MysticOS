@@ -8,6 +8,9 @@ if (args.Length == 1 && args[0] == "--service")
 if (args.Length == 2 && args[0] == "--windows-userobject-stage1-suspended-only")
     return WindowsUserObjectStage1Diagnostic.Run(args[1]);
 
+if (args.Length == 4 && args[0] == "--windows-userobject-stage2-user32-probe")
+    return WindowsUserObjectStage2Diagnostic.Run(args[1], args[2], args[3]);
+
 if (args.Length == 1 && args[0] == "--windows-deployment-trust-verify")
 {
     try
