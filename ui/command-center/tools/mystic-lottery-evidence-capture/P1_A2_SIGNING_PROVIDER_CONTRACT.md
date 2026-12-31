@@ -387,3 +387,44 @@ Supervisor and Worker identities remain unprovisioned on M2, so their DPAPI deni
 No production private key, production keyring, production manifest/attestation, production service, named pipe, production ACL, or live signing operation was created or activated.
 
 **Current disposition:** M2 synthetic DPAPI + Ed25519 integration PASS; same-ciphertext service stop/start persistence PASS; exact signing-ciphertext machine reboot persistence, Supervisor/Worker isolation and production broker acceptance remain open; F3/F4 remain DEFERRED; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 16. M2 synthetic signing ciphertext machine reboot persistence — 2026-12-31
+
+The exact synthetic signing ciphertext from §14 was tested after an actual M2 Windows machine reboot. The test used the §15 `--service-verify-existing` verification path through the separately committed `--service-verify-reboot` mode, which writes its result to `qualification.reboot.result.txt` without overwriting the initial or service-restart result files. The verification service was registered only for the qualification run under the approved virtual service identity and deleted successfully afterward.
+
+### Reboot and ciphertext identity evidence
+
+- Pre-reboot boot time: `2026-12-31T01:02:29.5000000Z`.
+- Post-reboot boot time: `2026-12-31T02:09:34.5000000Z`.
+- The changed boot time confirms that the test ran after a machine reboot.
+- Existing synthetic ciphertext SHA-256 before reboot, after reboot, and read back by the qualification service: `416CA0C070FEDA6D79460CB7B34B3D933CCCFAB7D265CBC0DDE9B121336B4692`.
+- The ciphertext was not regenerated or replaced.
+
+### Recorded post-reboot results
+
+The operator-provided output recorded PASS for all required markers:
+
+- Exact qualification service identity: `P1A2_RESTART_QUALIFICATION_IDENTITY=PASS`.
+- DPAPI scope: `P1A2_RESTART_DPAPI_SCOPE=CURRENT_USER`.
+- Ciphertext identity: `P1A2_RESTART_CIPHERTEXT_HASH_MATCH=PASS`, with the unchanged SHA-256 above.
+- DPAPI CurrentUser Unprotect after reboot: `P1A2_RESTART_DPAPI_CURRENTUSER_UNPROTECT=PASS`.
+- Public-key binding to the preserved synthetic keyring: `P1A2_RESTART_PUBLIC_KEY_BINDING=PASS`.
+- Reproduction of the original Ed25519 signature: `P1A2_RESTART_EXISTING_SIGNATURE_REPRODUCTION=PASS`.
+- Existing verifier: `P1A2_RESTART_EXISTING_VERIFIER=PASS`.
+- Manifest and synthetic artifact hashes: `P1A2_RESTART_MANIFEST_AND_ARTIFACT_HASHES=PASS`.
+- Tamper rejection: `P1A2_RESTART_TAMPER_REJECTION=PASS`.
+- Overall: `P1A2_SYNTHETIC_DPAPI_ED25519_RESTART_QUALIFICATION=PASS` and `P1A2_SYNTHETIC_SIGNING_CIPHERTEXT_REBOOT=PASS`.
+- Temporary service cleanup: `[SC] DeleteService SUCCESS` and `REBOOT_QUALIFICATION_SERVICE_CLEANUP=PASS`.
+
+### Scope and remaining acceptance gates
+
+This establishes that the exact synthetic PKCS#8 ciphertext can be unprotected by DPAPI CurrentUser after an actual machine reboot under the same virtual service identity, and that the restored key can reproduce the original Ed25519 signature accepted by the existing Supervisor verifier. Together with §§14–15, the synthetic signing-custody qualification now has positive integration, service stop/start persistence, and machine reboot persistence evidence.
+
+This does not qualify Supervisor or Worker DPAPI denial or filesystem access denial under their actual runtime tokens; neither identity was provisioned during the M2 identity inventory. The synthetic ciphertext remains under the inherited DACL of the approved qualification directory and therefore does not establish the production ciphertext's required protected, broker-Read-only DACL. The P1-A2 named-pipe server/client, caller SID authentication, host binding, production broker implementation/service hardening, production key custody, trust provisioning, and production signing remain unqualified and are not authorized by this result.
+
+F3 (DPAPI master-key unavailable/reset/corrupt) and F4 (service profile loss/recreation) remain DEFERRED as explicitly approved because no dedicated rollback VM snapshot is available. The reboot result does not exercise those destructive failure modes.
+
+No production private key, production ciphertext, production keyring, manifest/attestation, production ACL, production service activation, named pipe, or live signing operation was created or activated by this test.
+
+**Current disposition:** M2 synthetic DPAPI + Ed25519 integration PASS; same-ciphertext service stop/start persistence PASS; same-ciphertext machine reboot persistence PASS; Supervisor/Worker identity and DACL isolation remain unqualified; F3/F4 remain DEFERRED; production broker/protocol acceptance remains open; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
