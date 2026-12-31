@@ -135,6 +135,9 @@ if (args.Length == 1 && args[0] == "--windows-supervisor-startup-stop-smoke")
 if (args.Length == 1 && args[0] == "--windows-object-publication-smoke")
     return WindowsObjectPublicationPublisher.RunSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-job-launch-cleanup-retention-smoke")
+    return WindowsJobSession.RunUnresolvedLaunchCleanupRetentionSmoke();
+
 if (args.Length != 1 || args[0] != "--windows-job-smoke")
 {
     Console.Error.WriteLine("Usage: MysticOS.WindowsSupervisor.exe --windows-job-smoke");
