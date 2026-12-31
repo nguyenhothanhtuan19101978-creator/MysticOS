@@ -34,6 +34,30 @@ The same startup structure is passed to both `CreateProcessW` and `CreateProcess
 
 Windows documents that a child process normally inherits its parent's Window Station when `SetProcessWindowStation` has not been called. The source-level null Desktop setting is therefore consistent with inherited Window Station/Desktop association, but the current evidence does not yet prove the exact handle/access path used by Node during USER32 initialization.
 
+## Microsoft API contract cross-check — 2026-12-31
+
+Microsoft's current `CreateProcessWithTokenW` documentation states:
+
+- If `STARTUPINFO.lpDesktop` is NULL or empty, the new process inherits the desktop and window station of its parent process.
+- In that NULL/empty case, the function adds permission for the specified user account to the inherited window station and desktop.
+- The function returns before the new process has finished initialization; a required DLL initialization failure can terminate the process, and the caller must inspect its termination status.
+
+Source: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw (reviewed 2026-12-31; page metadata reports last update 2023-02-02).
+
+This is directly relevant to the existing launch source: `WindowsJobSession.cs` passes `StartupInfo.Desktop = null` to `CreateProcessWithTokenW`. The earlier DACL observation (no Worker user-SID ACE among the four Window Station ACEs or two Desktop ACEs) is therefore an unresolved discrepancy against the documented API contract. It is not safe to infer from the earlier AccessCheck alone that the API did not add permission: the existing evidence does not provide a before/after security-descriptor snapshot tied to the exact CreateProcessWithTokenW call, nor a same-call correlation of the token's user SID and logon SID.
+
+Microsoft documents a read-only observation path:
+- `GetProcessWindowStation` returns the calling process's Window Station handle and permits `GetUserObjectInformation` / `GetUserObjectSecurity` queries: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getprocesswindowstation
+- `GetThreadDesktop(threadId)` returns the desktop handle assigned to the specified thread; that handle can be passed to `GetUserObjectInformation` / `GetUserObjectSecurity`: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getthreaddesktop
+- `GetUserObjectInformation` supports `UOI_NAME`, `UOI_TYPE`, and `UOI_USER_SID`: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getuserobjectinformationw
+- The Window Station/Desktop function index lists `GetUserObjectSecurity` as the read API for their security information: https://learn.microsoft.com/en-us/windows/win32/winstation/window-station-and-desktop-functions
+
+### Revised bounded probe
+
+Before any Node startup attempt, use one controlled `CreateProcessWithTokenW` call with the existing Worker primary token and `CREATE_SUSPENDED`, targeting a harmless system executable. Do not resume the primary thread. Immediately before and after the API call, capture read-only security descriptors for the caller's current Window Station and the inherited Desktop; query the returned initial thread's Desktop by its thread ID; record the exact token User SID and Logon SID; then terminate and observe the suspended process through the existing Job Object. This isolates whether the API's documented permission addition is reflected in the actual object DACL and identifies the principal used, without running Node, Worker code, or capture logic.
+
+This probe must not call `SetProcessWindowStation`, `SetThreadDesktop`, `SetUserObjectSecurity`, `SetUserObjectInformation`, or otherwise mutate any ACL. Do not run it until the dedicated diagnostic switch has been reviewed and separately authorized. No Worker/Node production launch is authorized by this documentation update.
+
 ## Assessment and limits
 
 The evidence establishes all of the following:
