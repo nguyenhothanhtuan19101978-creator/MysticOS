@@ -247,3 +247,21 @@ The object User SID fields and the Worker token User/Logon SID pair are recorded
 ### Validation boundary
 
 The next permitted M1 action is a targeted Release build only. Do not invoke the Stage 1 command yet. Its invocation creates a Node process in the suspended state and terminates it without executing the primary thread; that runtime action remains separately gated. Stage 1, USER32 initialization, and production acceptance remain **OPEN / NOT PASS / PRODUCTION BLOCKED**.
+
+## Source correction — verify the launched primary-thread Desktop — 2026-12-31
+
+A read-only source review found that the first Stage 1 implementation used
+`CaptureCurrent()` after process creation. That reads the Supervisor's calling
+thread Desktop, not the suspended launch's primary-thread Desktop.
+
+The Stage 1 snapshot now calls `GetThreadDesktop(process.ThreadId)` through
+`CaptureForThread`, records the returned Desktop's name, type, associated user
+SID and OWNER/GROUP/DACL descriptor fields, and requires the complete Desktop
+snapshot to match the requested baseline before reporting PASS. The Window
+Station snapshot remains read from the Supervisor process; the requested
+`lpDesktop` explicitly names that station and the baseline Desktop.
+
+This is source-level hardening only. The diagnostic was not invoked. The new
+source requires a fresh targeted M1 Release build before any further decision.
+Stage 1 runtime, USER32 initialization and production acceptance remain
+**OPEN / NOT PASS / PRODUCTION BLOCKED**.
