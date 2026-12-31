@@ -707,7 +707,7 @@ The observed file owners match the service identities selected by the qualificat
 
 No existing result file, owner, DACL, service, or qualification artifact was modified to recover its contents. The original files remain preserved but unreadable.
 
-### Approved result-evidence ACL remediation — source implemented; runtime pending
+### Approved result-evidence ACL remediation — source and runtime qualification PASS
 
 The operator approved a qualification-only two-stage result-evidence policy on 2027-01-01. The implementation is committed on `main` in the qualification harness:
 
@@ -717,7 +717,11 @@ The operator approved a qualification-only two-stage result-evidence policy on 2
 - The README records the required order: prepare the new tree; run each temporary service against its separate result path; stop both services; seal and hash the evidence; only then remove temporary SCM registrations. The seal marker proves descriptor sealing and hashing only. PASS/FAIL service markers must still be read and evaluated separately.
 - The original `Results\\broker.result.txt` and `Results\\supervisor.result.txt` are not overwritten, repaired, deleted, or used as input to this workflow.
 
-The implementation is source-only at this point. The .NET build, live directory-creation check, Broker/Supervisor write probes, post-stop seal, hash-manifest verification, and negative read checks under the opposite service and Worker identities have **NOT RUN**. Do not treat the new source or its seal marker as qualification evidence until those Windows checks pass. No production custody ACL, production key, production service, named pipe, or deployment state is changed or authorized by this remediation.
+The implementation and the approved M2 qualification execution are complete for the tested result-evidence workflow. On 2027-01-01, the .NET 8 Windows Release build completed with 0 warnings and 0 errors; live Results-v2 preparation, Broker and Supervisor result creation, post-stop seal, external hash-manifest comparison, and final DACL/owner checks all returned PASS. Both temporary SCM registrations were deleted after seal, both service profiles were preserved, and the original Results directory and sealed Results-v2 evidence were retained. Detailed runtime evidence and exact SHA-256 values are recorded in §21.
+
+The test establishes that each tested service can create and write only its role-specific result file under the explicit creation-time security descriptor, and that Administrators can read and seal the result after both services stop. The observed opposite-service and Worker exclusions are established by the explicit DACLs and role-scoped directories; no live negative-read attempt was executed under the opposite service or Worker identity during this rerun. Do not represent those negative access checks as runtime-tested in this execution.
+
+No production custody ACL, production key, production service, named pipe, or deployment state was changed or authorized by this remediation.
 
 This qualification does not prove production key custody, production signing, production service installation/start, named-pipe authentication, deployment activation, or production acceptance.
 
@@ -757,4 +761,97 @@ Stage 2 source was added to the Windows Supervisor and a standalone x64 .NET 8 p
 Before any Stage 2 runtime, review the DACL preflight semantics and determine whether a separate read-only MIC/path qualification is required. Then obtain explicit operator approval for exactly one Stage 2 runtime invocation. A DACL denial or preflight error must fail closed before child creation. Do not alter ACLs to make the probe accessible as part of this diagnostic.
 
 **Current Stage 2 disposition:** source committed; Supervisor build PASS; probe publish PASS; DACL preflight build PASS but not yet executed; MIC NOT EVALUATED; runtime NOT RUN. Stage 1 CLOSED. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+## 21. M2 qualification result-evidence ACL remediation and service requalification — PASS
+
+**Execution date:** 2027-01-01  
+**Scope:** Qualification-only result-file creation, evidence sealing, and the two M2 service identity-boundary probes. This does not provision or qualify a production signing broker.
+
+### Source and build
+
+- The qualification implementation is committed on main. The CreateDirectoryW P/Invoke declaration was corrected to import from kernel32.dll, not advapi32.dll, in commit 719d2d6a62201a084837a8207e015e9e99c335d9.
+- The Release build on M2 completed successfully: 0 warnings, 0 errors. The subsequent prepare-identity-results invocation reported P1A2_IDENTITY_RESULT_DIRECTORIES=PASS, P1A2_IDENTITY_RESULT_DACL_POLICY=PASS, and P1A2_IDENTITY_RESULT_PREPARATION=PASS.
+- The new tree was created at C:\ProgramData\P1A2-DpapiQualification\IdentityBoundary-e7ca1334eab24b55b58340d3a90f3977\Results-v2. The original Results directory was not modified.
+
+### Exact test input
+
+Both service probes used the existing qualification-only protected copy Private\synthetic-signing-key.dpapi:
+
+- Length: 400 bytes.
+- SHA-256: 416CA0C070FEDA6D79460CB7B34B3D933CCCFAB7D265CBC0DDE9B121336B4692.
+- The input ciphertext was not regenerated, rewritten, moved, or reprotected. The harness independently validated the supplied ciphertext Base64 against this SHA-256 before the DPAPI and NTFS checks.
+
+### Results-v2 directory security
+
+The three directories were created with explicit protected security descriptors and verified by the harness and operator:
+
+- Results-v2: SYSTEM and BUILTIN\Administrators FullControl; Broker and Supervisor service SIDs receive Traverse only.
+- Results-v2\Broker: SYSTEM and BUILTIN\Administrators FullControl; only the Broker service SID receives Traverse + CreateFiles.
+- Results-v2\Supervisor: SYSTEM and BUILTIN\Administrators FullControl; only the Supervisor service SID receives Traverse + CreateFiles.
+- All three directories reported ProtectedDacl=True and owner BUILTIN\Administrators. No Worker or cross-service ACE was granted.
+
+### Broker service probe — PASS
+
+The temporary SCM registration used NT SERVICE\MysticOSP1A2SigningBroker, Manual start, and unrestricted service SID type. It was observed STOPPED before the probe and returned to STOPPED after execution with WIN32_EXIT_CODE=0 and SERVICE_EXIT_CODE=0.
+
+The new file Results-v2\Broker\broker.result.txt recorded all six markers:
+
+- P1A2_BROKER_IDENTITY=PASS
+- P1A2_BROKER_NON_ADMIN_TOKEN=PASS
+- P1A2_BROKER_PROFILE_HIVE=PASS
+- P1A2_BROKER_DPAPI_CURRENTUSER_UNPROTECT=PASS
+- P1A2_BROKER_CIPHERTEXT_READ=PASS
+- P1A2_BROKER_IDENTITY_BOUNDARY_QUALIFICATION=PASS
+
+Before sealing, its owner was the Broker service SID and its protected DACL contained SYSTEM and Administrators FullControl plus the matching service's FILE_GENERIC_WRITE ACE and an OWNER RIGHTS ACE with the same bounded write mask. No Supervisor or Worker ACE was present.
+
+### Supervisor service probe — PASS
+
+The temporary SCM registration used NT SERVICE\MysticOSSupervisor, Manual start, and unrestricted service SID type. It was observed STOPPED before the probe and returned to STOPPED after execution with WIN32_EXIT_CODE=0 and SERVICE_EXIT_CODE=0.
+
+The new file Results-v2\Supervisor\supervisor.result.txt recorded all six markers:
+
+- P1A2_SUPERVISOR_IDENTITY=PASS
+- P1A2_SUPERVISOR_NON_ADMIN_TOKEN=PASS
+- P1A2_SUPERVISOR_PROFILE_HIVE=PASS
+- P1A2_SUPERVISOR_DPAPI_CURRENTUSER_DENIAL=PASS
+- P1A2_SUPERVISOR_CIPHERTEXT_READ_DENIAL=PASS
+- P1A2_SUPERVISOR_IDENTITY_BOUNDARY_QUALIFICATION=PASS
+
+Before sealing, its owner was the Supervisor service SID and its protected DACL contained SYSTEM and Administrators FullControl plus the matching service's FILE_GENERIC_WRITE ACE and an OWNER RIGHTS ACE with the same bounded write mask. No Broker or Worker ACE was present.
+
+### Post-stop seal and evidence integrity — PASS
+
+After both services had reached STOPPED with zero exit codes, the seal-identity-results command reported:
+
+- P1A2_IDENTITY_RESULT_FILES_SEALED=PASS
+- P1A2_IDENTITY_RESULT_HASH_MANIFEST=PASS
+- P1A2_IDENTITY_RESULT_SEAL=PASS
+
+The operator independently compared both file hashes against Results-v2\sealed-results.sha256 and verified each sealed file's owner, protected-DACL flag, and ACE count:
+
+| Sealed evidence | SHA-256 |
+|---|---|
+| Broker\broker.result.txt | CCD84CDE93A315A7235B2678409F9D7E1BACB3FAE0A9F28E813FFFA5DA969477 |
+| Supervisor\supervisor.result.txt | 521D9B23E3F6722BCAFC1339724FD8C80C8647D8C0CC3032E7FE33E9F01B0C49 |
+
+Both sealed files had owner BUILTIN\Administrators, AreAccessRulesProtected=True, and exactly two explicit Allow ACEs: SYSTEM FullControl and BUILTIN\Administrators FullControl. The manifest entries exactly matched the independently computed SHA-256 values.
+
+### Cleanup and preservation — PASS
+
+- Both temporary SCM services were STOPPED before deletion. sc.exe delete returned DeleteService SUCCESS for Broker and Supervisor.
+- Final SCM and service-registry checks confirmed both registrations absent.
+- The pre/post service-profile comparison matched. Both the Broker and Supervisor service profiles were preserved; neither profile was deleted or reset.
+- The original Results directory remained present and unchanged. Results-v2, both sealed result files, and the SHA-256 manifest were retained.
+- The tested ciphertext and protected Private directory were not modified.
+
+The operator final audit returned P1A2_IDENTITY_BOUNDARY_CLEANUP=PASS, with TemporaryServicesAbsent=True, BrokerProfilePreserved=True, SupervisorProfilePreserved=True, SealedEvidenceHashesVerified=True, SealedFileDaclsVerified=True, OldResultsDirectoryPreserved=True, and ResultsV2Preserved=True.
+
+### Scope and disposition
+
+This qualification establishes the tested M2 Broker and Supervisor identity, non-administrator token, loaded profile, DPAPI CurrentUser behavior, protected-ciphertext read boundary, result-file creation under the approved explicit ACL, post-stop sealing, evidence hashes, and temporary-service cleanup.
+
+The exclusion of the opposite service and Worker is enforced by the observed role-specific directory/file DACLs; a separate live read-denial attempt under those identities was not run during this rerun. The result-evidence sealing workflow is qualification-only and does not establish production broker lifecycle, P1-A2 named-pipe authentication, host binding, production key custody/trust provisioning, production signing, deployment activation, or production acceptance. F3/F4 remain DEFERRED. The separate Worker Batch Logon qualification in §19 remains limited to its exact tested identity-boundary checks.
+
+**M2 result-evidence ACL remediation and Broker/Supervisor requalification disposition:** PASS for the exact execution and evidence above. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
