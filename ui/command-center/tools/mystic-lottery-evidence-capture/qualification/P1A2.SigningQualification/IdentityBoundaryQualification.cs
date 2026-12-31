@@ -27,9 +27,10 @@ internal static class IdentityBoundaryProbe
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity.Name, expectedIdentity))
                 throw new UnauthorizedAccessException("WORKER_QUALIFICATION_IDENTITY_MISMATCH");
 
-            using var principal = new WindowsPrincipal(identity);
-            if (!principal.IsInRole(WellKnownSidType.BuiltinUsersSid) ||
-                principal.IsInRole(WellKnownSidType.BuiltinAdministratorsSid))
+            var principal = new WindowsPrincipal(identity);
+            var usersSid = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
+            var administratorsSid = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+            if (!principal.IsInRole(usersSid) || principal.IsInRole(administratorsSid))
                 throw new UnauthorizedAccessException("WORKER_QUALIFICATION_TOKEN_NOT_STANDARD_USER");
 
             ValidateCurrentUserProfile(identity);
@@ -74,8 +75,9 @@ internal static class IdentityBoundaryProbe
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity.Name, expectedIdentity))
                 throw new UnauthorizedAccessException("SERVICE_QUALIFICATION_IDENTITY_MISMATCH");
 
-            using var principal = new WindowsPrincipal(identity);
-            if (principal.IsInRole(WellKnownSidType.BuiltinAdministratorsSid))
+            var principal = new WindowsPrincipal(identity);
+            var administratorsSid = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+            if (principal.IsInRole(administratorsSid))
                 throw new UnauthorizedAccessException("SERVICE_QUALIFICATION_TOKEN_IS_ADMINISTRATOR");
 
             ValidateCurrentUserProfile(identity);
