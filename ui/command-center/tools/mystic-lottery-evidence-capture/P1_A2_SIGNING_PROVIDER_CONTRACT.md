@@ -349,3 +349,41 @@ The separate earlier generic DPAPI stop/start and reboot persistence qualificati
 No additional identity, logon right, ACL, production key, trust artifact, service, named pipe, or production signing resource is authorized by this execution record.
 
 **Current disposition:** synthetic DPAPI + Ed25519 integration PASS; exact signing-ciphertext restart/reboot persistence and Supervisor/Worker isolation remain unqualified; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 15. M2 synthetic signing ciphertext service stop/start persistence — 2026-12-31
+
+The exact synthetic signing ciphertext created by the §14 integration qualification was tested again after the first one-shot qualification service had stopped and been deleted. The operator rebuilt the updated qualification harness, registered the same temporary SCM service name under the same virtual service identity, and invoked the `--service-verify-existing` mode. The second service execution did not generate a new key or overwrite the existing ciphertext.
+
+### Preserved ciphertext identity
+
+- Ciphertext path: `C:\\ProgramData\\P1A2-DpapiQualification\\SigningIntegration-8da978f28b9f4d90aa29cc960e74a090\\synthetic-signing-key.dpapi`.
+- File size observed before restart test: 400 bytes.
+- SHA-256 before restart test and read back by the second service: `416CA0C070FEDA6D79460CB7B34B3D933CCCFAB7D265CBC0DDE9B121336B4692`.
+- The second service compared the current ciphertext hash to the original first-run evidence before attempting DPAPI Unprotect.
+
+### Recorded second-run results
+
+The operator-provided output recorded PASS for every required restart marker:
+
+- Exact service identity: `P1A2_RESTART_QUALIFICATION_IDENTITY=PASS`.
+- DPAPI scope: `P1A2_RESTART_DPAPI_SCOPE=CURRENT_USER`.
+- Ciphertext identity: `P1A2_RESTART_CIPHERTEXT_HASH_MATCH=PASS`, with the unchanged SHA-256 above.
+- DPAPI CurrentUser Unprotect: `P1A2_RESTART_DPAPI_CURRENTUSER_UNPROTECT=PASS`.
+- Derived public-key binding to the preserved synthetic keyring: `P1A2_RESTART_PUBLIC_KEY_BINDING=PASS`.
+- Reproduction of the original deterministic Ed25519 signature: `P1A2_RESTART_EXISTING_SIGNATURE_REPRODUCTION=PASS`.
+- Existing verifier: `P1A2_RESTART_EXISTING_VERIFIER=PASS`.
+- Manifest and referenced synthetic artifact hashes: `P1A2_RESTART_MANIFEST_AND_ARTIFACT_HASHES=PASS`.
+- Tampered manifest rejection: `P1A2_RESTART_TAMPER_REJECTION=PASS`.
+- Overall result: `P1A2_SYNTHETIC_DPAPI_ED25519_RESTART_QUALIFICATION=PASS` and `P1A2_SYNTHETIC_SIGNING_CIPHERTEXT_RESTART=PASS`.
+- Temporary SCM service cleanup: `[SC] DeleteService SUCCESS` and `RESTART_QUALIFICATION_SERVICE_CLEANUP=PASS`.
+
+### Scope and remaining acceptance gates
+
+This establishes same-profile DPAPI CurrentUser persistence for the exact synthetic PKCS#8 ciphertext across a separate SCM service stop/delete and re-register/start cycle, and verifies that the restored key recreates the original signature. It is **not** a machine reboot test for this exact signing ciphertext; the earlier §12 reboot test used a separate synthetic DPAPI blob. The service-profile/master-key F3/F4 destructive failure tests remain DEFERRED.
+
+Supervisor and Worker identities remain unprovisioned on M2, so their DPAPI denial and runtime ciphertext access denial remain untested. The qualification ciphertext inherited the temporary directory's DACL; this does not establish the production ciphertext's required protected Read-only broker ACL. Production P1-A2 pipe, broker request authentication, service hardening, host binding, production key custody, trust artifacts and signing remain unqualified and unauthorized by this test.
+
+No production private key, production keyring, production manifest/attestation, production service, named pipe, production ACL, or live signing operation was created or activated.
+
+**Current disposition:** M2 synthetic DPAPI + Ed25519 integration PASS; same-ciphertext service stop/start persistence PASS; exact signing-ciphertext machine reboot persistence, Supervisor/Worker isolation and production broker acceptance remain open; F3/F4 remain DEFERRED; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
