@@ -37,3 +37,20 @@ The service writes `qualification.result.txt` in the supplied directory and pres
 - synthetic placeholder artifact files used by manifest verification
 
 The result file records the service identity check, CurrentUser Protect/Unprotect, public-key binding, manifest verification, and tamper rejection markers. A service start or build success alone is not a qualification PASS; every required marker must be present and the result must end with `P1A2_SYNTHETIC_DPAPI_ED25519_QUALIFICATION=PASS`.
+
+
+## Temporary Supervisor / Worker identity-boundary qualification
+
+The harness includes two additional qualification-only paths:
+
+- The service-access-probe supervisor mode runs as the temporary SCM service MysticOSSupervisor under NT SERVICE\MysticOSSupervisor. It requires a loaded CurrentUser profile, verifies that DPAPI CurrentUser Unprotect of the hash-pinned synthetic ciphertext fails with NTE_BAD_KEY_STATE, and verifies that the protected ciphertext file cannot be opened.
+- The service-access-probe broker mode runs under the existing qualification broker identity NT SERVICE\MysticOSP1A2SigningBroker. It verifies CurrentUser Unprotect succeeds and that the broker can read the protected ciphertext file with the expected SHA-256.
+- The worker-access-probe mode runs as the temporary local standard account MysticLotteryWorker. The operator wrapper starts it with a loaded user profile using credential-based process creation; it verifies the same DPAPI and NTFS denials and confirms the token is a member of Users but not Administrators.
+
+The DPAPI probe receives the existing synthetic ciphertext as Base64 and independently checks its fixed SHA-256 before calling DPAPI. This keeps filesystem denial from masking the DPAPI result. The NTFS probe separately opens a protected copy of the exact same ciphertext. The original synthetic-signing-key.dpapi is not moved, rewritten, or replaced.
+
+The protected copy is placed under a unique child of C:\ProgramData\P1A2-DpapiQualification. Its protected DACL grants SYSTEM and Administrators FullControl and the qualification broker Read only; no Supervisor or Worker ACE is added. The harness reports service probe success through a zero SCM exit code and Worker probe success through process exit code zero.
+
+The Worker process uses a profile-loaded interactive credential token. This test does not assign SeBatchLogonRight and does not qualify the planned production batch-logon token or its complete privilege set. It proves only the tested identity's CurrentUser DPAPI and filesystem boundary. The operator wrapper must stop/delete the temporary Supervisor service, remove the temporary Worker account, and remove only profiles proven to have been created by this run. Preserve the existing broker profile and all signing/reboot evidence in §§14–16.
+
+These modes are qualification-only. They do not create production identities, production ciphertext, production ACLs, a production broker, a named pipe, or authorize signing.
