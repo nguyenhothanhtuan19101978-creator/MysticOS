@@ -425,7 +425,7 @@ public sealed class WindowsJobSession : IDisposable
                 }
                 if (!Native.GetProcessTimes(process, out var creation, out _, out _, out _))
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not bind process incarnation.");
-                record = new AdmittedProcess(info.ProcessId, creation.Value, generation, process);
+                record = new AdmittedProcess(info.ProcessId, info.ThreadId, creation.Value, generation, process);
                 processes.Add(record);
                 registry.RecordProcessAdmitted(sessionId, record);
                 admissionRecorded = true;
@@ -789,15 +789,17 @@ public sealed class WindowsJobSession : IDisposable
 
 public sealed class AdmittedProcess
 {
-    internal AdmittedProcess(uint processId, long creationFileTime, long launchGeneration, SafeKernelHandle handle)
+    internal AdmittedProcess(uint processId, uint threadId, long creationFileTime, long launchGeneration, SafeKernelHandle handle)
     {
         ProcessId = processId;
+        ThreadId = threadId;
         CreationFileTime = creationFileTime;
         LaunchGeneration = launchGeneration;
         Handle = handle;
     }
 
     public uint ProcessId { get; }
+    public uint ThreadId { get; }
     public long CreationFileTime { get; }
     public long LaunchGeneration { get; }
     internal SafeKernelHandle Handle { get; }
