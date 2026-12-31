@@ -641,29 +641,67 @@ security descriptor for each object independently and fail closed on deviation.
 **Disposition:** M2 single-disk and parent-path deletion risks accepted as Dev-Local waivers only. Production remains blocked; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
 
-## 19. M2 Worker batch-logon qualification preflight — PASS; execution pending
+## 19. M2 Worker batch-logon identity-boundary qualification — PASS
 
-**Date:** 2026-12-31
+**Execution date:** 2027-01-01
 
-The read-only preflight for the separately authorized temporary Worker batch-logon qualification completed successfully. This records input discovery and baseline state only; it is not evidence that a batch-logon token was created or tested.
+The separately authorized temporary Worker qualification was executed using the Windows Task Scheduler with Password logon and Limited run level. The task XML records `<LogonType>Password</LogonType>`; the corresponding Security Event 4624 records the Worker SID with Logon Type 4. The task completed with LastTaskResult 0.
 
-### Verified preflight inputs
+### Worker token and identity evidence
 
-- Qualification harness: `IdentityBoundary-e7ca1334eab24b55b58340d3a90f3977\\ProbeBin-main-7be9b91c\\P1A2.SigningQualification.exe`.
-- Harness SHA-256: `2F870D2A2729EBBAE5ED4916F6CB848114D4FCAEBD1DCF69DD6987B2D95C9F40`.
-- Publish directory contains six files.
-- Synthetic ciphertext: 400 bytes; SHA-256 `416CA0C070FEDA6D79460CB7B34B3D933CCCFAB7D265CBC0DDE9B121336B4692`.
-- Broker service SID resolved as `S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368`.
-- Temporary local account `MysticLotteryWorker` did not exist at preflight.
-- Baseline `SeBatchLogonRight`: `S-1-5-32-544` (Administrators), `S-1-5-32-551` (Backup Operators), and `S-1-5-32-559` (Performance Log Users). No temporary Worker SID was present.
+The temporary local account `MysticLotteryWorker` used SID
+`S-1-5-21-3057113196-2164262938-3280137893-1026`. The observed token was a standard user token: member of BUILTIN\\Users and not Administrators. The observed privilege set was:
 
-### Execution status and boundary
+- `SeShutdownPrivilege`: Disabled
+- `SeChangeNotifyPrivilege`: Enabled
+- `SeUndockPrivilege`: Disabled
+- `SeIncreaseWorkingSetPrivilege`: Disabled
+- `SeTimeZonePrivilege`: Disabled
 
-No account was created, no password was set, no scheduled task was registered or run, no user-right assignment was changed, and no qualification probe was executed by this preflight. The executable and synthetic ciphertext were not modified. The preflight result does not establish Windows logon type 4, the Worker batch token's groups or privileges, profile-hive availability, DPAPI CurrentUser denial, or NTFS ciphertext-read denial under that token.
+The Worker profile hive was loaded during the probe. The existing `--worker-access-probe` execution produced all six required PASS markers:
 
-The next qualification operation remains a controlled temporary-account test. It must verify the actual task token's logon type is 4, capture its complete group/privilege evidence, run the existing `--worker-access-probe` CLI with its exact three arguments, and restore the original user-rights baseline while removing the temporary task, account and profile. Any missing logon-type or cleanup evidence is INCONCLUSIVE/FAILED, not PASS.
+- `P1A2_WORKER_IDENTITY=PASS`
+- `P1A2_WORKER_TOKEN_STANDARD_USER=PASS`
+- `P1A2_WORKER_PROFILE_HIVE=PASS`
+- `P1A2_WORKER_DPAPI_CURRENTUSER_DENIAL=PASS`
+- `P1A2_WORKER_CIPHERTEXT_READ_DENIAL=PASS`
+- `P1A2_WORKER_IDENTITY_BOUNDARY_QUALIFICATION=PASS`
 
-**Current qualification disposition:** preflight PASS; Worker batch-logon execution NOT RUN; interactive-token Worker denial evidence in §17 remains the only completed Worker identity-boundary evidence. No change to the overall disposition: P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+The process exit code was 0; stderr was empty. This proves the tested temporary Batch Logon token's identity and the two tested denial boundaries for this qualification run. It does not establish production Worker provisioning or qualify other Windows policy dimensions not explicitly tested.
+
+### Preserved evidence and integrity
+
+Evidence directory:
+`C:\\ProgramData\\P1A2-DpapiQualification\\IdentityBoundary-e7ca1334eab24b55b58340d3a90f3977\\Results`
+
+The six-file manifest is `Worker-Qualification-SHA256.txt`; its SHA-256 is:
+
+`40C53C1A7B18F32B99DEFE1788C51AD6335E84623CC3269D97DD56699149760C`
+
+The operator re-hashed all six manifest entries and confirmed exact matches:
+
+| Evidence | SHA-256 |
+|---|---|
+| `Worker-Probe-stdout.txt` | `8826BC6251DFD34CA57E1742185327FF1356040CDED1E4D2071E98462E62E63E` |
+| `Worker-Probe-stderr.txt` | `E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855` |
+| `Worker-Probe-exit.txt` | `5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9` |
+| `ScheduledTask.xml` | `9F1621249A0CB248726F792CB4E7DFDE1A9E0B1E93E9851488A5BDB2D801D426` |
+| `Worker-LogonType4-4624.xml` | `C3DBAB911FF36DFABB59434C100A3956F496629DBC0CF5F0E49E386AF0305023` |
+| `Qualification-Metadata.txt` | `900F4A7E14E8A10AC0860073DD5FD967F5270CBD515121D06C71C60A6CD56264` |
+
+### Cleanup and restoration
+
+The temporary Scheduled Task was unregistered. The temporary Worker account and its profile were removed after Windows unloaded both the user and Classes registry hives. Final checks confirmed the task, account, SID, profile and profile directory were absent. The temporary credential variable was cleared from the qualification PowerShell session; this is not a claim of guaranteed physical memory zeroization.
+
+The original `SeBatchLogonRight` assignment was restored and verified as exactly the baseline Administrators, Backup Operators and Performance Log Users SIDs. `SeDenyBatchLogonRight` remained empty. The captured Parent, Root and Harness ACL SDDL values were restored and compared exactly with their baselines. The original private directory and ciphertext were not modified. Qualification evidence and Broker/Supervisor result artifacts were retained.
+
+### Evidence access limitation and boundary
+
+The operator could not read `broker.result.txt` or `supervisor.result.txt` from the Results directory because Windows returned Access Denied. Their existence and prior recorded sizes do not establish their contents or qualification outcomes. No ACL or owner change was made to bypass this restriction. This Worker execution record therefore does not claim a new Broker or Supervisor qualification result.
+
+This qualification does not prove production key custody, production signing, production service installation/start, named-pipe authentication, deployment activation, or production acceptance.
+
+**Worker batch-logon qualification disposition:** PASS for the exact tested identity-boundary checks and preserved evidence above. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
 ## 20. M1 Windows USER32 initialization Stage 2 — build PASS; runtime NOT RUN
 
