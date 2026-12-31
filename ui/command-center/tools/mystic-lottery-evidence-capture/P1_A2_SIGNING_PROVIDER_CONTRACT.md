@@ -639,3 +639,28 @@ security descriptor for each object independently and fail closed on deviation.
 - Before provisioning, the operator must still explicitly authorize the specific host-side provisioning operation and its exact target objects.
 
 **Disposition:** M2 single-disk and parent-path deletion risks accepted as Dev-Local waivers only. Production remains blocked; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 19. M2 Worker batch-logon qualification preflight — PASS; execution pending
+
+**Date:** 2026-12-31
+
+The read-only preflight for the separately authorized temporary Worker batch-logon qualification completed successfully. This records input discovery and baseline state only; it is not evidence that a batch-logon token was created or tested.
+
+### Verified preflight inputs
+
+- Qualification harness: `IdentityBoundary-e7ca1334eab24b55b58340d3a90f3977\\ProbeBin-main-7be9b91c\\P1A2.SigningQualification.exe`.
+- Harness SHA-256: `2F870D2A2729EBBAE5ED4916F6CB848114D4FCAEBD1DCF69DD6987B2D95C9F40`.
+- Publish directory contains six files.
+- Synthetic ciphertext: 400 bytes; SHA-256 `416CA0C070FEDA6D79460CB7B34B3D933CCCFAB7D265CBC0DDE9B121336B4692`.
+- Broker service SID resolved as `S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368`.
+- Temporary local account `MysticLotteryWorker` did not exist at preflight.
+- Baseline `SeBatchLogonRight`: `S-1-5-32-544` (Administrators), `S-1-5-32-551` (Backup Operators), and `S-1-5-32-559` (Performance Log Users). No temporary Worker SID was present.
+
+### Execution status and boundary
+
+No account was created, no password was set, no scheduled task was registered or run, no user-right assignment was changed, and no qualification probe was executed by this preflight. The executable and synthetic ciphertext were not modified. The preflight result does not establish Windows logon type 4, the Worker batch token's groups or privileges, profile-hive availability, DPAPI CurrentUser denial, or NTFS ciphertext-read denial under that token.
+
+The next qualification operation remains a controlled temporary-account test. It must verify the actual task token's logon type is 4, capture its complete group/privilege evidence, run the existing `--worker-access-probe` CLI with its exact three arguments, and restore the original user-rights baseline while removing the temporary task, account and profile. Any missing logon-type or cleanup evidence is INCONCLUSIVE/FAILED, not PASS.
+
+**Current qualification disposition:** preflight PASS; Worker batch-logon execution NOT RUN; interactive-token Worker denial evidence in §17 remains the only completed Worker identity-boundary evidence. No change to the overall disposition: P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
