@@ -110,12 +110,14 @@ internal static class WindowsWorkerUser32InitRuntimeDiagnostic
         }
         finally
         {
-            if (session is not null && process is not null && !fenced)
+            if (session is not null &&
+                (session.HasUnresolvedCleanup || (process is not null && !fenced)))
             {
+                retained = true;
                 try
                 {
-                    retained = true;
-                    session.RetainForUnresolvedCleanup();
+                    if (!session.HasUnresolvedCleanup)
+                        session.RetainForUnresolvedCleanup();
                     Console.Error.WriteLine(
                         "USER32_DIAGNOSTIC_CLEANUP=UNRESOLVED;JOB_AND_PROCESS_HANDLES_RETAINED;NO_JOB_TERMINATION");
                 }
