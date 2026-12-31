@@ -2497,3 +2497,36 @@ The build completed in 4.09 seconds with zero warnings and zero errors. The dete
 ### Next action
 
 Continue read-only source/evidence analysis of the explicit-desktop USER32 diagnostic and its remaining safe test boundary. Do not run the legacy diagnostic, do not launch Node/Worker, do not use NULL/empty `lpDesktop`, and do not change ACLs or identity policy. Any resumed child or USER32 initialization test remains separately gated and requires explicit approval.
+
+
+## M1 P1-A2 USER32 diagnostic source-safety review — 2026-12-31 21:10 +07:00
+
+**Source baseline:** GitHub `main` at `9999f7bf9550c4ce57f688c50465494802c0f71e`.  
+**Scope:** read-only source/tree inspection only; no M1 runtime action.  
+**Disposition:** current USER32 diagnostic is NOT an acceptable non-mutating stage-1 probe and must not be triggered. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+### Findings
+
+1. `WindowsWorkerUser32InitRuntimeDiagnostic.Run` obtains the current process Window Station and current thread Desktop and reads only `UOI_NAME`. It does not read `UOI_USER_SID`, Window Station/Desktop security descriptors, or token User/Logon SID for a correlated before/after comparison.
+2. It calls `WindowsJobSession.LaunchDiagnosticSuspendedThenResume` with the explicit desktop path and Node executable plus `--version`. That API delegates to `LaunchSuspendedThenResumeCore`; the core creates suspended, performs Job admission, then resumes. The method name does not mean the child remains suspended.
+3. The diagnostic therefore starts a real Node process under the Worker token. Its own success marker is deliberately limited to `USER32_DESKTOP_NODE_STARTUP=PASS;NODE_VERSION_ONLY;USER32_DLL_LOAD_NOT_INDEPENDENTLY_ASSERTED`; it cannot independently prove USER32 DLL initialization behavior.
+4. The service host dispatches this diagnostic when the named global event `Global\\MysticOSSupervisor.User32InitDiagnosticProbe.20261231` is present. The dispatch runs the diagnostic, writes `startup-diagnostics.log`, reports the probe exit code, and sets the service state to Stopped. Do not create/signal this event or start the service to invoke it.
+5. The repository tree contains no dedicated test file for `WindowsWorkerUser32InitRuntimeDiagnostic`. The previously passing cleanup-retention smoke covers `WindowsJobSession` handle retention only; it does not test USER32, DACL invariance, or the diagnostic's dispatch path.
+
+### Required correction before any stage-1 runtime probe
+
+A compliant stage-1 implementation must be distinct from the current Node runtime diagnostic:
+- use explicit non-empty `lpDesktop`; never fall back to NULL/empty;
+- create the child suspended, assign it to the existing kill-on-close Job Object, inspect the exact returned process/thread and object association, and terminate while still suspended;
+- never call `ResumeThread`;
+- capture Window Station/Desktop `UOI_NAME`, `UOI_TYPE`, `UOI_USER_SID` and security descriptors before and after, correlated with the exact Worker token User SID and Logon SID;
+- fail closed if any descriptor changes, the process cannot be fenced, or the exact process exit is not observed;
+- have deterministic tests for the no-resume path, descriptor comparison and unresolved cleanup retention.
+
+A separate USER32 initialization test remains a later stage and requires explicit approval. It must use a purpose-built minimal diagnostic executable, not Node or the production Worker bundle, with explicit desktop and verified before/after descriptor invariance.
+
+### Actions not taken
+
+No event was created or signaled. The service was not started. No process was launched. No source, ACL, account, group, privilege, credential, service configuration, or Data Root was changed. No M1 runtime evidence was generated in this review.
+
+**Next action:** design and review a separate suspended-only stage-1 probe API and deterministic tests on source; do not invoke it on M1 until the exact process-creation test is separately approved.
