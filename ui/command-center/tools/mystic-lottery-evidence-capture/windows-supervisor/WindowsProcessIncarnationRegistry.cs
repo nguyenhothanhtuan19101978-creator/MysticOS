@@ -14,6 +14,9 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
 
     private readonly FileStream stream;
     private readonly List<JournalEntry> entries = [];
+    private static readonly System.Collections.Concurrent.ConcurrentBag<WindowsProcessIncarnationRegistry>
+        RetainedUnresolvedRegistries = new();
+    private bool retainedForUnresolvedCleanup;
     private string previousHash = new('0', 64);
     private long sequence = -1;
     private long lastLaunchGeneration;
@@ -21,6 +24,11 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
     private bool faulted;
 
     public WindowsProcessIncarnationRegistry(string journalPath)
+        : this(journalPath, FileOptions.None)
+    {
+    }
+
+    internal WindowsProcessIncarnationRegistry(string journalPath, FileOptions additionalFileOptions)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(journalPath);
         if (!Path.IsPathFullyQualified(journalPath))
@@ -32,7 +40,7 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
             throw new DirectoryNotFoundException("The incarnation journal directory must already exist.");
 
         stream = new FileStream(fullPath, FileMode.OpenOrCreate, FileAccess.ReadWrite,
-            FileShare.Read, 4096, FileOptions.WriteThrough);
+            FileShare.Read, 4096, FileOptions.WriteThrough | additionalFileOptions);
 
         try
         {
@@ -421,9 +429,18 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
         if (disposed) throw new ObjectDisposedException(nameof(WindowsProcessIncarnationRegistry));
     }
 
+    internal void RetainForUnresolvedCleanup()
+    {
+        if (disposed)
+            throw new ObjectDisposedException(nameof(WindowsProcessIncarnationRegistry));
+        if (retainedForUnresolvedCleanup) return;
+        retainedForUnresolvedCleanup = true;
+        RetainedUnresolvedRegistries.Add(this);
+    }
+
     public void Dispose()
     {
-        if (disposed) return;
+        if (disposed || retainedForUnresolvedCleanup) return;
         disposed = true;
         stream.Dispose();
     }
