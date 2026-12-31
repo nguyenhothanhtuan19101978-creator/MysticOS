@@ -336,6 +336,21 @@ public sealed class WindowsJobSession : IDisposable
             desktop, requireSingleActiveProcess: true);
     }
 
+    internal AdmittedProcess LaunchDiagnosticSuspendedWithoutResume(
+        string applicationPath, string arguments, string? workingDirectory,
+        SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock,
+        string desktop)
+    {
+        ArgumentNullException.ThrowIfNull(primaryToken);
+        ArgumentNullException.ThrowIfNull(environmentBlock);
+        ArgumentException.ThrowIfNullOrWhiteSpace(desktop);
+        if (primaryToken.IsInvalid || primaryToken.IsClosed)
+            throw new ArgumentException("A valid Worker primary token is required.", nameof(primaryToken));
+        return LaunchSuspendedThenResumeCore(
+            applicationPath, arguments, workingDirectory, primaryToken, environmentBlock.Handle,
+            desktop, requireSingleActiveProcess: true, resumeProcess: false);
+    }
+
     internal AdmittedProcess LaunchSuspendedThenResume(
         string applicationPath, string arguments, string? workingDirectory,
         SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock)
@@ -361,7 +376,8 @@ public sealed class WindowsJobSession : IDisposable
     private AdmittedProcess LaunchSuspendedThenResumeCore(
         string applicationPath, string arguments, string? workingDirectory,
         SafeKernelHandle? primaryToken, IntPtr environmentBlock = default,
-        string? desktop = null, bool requireSingleActiveProcess = false)
+        string? desktop = null, bool requireSingleActiveProcess = false,
+        bool resumeProcess = true)
     {
         EnsureWindows();
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationPath);
@@ -421,8 +437,15 @@ public sealed class WindowsJobSession : IDisposable
                             $"USER32_DIAGNOSTIC_JOB_MEMBERSHIP_UNPROVEN:active={accounting.ActiveProcesses};total={accounting.TotalProcesses}");
                     Console.WriteLine("USER32_DIAGNOSTIC_JOB_ACTIVE_PROCESSES_BEFORE_RESUME=1;TOTAL_PROCESSES=1");
                 }
-                if (Native.ResumeThread(thread) == uint.MaxValue)
-                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Worker resume failed.");
+                if (resumeProcess)
+                {
+                    if (Native.ResumeThread(thread) == uint.MaxValue)
+                        throw new Win32Exception(Marshal.GetLastWin32Error(), "Worker resume failed.");
+                }
+                else
+                {
+                    Console.WriteLine("USER32_DIAGNOSTIC_PROCESS_REMAINS_SUSPENDED=PASS");
+                }
                 admitted = true;
                 return record;
             }
