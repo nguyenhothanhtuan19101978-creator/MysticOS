@@ -446,11 +446,8 @@ internal static class IdentityBoundaryService
 
     private static void WriteResult(IEnumerable<string> lines)
     {
-        var directory = Path.GetDirectoryName(resultPath)
-            ?? throw new InvalidOperationException("IDENTITY_BOUNDARY_RESULT_DIRECTORY_MISSING");
-        if (!Directory.Exists(directory))
-            throw new DirectoryNotFoundException("IDENTITY_BOUNDARY_RESULT_DIRECTORY_MISSING");
-
+        // CreateFileW is the authoritative path/permission check; do not require directory
+        // ReadAttributes or ListDirectory rights from the restricted service token.
         using var stream = IdentityBoundaryResultSecurity.CreateResultFile(resultPath, role);
         using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
         foreach (var line in lines)
