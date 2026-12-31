@@ -2418,3 +2418,36 @@ This PASS closes only the M2 non-production Supervisor/Worker/Broker identity-bo
 The repository contract defines \`MysticOS.P1A2.SigningBroker.v1\` and the fixed signing operation, but this qualification harness does not implement that production endpoint. No production key, ciphertext, keyring, trust artifact, service, named pipe, or signing request was provisioned or activated.
 
 **Current disposition:** M2 synthetic DPAPI + Ed25519 integration, same-ciphertext service stop/start persistence, same-ciphertext machine reboot persistence, and Supervisor/Worker/Broker identity-boundary qualification are PASS within their stated scopes. Worker interactive-token limitation and F3/F4 deferrals remain. P1-A2 overall remains **OPEN / NOT PASS / PRODUCTION BLOCKED**. M1 Node USER32 / Window Station investigation is a separate workstream and remains unresolved as recorded in the preceding M1 diagnostic checkpoint.
+
+## M1 P1-A2 USER32 follow-up — 2026-12-31
+
+**Repository source baseline:** GitHub `main` at `3b5883bb8ae71d3ec93599f91be5d891a0cb585c`.  
+**Disposition:** ROOT-CAUSE INVESTIGATION OPEN — P1-A2 OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+### New operator-supplied M1 evidence
+
+- `MysticOSSupervisor` exists, State `Stopped`, StartMode `Manual`, StartName `NT SERVICE\MysticOSSupervisor`, ProcessId `0`.
+- Configured image: `F:\MysticOS-D-Backup\MysticOS-Máy 1\ui\command-center\tools\mystic-lottery-evidence-capture\windows-supervisor\bin\Release\net8.0-windows\MysticOS.WindowsSupervisor.exe` (`--service`); reported file size 152,064 bytes.
+- LastWriteTime was truncated in the supplied output and no SHA-256 was visible; the installed executable is not yet tied to the current GitHub source baseline.
+- Matching Supervisor and LotteryEvidenceCapture Node processes: `NONE`.
+- Diagnostic markers:
+  ```text
+  WORKER_NO_RESTRICTING_SIDS_NODE_RESULT=0xC0000142
+  WORKER_NO_RESTRICTING_SIDS_CONTROL_EXIT_CODE=0x00000000
+  NODE_RESTRICTED_TOKEN_STARTUP=FAIL:InvalidOperationException:WORKER_NO_RESTRICTING_SIDS_NODE_STARTUP_EXIT:0xC0000142
+  ```
+- The diagnostic labelled no-restricting-SIDs still produces Node initialization failure `0xC0000142`; this is consistent with the 2026-12-29 observation that removing restricting SIDs restored CMD but not Node. Restricting SIDs alone are therefore not a sufficient explanation. The exact token dump, harness/source revision and executable SHA-256 are absent, so do not infer a complete causal isolation.
+
+### Current source findings
+
+- Worker authorization allowlist remains the exact five SIDs in `AllowedGroups`. `S-1-2-1` (Console Logon) and `S-1-5-15` (This Organization) are separate context-group entries in `ExpectedContextGroups`; they are not authorization allowlist entries or restricting SIDs. Do not broaden the authorization or restricting-SID policy.
+- The explicit-desktop USER32 runtime diagnostic avoids the documented NULL/empty-`lpDesktop` automatic Window Station/Desktop permission grant. Do not change it to NULL/empty desktop.
+- A source-level fail-closed cleanup defect is present in `WindowsJobSession.LaunchSuspendedThenResumeCore`: if exact-process termination fails or is not observed, the launch method closes the process handle and throws before returning an `AdmittedProcess`. The runtime diagnostic then sees `process == null`, skips unresolved-session retention and disposes the Job Object. This does not meet the required unresolved-handle retention/fence semantics. No further resumed Worker diagnostic should use this path until fixed and covered.
+
+### Safety / status
+
+No ACL, account, group membership, privilege, credential, service configuration or Data Root change is recorded. Service end state is Stopped; no matching process remained. No production capture or live Worker protocol was run. **P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED.**
+
+**Sole next action:** fix and deterministically cover the unresolved launch-cleanup retention path, then run a targeted .NET Release build/smoke only. Do not start/reconfigure the service, alter security policy, or launch another Worker as part of that code change.
+
+Detailed evidence: `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_M1_NODE_USER32_WINDOW_STATION_DIAGNOSTIC_2026-12-29.md`.
