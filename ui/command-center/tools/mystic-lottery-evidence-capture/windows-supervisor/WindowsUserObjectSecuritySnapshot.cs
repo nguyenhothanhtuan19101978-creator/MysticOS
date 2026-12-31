@@ -50,8 +50,11 @@ internal sealed record WindowsWindowStationDesktopSnapshot(
 
         var desktop = Native.GetThreadDesktop(threadId);
         if (desktop == IntPtr.Zero)
-            throw new Win32Exception(Marshal.GetLastWin32Error(),
-                "USER32_STAGE1_DESKTOP_HANDLE_UNAVAILABLE");
+        {
+            var error = Marshal.GetLastWin32Error();
+            throw new Win32Exception(error,
+                $"USER32_STAGE1_DESKTOP_HANDLE_UNAVAILABLE;THREAD_ID={threadId};WIN32_ERROR={error}");
+        }
 
         return new WindowsWindowStationDesktopSnapshot(
             Capture(station, "WindowStation"),
