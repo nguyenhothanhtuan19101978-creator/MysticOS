@@ -58,7 +58,7 @@ internal static class IdentityBoundaryProbe
         }
     }
 
-    internal static void RunService(
+    internal static IReadOnlyList<string> RunService(
         string role,
         string expectedIdentity,
         string protectedCiphertextPath,
@@ -86,14 +86,30 @@ internal static class IdentityBoundaryProbe
             {
                 RequireCurrentUserDpapiDenial(ciphertext);
                 RequireCiphertextReadDenied(protectedCiphertextPath);
-                return;
+                return new[]
+                {
+                    "P1A2_SUPERVISOR_IDENTITY=PASS",
+                    "P1A2_SUPERVISOR_NON_ADMIN_TOKEN=PASS",
+                    "P1A2_SUPERVISOR_PROFILE_HIVE=PASS",
+                    "P1A2_SUPERVISOR_DPAPI_CURRENTUSER_DENIAL=PASS",
+                    "P1A2_SUPERVISOR_CIPHERTEXT_READ_DENIAL=PASS",
+                    "P1A2_SUPERVISOR_IDENTITY_BOUNDARY_QUALIFICATION=PASS"
+                };
             }
 
             if (StringComparer.Ordinal.Equals(role, "broker"))
             {
                 RequireCurrentUserDpapiSuccess(ciphertext);
                 RequireCiphertextReadAllowed(protectedCiphertextPath, expectedSha256);
-                return;
+                return new[]
+                {
+                    "P1A2_BROKER_IDENTITY=PASS",
+                    "P1A2_BROKER_NON_ADMIN_TOKEN=PASS",
+                    "P1A2_BROKER_PROFILE_HIVE=PASS",
+                    "P1A2_BROKER_DPAPI_CURRENTUSER_UNPROTECT=PASS",
+                    "P1A2_BROKER_CIPHERTEXT_READ=PASS",
+                    "P1A2_BROKER_IDENTITY_BOUNDARY_QUALIFICATION=PASS"
+                };
             }
 
             throw new ArgumentException("IDENTITY_BOUNDARY_ROLE_INVALID");
@@ -324,13 +340,15 @@ internal static class IdentityBoundaryService
     private static string protectedCiphertextPath = string.Empty;
     private static string ciphertextBase64 = string.Empty;
     private static string expectedSha256 = string.Empty;
+    private static string resultPath = string.Empty;
     private static IntPtr statusHandle;
 
     internal static int Run(
         string requestedRole,
         string path,
         string encodedCiphertext,
-        string sha256)
+        string sha256,
+        string resultFilePath)
     {
         if (!OperatingSystem.IsWindows())
             return 3;
@@ -355,6 +373,12 @@ internal static class IdentityBoundaryService
         protectedCiphertextPath = Path.GetFullPath(path);
         ciphertextBase64 = encodedCiphertext;
         expectedSha256 = sha256;
+        resultPath = Path.GetFullPath(resultFilePath);
+        var approvedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(QualificationRoot)) +
+            Path.DirectorySeparatorChar;
+        if (!resultPath.StartsWith(approvedRoot, StringComparison.OrdinalIgnoreCase) ||
+            !StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(Path.GetDirectoryName(resultPath)), "Results"))
+            return 2;
 
         var table = new[]
         {
@@ -380,12 +404,27 @@ internal static class IdentityBoundaryService
         {
             SetStatus(ServiceStartPending, 0, 0, 30_000, 1);
             SetStatus(ServiceRunning, 0, 0, 0, 0);
-            IdentityBoundaryProbe.RunService(
+            var result = IdentityBoundaryProbe.RunService(
                 role, expectedIdentity, protectedCiphertextPath, ciphertextBase64, expectedSha256);
+            WriteResult(result);
         }
-        catch
+        catch (Exception error)
         {
             exitCode = 1;
+            try
+            {
+                WriteResult(new[]
+                {
+                    "P1A2_" + role.ToUpperInvariant() + "_IDENTITY_BOUNDARY_QUALIFICATION=FAIL",
+                    "ERROR_TYPE=" + error.GetType().Name,
+                    "HRESULT=0x" + error.HResult.ToString("X8"),
+                    "ERROR=" + error.Message
+                });
+            }
+            catch
+            {
+                // The SCM status remains the fallback failure signal.
+            }
         }
         finally
         {
@@ -406,6 +445,21 @@ internal static class IdentityBoundaryService
     }
 
     private static uint Handler(uint control, uint eventType, IntPtr eventData, IntPtr context) => 0;
+
+    private static void WriteResult(IEnumerable<string> lines)
+    {
+        var directory = Path.GetDirectoryName(resultPath)
+            ?? throw new InvalidOperationException("IDENTITY_BOUNDARY_RESULT_DIRECTORY_MISSING");
+        if (!Directory.Exists(directory))
+            throw new DirectoryNotFoundException("IDENTITY_BOUNDARY_RESULT_DIRECTORY_MISSING");
+
+        using var stream = new FileStream(resultPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+        using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
+        foreach (var line in lines)
+            writer.WriteLine(line);
+        writer.Flush();
+        stream.Flush(flushToDisk: true);
+    }
 
     private static void SetStatus(
         uint state,
