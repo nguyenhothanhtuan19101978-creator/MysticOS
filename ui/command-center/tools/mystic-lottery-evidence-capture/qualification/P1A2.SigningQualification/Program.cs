@@ -17,9 +17,12 @@ internal static class Program
     private static int Main(string[] args)
     {
         if (args.Length == 2 && StringComparer.Ordinal.Equals(args[0], "--service"))
-            return QualificationService.Run(args[1]);
+            return QualificationService.Run(args[1], verifyExisting: false);
 
-        Console.Error.WriteLine("Usage: P1A2.SigningQualification.exe --service <qualification-directory>");
+        if (args.Length == 2 && StringComparer.Ordinal.Equals(args[0], "--service-verify-existing"))
+            return QualificationService.Run(args[1], verifyExisting: true);
+
+        Console.Error.WriteLine("Usage: P1A2.SigningQualification.exe --service|--service-verify-existing <qualification-directory>");
         return 2;
     }
 }
@@ -37,14 +40,20 @@ internal static class QualificationService
     private static readonly ServiceMainCallback ServiceMainRoot = ServiceMain;
     private static readonly HandlerExCallback HandlerRoot = Handler;
     private static string qualificationDirectory = string.Empty;
+    private static string resultFileName = "qualification.result.txt";
+    private static bool verifyExisting;
     private static IntPtr statusHandle;
 
-    internal static int Run(string path)
+    internal static int Run(string path, bool verifyExisting)
     {
         if (!OperatingSystem.IsWindows())
             return 3;
 
         qualificationDirectory = Path.GetFullPath(path);
+        QualificationService.verifyExisting = verifyExisting;
+        resultFileName = verifyExisting
+            ? "qualification.restart.result.txt"
+            : "qualification.result.txt";
         var table = new[]
         {
             new ServiceTableEntry { Name = ServiceName, Procedure = ServiceMainRoot },
@@ -73,7 +82,9 @@ internal static class QualificationService
                 throw new UnauthorizedAccessException("QUALIFICATION_SERVICE_IDENTITY_MISMATCH");
 
             SetStatus(ServiceRunning, 0, 0, 0, 0);
-            var result = SyntheticSigningQualification.Run(qualificationDirectory, identity);
+            var result = verifyExisting
+                ? SyntheticSigningQualification.RunExisting(qualificationDirectory, identity)
+                : SyntheticSigningQualification.Run(qualificationDirectory, identity);
             WriteResult(result);
         }
         catch (Exception error)
@@ -136,7 +147,7 @@ internal static class QualificationService
 
     private static void WriteResult(IEnumerable<string> lines)
     {
-        var path = Path.Combine(qualificationDirectory, "qualification.result.txt");
+        var path = Path.Combine(qualificationDirectory, resultFileName);
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
         using var writer = new StreamWriter(stream, new UTF8Encoding(false));
         foreach (var line in lines)
@@ -374,6 +385,160 @@ internal static class SyntheticSigningQualification
             Zero(signature);
             Zero(ciphertext);
             // The DPAPI ciphertext and public synthetic evidence remain in the isolated qualification directory.
+        }
+    }
+
+
+    internal static IReadOnlyList<string> RunExisting(string root, string identity)
+    {
+        ValidateQualificationDirectory(root);
+        if (!StringComparer.OrdinalIgnoreCase.Equals(identity, ServiceSidName))
+            throw new UnauthorizedAccessException("QUALIFICATION_SERVICE_IDENTITY_MISMATCH");
+
+        var lines = new List<string>
+        {
+            "P1A2_RESTART_QUALIFICATION_IDENTITY=PASS",
+            "P1A2_RESTART_DPAPI_SCOPE=CURRENT_USER"
+        };
+
+        byte[]? ciphertext = null;
+        byte[]? unprotectedPkcs8 = null;
+        byte[]? actualPublicKey = null;
+        byte[]? trustedPublicKey = null;
+        byte[]? manifestBytes = null;
+        byte[]? signingMessage = null;
+        byte[]? signature = null;
+        byte[]? tamperedManifest = null;
+
+        try
+        {
+            var ciphertextPath = Path.Combine(root, "synthetic-signing-key.dpapi");
+            ciphertext = ReadBoundedFile(ciphertextPath, MaximumCiphertextBytes);
+            var ciphertextSha256 = Convert.ToHexString(SHA256.HashData(ciphertext));
+            var initialResult = ReadBoundedText(
+                Path.Combine(root, "qualification.result.txt"), 64 * 1024);
+            var originalHashLine = initialResult
+                .Split(new[] { "\r\n", "\n" }, StringSplitOptions.None)
+                .SingleOrDefault(line => line.StartsWith(
+                    "P1A2_SYNTHETIC_CIPHERTEXT_SHA256=", StringComparison.Ordinal));
+            if (originalHashLine is null ||
+                !StringComparer.Ordinal.Equals(
+                    originalHashLine["P1A2_SYNTHETIC_CIPHERTEXT_SHA256=".Length..],
+                    ciphertextSha256))
+                throw new CryptographicException("SYNTHETIC_CIPHERTEXT_HASH_CHANGED");
+
+            lines.Add("P1A2_RESTART_CIPHERTEXT_HASH_MATCH=PASS");
+            lines.Add("P1A2_RESTART_CIPHERTEXT_SHA256=" + ciphertextSha256);
+
+            unprotectedPkcs8 = UnprotectCurrentUser(ciphertext);
+            if (unprotectedPkcs8.Length == 0 || unprotectedPkcs8.Length > MaximumPkcs8Bytes)
+                throw new InvalidDataException("SYNTHETIC_UNPROTECTED_PKCS8_SIZE_INVALID");
+
+            var restoredPrivateKey = PrivateKeyFactory.CreateKey(unprotectedPkcs8)
+                as Ed25519PrivateKeyParameters
+                ?? throw new InvalidDataException("SYNTHETIC_UNPROTECTED_KEY_NOT_ED25519");
+            actualPublicKey = restoredPrivateKey.GeneratePublicKey().GetEncoded();
+
+            var keyringJson = ReadBoundedText(
+                Path.Combine(root, "synthetic-keyring.json"), 64 * 1024);
+            var attestationJson = ReadBoundedText(
+                Path.Combine(root, "synthetic-attestation.json"), 16 * 1024);
+            manifestBytes = ReadBoundedFile(
+                Path.Combine(root, "synthetic-manifest.json"), 1024 * 1024);
+
+            using var attestationDocument = JsonDocument.Parse(attestationJson);
+            var attestation = attestationDocument.RootElement;
+            var keyId = attestation.GetProperty("keyId").GetString()
+                ?? throw new InvalidDataException("SYNTHETIC_ATTESTATION_KEY_ID_MISSING");
+            var trustedKey = WindowsEd25519SignatureVerifier.ResolveTrustedKey(
+                keyringJson, keyId, DateTimeOffset.UtcNow);
+            trustedPublicKey = trustedKey.PublicKey.GetEncoded();
+            if (!CryptographicOperations.FixedTimeEquals(actualPublicKey, trustedPublicKey))
+                throw new CryptographicException("SYNTHETIC_RESTART_PUBLIC_KEY_BINDING_MISMATCH");
+
+            lines.Add("P1A2_RESTART_DPAPI_CURRENTUSER_UNPROTECT=PASS");
+            lines.Add("P1A2_RESTART_PUBLIC_KEY_BINDING=PASS");
+
+            var parsedManifest = WindowsDeploymentManifest.Parse(manifestBytes);
+            parsedManifest.VerifyArtifactFiles();
+            var digest = "sha256:" +
+                Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
+            if (!StringComparer.Ordinal.Equals(
+                    attestation.GetProperty("manifestSha256").GetString(), digest))
+                throw new CryptographicException("SYNTHETIC_RESTART_MANIFEST_DIGEST_MISMATCH");
+
+            signingMessage = Encoding.UTF8.GetBytes(ManifestSigningContext + digest + "\n");
+            var signer = new Ed25519Signer();
+            signer.Init(true, restoredPrivateKey);
+            signer.BlockUpdate(signingMessage, 0, signingMessage.Length);
+            signature = signer.GenerateSignature();
+
+            var expectedSignature = attestation.GetProperty("signature").GetString()
+                ?? throw new InvalidDataException("SYNTHETIC_ATTESTATION_SIGNATURE_MISSING");
+            if (!StringComparer.Ordinal.Equals(
+                    Convert.ToBase64String(signature), expectedSignature))
+                throw new CryptographicException("SYNTHETIC_RESTART_SIGNATURE_MISMATCH");
+
+            _ = WindowsEd25519SignatureVerifier.VerifySignedDeploymentManifest(
+                manifestBytes, attestationJson, keyringJson, DateTimeOffset.UtcNow);
+            lines.Add("P1A2_RESTART_EXISTING_SIGNATURE_REPRODUCTION=PASS");
+            lines.Add("P1A2_RESTART_EXISTING_VERIFIER=PASS");
+            lines.Add("P1A2_RESTART_MANIFEST_AND_ARTIFACT_HASHES=PASS");
+
+            tamperedManifest = Encoding.UTF8.GetBytes(
+                Encoding.UTF8.GetString(manifestBytes).Replace(
+                    "synthetic-deployment-v2", "restart-tampered-deployment-v2",
+                    StringComparison.Ordinal));
+            try
+            {
+                _ = WindowsEd25519SignatureVerifier.VerifySignedDeploymentManifest(
+                    tamperedManifest, attestationJson, keyringJson, DateTimeOffset.UtcNow);
+                throw new CryptographicException("SYNTHETIC_RESTART_TAMPERED_MANIFEST_ACCEPTED");
+            }
+            catch (InvalidDataException)
+            {
+                lines.Add("P1A2_RESTART_TAMPER_REJECTION=PASS");
+            }
+
+            lines.Add("P1A2_SYNTHETIC_DPAPI_ED25519_RESTART_QUALIFICATION=PASS");
+            return lines;
+        }
+        finally
+        {
+            Zero(ciphertext);
+            Zero(unprotectedPkcs8);
+            Zero(actualPublicKey);
+            Zero(trustedPublicKey);
+            Zero(manifestBytes);
+            Zero(signingMessage);
+            Zero(signature);
+            Zero(tamperedManifest);
+        }
+    }
+
+    private static byte[] ReadBoundedFile(string path, int maximumBytes)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new UnauthorizedAccessException("SYNTHETIC_EVIDENCE_REPARSE_POINT_REJECTED");
+
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (stream.Length <= 0 || stream.Length > maximumBytes)
+            throw new InvalidDataException("SYNTHETIC_EVIDENCE_SIZE_INVALID");
+        var bytes = new byte[checked((int)stream.Length)];
+        stream.ReadExactly(bytes);
+        return bytes;
+    }
+
+    private static string ReadBoundedText(string path, int maximumBytes)
+    {
+        var bytes = ReadBoundedFile(path, maximumBytes);
+        try
+        {
+            return new UTF8Encoding(false, true).GetString(bytes);
+        }
+        finally
+        {
+            Zero(bytes);
         }
     }
 
