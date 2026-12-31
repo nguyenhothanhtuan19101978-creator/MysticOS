@@ -530,8 +530,6 @@ internal static class IdentityBoundaryResultSecurity
     private const uint GenericWrite = 0x40000000;
     private const uint FileShareRead = 0x00000001;
     private const uint CreateNew = 1;
-    private const uint CreateAlways = 2;
-    private const uint OpenExisting = 3;
     private const uint TruncateExisting = 5;
     private const uint FileAttributeNormal = 0x00000080;
     private const uint OwnerSecurityInformation = 0x00000001;
@@ -646,8 +644,8 @@ internal static class IdentityBoundaryResultSecurity
             RequireResultDaclOrSealed(brokerPath, "broker");
             RequireResultDaclOrSealed(supervisorPath, "supervisor");
 
-            SealResultFile(brokerPath, "broker");
-            SealResultFile(supervisorPath, "supervisor");
+            SealResultFile(brokerPath);
+            SealResultFile(supervisorPath);
 
             var brokerHash = HashFile(brokerPath);
             var supervisorHash = HashFile(supervisorPath);
@@ -723,7 +721,7 @@ internal static class IdentityBoundaryResultSecurity
     }
 
     private static string FileDacl(string sid) =>
-        "O:" + sid + "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x120116;;;" + sid + ")";
+        "O:" + sid + "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x120116;;;OW)(A;;0x120116;;;" + sid + ")";
 
     private static string SealedDacl() => "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)";
 
@@ -874,7 +872,7 @@ internal static class IdentityBoundaryResultSecurity
             throw new UnauthorizedAccessException("IDENTITY_RESULT_FILE_DACL_UNEXPECTED");
     }
 
-    private static void SealResultFile(string path, string role)
+    private static void SealResultFile(string path)
     {
         if (HasSddl(path, SealedDacl()))
             return;
