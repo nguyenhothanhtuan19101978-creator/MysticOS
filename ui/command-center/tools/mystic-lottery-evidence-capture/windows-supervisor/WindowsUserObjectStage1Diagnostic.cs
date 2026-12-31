@@ -73,8 +73,13 @@ internal static class WindowsUserObjectStage1Diagnostic
                 $"THREAD_ID={membership.ThreadId};ACTIVE={membership.ActiveProcesses};" +
                 $"TOTAL={membership.TotalProcesses}");
 
-            var after = WindowsWindowStationDesktopSnapshot.CaptureCurrent();
+            var after = WindowsWindowStationDesktopSnapshot.CaptureForThread(process.ThreadId);
             WriteSnapshot("AFTER", after);
+            var childDesktopMatchesBaseline = baseline.Desktop == after.Desktop;
+            Console.WriteLine(
+                childDesktopMatchesBaseline
+                    ? $"USER32_STAGE1_CHILD_THREAD_DESKTOP=PASS;THREAD_ID={process.ThreadId};MATCHES_REQUESTED=TRUE"
+                    : $"USER32_STAGE1_CHILD_THREAD_DESKTOP=FAIL;THREAD_ID={process.ThreadId};MATCHES_REQUESTED=FALSE");
             var descriptorsInvariant = baseline.IsInvariantWith(after);
             Console.WriteLine(
                 descriptorsInvariant
@@ -94,6 +99,8 @@ internal static class WindowsUserObjectStage1Diagnostic
                 "USER32_STAGE1_SUSPENDED_PROCESS_TERMINATED=PASS;EXACT_INCARNATION=TRUE");
             Console.WriteLine("USER32_STAGE1_JOB_FENCE=PASS;ACTIVE_PROCESSES=0;JOB_SIGNALED=TRUE");
 
+            if (!childDesktopMatchesBaseline)
+                throw new InvalidDataException("USER32_STAGE1_CHILD_THREAD_DESKTOP_MISMATCH");
             if (!descriptorsInvariant)
                 throw new InvalidDataException("USER32_STAGE1_WINDOW_OBJECT_SECURITY_CHANGED");
             Console.WriteLine(
