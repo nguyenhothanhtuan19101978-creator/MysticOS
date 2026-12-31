@@ -73,6 +73,8 @@ internal static class WindowsUserObjectStage1Diagnostic
                 $"THREAD_ID={membership.ThreadId};ACTIVE={membership.ActiveProcesses};" +
                 $"TOTAL={membership.TotalProcesses}");
 
+            Console.WriteLine(
+                $"USER32_STAGE1_CHILD_THREAD_DESKTOP_QUERY_BEGIN;PID={process.ProcessId};THREAD_ID={process.ThreadId}");
             var after = WindowsWindowStationDesktopSnapshot.CaptureForThread(process.ThreadId);
             WriteSnapshot("AFTER", after);
             var childDesktopMatchesBaseline = baseline.Desktop == after.Desktop;
@@ -111,7 +113,8 @@ internal static class WindowsUserObjectStage1Diagnostic
         catch (Exception error)
         {
             Console.Error.WriteLine(
-                $"USER32_STAGE1=FAIL_CLOSED:{error.GetType().Name}:{error.Message}");
+                $"USER32_STAGE1=FAIL_CLOSED:{error.GetType().Name}:{error.Message};" +
+                DescribeFailure(error));
         }
         finally
         {
@@ -127,7 +130,8 @@ internal static class WindowsUserObjectStage1Diagnostic
                 catch (Exception cleanupError)
                 {
                     Console.Error.WriteLine(
-                        $"USER32_STAGE1_FINALLY_PROCESS_FENCE=UNRESOLVED:{cleanupError.GetType().Name}");
+                        $"USER32_STAGE1_FINALLY_PROCESS_FENCE=UNRESOLVED:{cleanupError.GetType().Name}:" +
+                        $"{cleanupError.Message};{DescribeFailure(cleanupError)}");
                 }
             }
 
@@ -145,7 +149,8 @@ internal static class WindowsUserObjectStage1Diagnostic
                 catch (Exception retainError)
                 {
                     Console.Error.WriteLine(
-                        $"USER32_STAGE1_HANDLE_RETENTION=FAILED:{retainError.GetType().Name}");
+                        $"USER32_STAGE1_HANDLE_RETENTION=FAILED:{retainError.GetType().Name}:" +
+                        $"{retainError.Message};{DescribeFailure(retainError)}");
                 }
             }
 
@@ -157,6 +162,14 @@ internal static class WindowsUserObjectStage1Diagnostic
         }
 
         return exitCode;
+    }
+
+    private static string DescribeFailure(Exception error)
+    {
+        var nativeError = error is System.ComponentModel.Win32Exception win32
+            ? $";WIN32_ERROR={win32.NativeErrorCode}"
+            : ";WIN32_ERROR=NOT_APPLICABLE";
+        return nativeError + $";HRESULT=0x{error.HResult:X8}";
     }
 
     private static void WriteSnapshot(
