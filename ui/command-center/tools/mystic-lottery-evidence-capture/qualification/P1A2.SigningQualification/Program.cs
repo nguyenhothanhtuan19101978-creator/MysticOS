@@ -31,7 +31,13 @@ internal static class Program
         if (args.Length == 4 && StringComparer.Ordinal.Equals(args[0], "--worker-access-probe"))
             return IdentityBoundaryProbe.RunWorker(args[1], args[2], args[3]);
 
-        Console.Error.WriteLine("Usage: P1A2.SigningQualification.exe --service|--service-verify-existing|--service-verify-reboot <qualification-directory> | --service-access-probe <supervisor|broker> <protected-ciphertext-path> <ciphertext-base64> <sha256> <result-file-path> | --worker-access-probe <protected-ciphertext-path> <ciphertext-base64> <sha256>");
+        if (args.Length == 2 && StringComparer.Ordinal.Equals(args[0], "--prepare-identity-results"))
+            return IdentityBoundaryResultSecurity.Prepare(args[1]);
+
+        if (args.Length == 2 && StringComparer.Ordinal.Equals(args[0], "--seal-identity-results"))
+            return IdentityBoundaryResultSecurity.SealAll(args[1]);
+
+        Console.Error.WriteLine("Usage: P1A2.SigningQualification.exe --service|--service-verify-existing|--service-verify-reboot <qualification-directory> | --service-access-probe <supervisor|broker> <protected-ciphertext-path> <ciphertext-base64> <sha256> <result-file-path> | --worker-access-probe <protected-ciphertext-path> <ciphertext-base64> <sha256> | --prepare-identity-results <qualification-directory> | --seal-identity-results <qualification-directory>");
         return 2;
     }
 }
