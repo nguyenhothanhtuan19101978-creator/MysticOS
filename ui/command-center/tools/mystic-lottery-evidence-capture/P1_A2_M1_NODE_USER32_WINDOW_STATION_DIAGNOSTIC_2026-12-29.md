@@ -99,3 +99,41 @@ The evidence establishes all of the following:
 - P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 - Do not grant Worker access or modify either DACL based only on the current AccessCheck output.
 - Next investigation: inspect the actual Window Station/Desktop association and access-bearing handles in the Node process, and obtain a failure-specific USER32/Win32 diagnostic before proposing a least-privilege security-descriptor change.
+
+## M1 follow-up — no-restricting-SIDs Node result and installed service inventory — 2026-12-31
+
+**Evidence source:** operator-supplied M1 terminal output in the 2026-12-31 session. The individual probe timestamp was not included in the copied output.
+
+### Runtime inventory
+
+- `MysticOSSupervisor` is installed and currently `Stopped`; StartMode is `Manual`.
+- Configured service identity: `NT SERVICE\MysticOSSupervisor`.
+- Service image: `F:\MysticOS-D-Backup\MysticOS-Máy 1\ui\command-center\tools\mystic-lottery-evidence-capture\windows-supervisor\bin\Release\net8.0-windows\MysticOS.WindowsSupervisor.exe` with `--service` argument.
+- Reported image length: 152,064 bytes. The displayed LastWriteTime was truncated, and the copied output did not include a SHA-256 value. The installed image therefore cannot yet be bound to a specific GitHub source commit from this evidence.
+- Matching Supervisor and LotteryEvidenceCapture Node processes: none.
+- No service lifecycle operation is inferred from this read-only inventory; the recorded state is the operator-supplied end state.
+
+### Node diagnostic output
+
+Exact operator-supplied markers:
+
+```text
+WORKER_NO_RESTRICTING_SIDS_NODE_RESULT=0xC0000142
+WORKER_NO_RESTRICTING_SIDS_CONTROL_EXIT_CODE=0x00000000
+NODE_RESTRICTED_TOKEN_STARTUP=FAIL:InvalidOperationException:WORKER_NO_RESTRICTING_SIDS_NODE_STARTUP_EXIT:0xC0000142
+```
+
+The operator-labelled no-restricting-SIDs variant still reports Node process initialization failure with `STATUS_DLL_INIT_FAILED (0xC0000142)` while the control process exits successfully. This is consistent with the 2026-12-29 observation that removing restricting SIDs restored CMD startup but did not restore Node startup. It weakens the hypothesis that the restricting-SID list alone explains the Node failure.
+
+This output does **not** identify the failing USER32 operation or establish whether the remaining cause is an authorization-group/context-group attribute, privilege, integrity, Window Station/Desktop access, inherited object association, or another DLL initialization dependency. The exact token dump, test harness/source revision and installed executable SHA-256 were not included; treat the markers as operator runtime evidence, not a reproducible source-level test result.
+
+### Source review and safety gate
+
+Reviewed GitHub `main` at `3b5883bb8ae71d3ec93599f91be5d891a0cb585c`:
+- `WindowsWorkerTokenProvider.cs` blob `f78de6d3eeb582323e83405599dd249622e4b6cb` keeps the five authorization groups in `AllowedGroups`. `S-1-2-1` (Console Logon) and `S-1-5-15` (This Organization) are separately listed in `ExpectedContextGroups`; they are not authorization allowlist entries and are not the restricted-SID set. Their provenance/classification remains distinct from authorization.
+- `WindowsWorkerUser32InitRuntimeDiagnostic.cs` blob `38087f6c1f6388fa1fc6ec70cd3ce4023c7d50ed` uses an explicit non-empty desktop name for its diagnostic `CreateProcessWithTokenW` launch; do not substitute a NULL/empty desktop because the documented API may add permissions to inherited Window Station/Desktop objects.
+- `WindowsJobSession.cs` blob `118faca0c568618880e76b47c6201371af9ef9c1` has an unresolved launch-failure cleanup gap: when exact-process termination fails or its wait is not observed inside `LaunchSuspendedThenResumeCore`, it disposes the process handle and throws before returning an `AdmittedProcess`. The runtime diagnostic caller consequently still has `process == null`; its `finally` only retains the session when `process != null`, otherwise `Dispose()` closes the Job handle whose policy is kill-on-close. This path does not preserve the exact handles and an unresolved cleanup fence as required. No further resumed Worker diagnostic should use this path until it is corrected and validated.
+
+No ACL, account, group membership, privilege, credential, service configuration, or Data Root change is recorded. No production capture or live Worker protocol was run. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+**Next action:** harden `WindowsJobSession` so failed/unobserved exact-process cleanup retains the process handle, Job handle and registry/session state even when launch throws before returning `AdmittedProcess`; add deterministic coverage for that failure path, then perform a targeted .NET Release build/smoke without starting the service or launching another Worker.
