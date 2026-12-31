@@ -430,31 +430,98 @@ No production private key, production ciphertext, production keyring, manifest/a
 **Current disposition:** M2 synthetic DPAPI + Ed25519 integration PASS; same-ciphertext service stop/start persistence PASS; same-ciphertext machine reboot persistence PASS; Supervisor/Worker identity and DACL isolation remain unqualified; F3/F4 remain DEFERRED; production broker/protocol acceptance remains open; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
 
-## 17. M2 temporary Supervisor / Worker identity-boundary qualification authorization — 2026-12-31
+## 17. M2 Supervisor, Worker and Broker identity-boundary qualification — 2026-12-31
 
-The operator explicitly authorized a temporary, M2-only qualification using exactly these additional principals:
+The operator-authorized M2 non-production identity-boundary qualification was executed and completed. The tests used the exact virtual service identities for Supervisor and the qualification signing Broker, plus a temporary local standard Worker account. All three probes ran against the same 400-byte synthetic ciphertext copy, without regenerating, replacing, or modifying the ciphertext.
 
-- Temporary SCM service MysticOSSupervisor, running as the virtual service identity NT SERVICE\MysticOSSupervisor.
-- Temporary local standard user MysticLotteryWorker, with a randomly generated temporary password and membership in the local Users group only; no local Administrators membership.
+### Qualification harness provenance and startup diagnosis
 
-This authorization is limited to qualification and cleanup. It does not authorize a production Supervisor installation, a production Worker account, production logon-right assignments, production ACL changes, production key custody, a named pipe, a production broker, or signing.
+- The qualification source was taken from GitHub \`main\` commit \`7be9b91c9bec1ea2ebe613bc475e81e93abaf1df\`.
+- The pre-existing executable under \`ProbeBin\` had an older command-line contract: it did not accept the required result-file argument. Its invocation printed Usage and returned exit code 2 before entering the service dispatcher. The earlier SCM 1053 was therefore not evidence of a DPAPI or ACL failure.
+- A Release \`win-x64\` publish was produced from the pinned \`main\` commit into a separate staging directory. The staging executable accepted the six-argument service-access-probe contract; its SHA-256 was \`2F870D2A2729EBBAE5ED4916F6CB848114D4FCAEBD1DCF69DD6987B2D95C9F40\`.
+- The complete publish output was copied to the versioned qualification directory \`ProbeBin-main-7be9b91c\`. All six files were hash-compared with staging and their inherited Read & Execute grants for the Supervisor and Broker service SIDs were verified. The prior \`ProbeBin\` directory was preserved.
+- SCM was updated to use the versioned harness executable for the Supervisor probe. The service reached ServiceMain, wrote the qualification result, and subsequently reached STOPPED with zero service exit codes.
 
-### Test semantics and boundaries
+### Exact test ciphertext and protected filesystem boundary
 
-- The Supervisor probe runs inside the temporary SCM service under the actual NT SERVICE\MysticOSSupervisor token.
-- The Worker probe runs as MysticLotteryWorker in a profile-loaded credential process. No SeBatchLogonRight assignment is made. This is an interactive-style logon token test and does not establish equivalence with the planned production batch-logon token or qualify its privilege set.
-- Both probes require the current user's profile hive to be loaded before interpreting DPAPI results.
-- DPAPI denial is tested independently from NTFS denial: each process receives the existing synthetic ciphertext as Base64, verifies its expected SHA-256, then calls DPAPI CurrentUser Unprotect. This prevents an NTFS read denial from being mistaken for a DPAPI denial.
-- NTFS denial is tested against a separate byte-for-byte copy of the same ciphertext under a unique child directory of C:\ProgramData\P1A2-DpapiQualification. The protected child DACL grants SYSTEM and Administrators FullControl and NT SERVICE\MysticOSP1A2SigningBroker Read only; Supervisor and Worker are not granted access. The original §§14–16 ciphertext and its evidence are not modified.
-- The broker probe must positively read the protected copy with the expected hash and unprotect the same ciphertext under its existing CurrentUser profile.
-- Expected DPAPI denial is the specific NTE_BAD_KEY_STATE result, not an arbitrary decryption failure. A missing profile hive, missing ciphertext file, unexpected Win32 error, or successful read/unprotect fails the corresponding probe.
+The probes used the byte-for-byte synthetic ciphertext copy at:
 
-### Cleanup and evidence status
+\`C:\\ProgramData\\P1A2-DpapiQualification\\IdentityBoundary-e7ca1334eab24b55b58340d3a90f3977\\Private\\synthetic-signing-key.dpapi\`
 
-The qualification wrapper is required to stop and delete the temporary MysticOSSupervisor SCM service, remove the temporary MysticLotteryWorker local account, and remove only user profiles shown to have been created by this run and no longer loaded. It must not delete or alter the existing broker profile, the original synthetic ciphertext, or the §§14–16 result files. The temporary Worker password must not be printed or persisted.
+- Observed file size: 400 bytes.
+- SHA-256 before, during and after the identity-boundary qualification: \`416CA0C070FEDA6D79460CB7B34B3D933CCCFAB7D265CBC0DDE9B121336B4692\`.
+- The file DACL was protected and contained only explicit Allow ACEs for SYSTEM (FullControl), BUILTIN\\Administrators (FullControl), and \`NT SERVICE\\MysticOSP1A2SigningBroker\` (Read + Synchronize). No Supervisor or Worker ACE was present.
+- The \`Private\` directory remained separately protected. The Worker received no ACE on the directory or ciphertext file.
+- The Supervisor and Worker probes independently tested DPAPI CurrentUser denial using the supplied Base64 ciphertext before testing NTFS read denial against the protected copy. This prevented filesystem denial from being mistaken for DPAPI denial.
 
-This section records explicit authorization and the test contract only; it is not runtime evidence. Supervisor/Worker DPAPI denial and NTFS denial remain unqualified until the M2 run completes with all expected zero-exit markers and cleanup PASS. The use of a profile-loaded interactive Worker token remains a stated limitation; production batch-token equivalence is still unqualified.
+### Supervisor probe — PASS
 
-No production resource or production signing action is authorized by this qualification approval.
+The temporary SCM service ran under \`NT SERVICE\\MysticOSSupervisor\`, SID \`S-1-5-80-1981394911-4285399649-182206739-3858481678-1332187504\`.
 
-**Disposition pending execution:** identity-boundary qualification authorized; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+The result file \`Results\\supervisor.result.txt\` recorded all required markers as PASS:
+
+- \`P1A2_SUPERVISOR_IDENTITY=PASS\`
+- \`P1A2_SUPERVISOR_NON_ADMIN_TOKEN=PASS\`
+- \`P1A2_SUPERVISOR_PROFILE_HIVE=PASS\`
+- \`P1A2_SUPERVISOR_DPAPI_CURRENTUSER_DENIAL=PASS\`
+- \`P1A2_SUPERVISOR_CIPHERTEXT_READ_DENIAL=PASS\`
+- \`P1A2_SUPERVISOR_IDENTITY_BOUNDARY_QUALIFICATION=PASS\`
+
+The service was subsequently confirmed STOPPED, PID 0, with \`WIN32_EXIT_CODE=0\` and \`SERVICE_EXIT_CODE=0\`.
+
+### Worker probe — PASS, interactive-token limitation retained
+
+A temporary local account \`MysticLotteryWorker\` was created with SID \`S-1-5-21-3057113196-2164262938-3280137893-1025\`. Its ordinary local group membership was verified as BUILTIN\\Users only; it was not a member of Administrators. The qualification harness was granted Read & Execute only on the versioned harness directory and its files. No Worker ACE was granted on \`Private\` or the protected ciphertext.
+
+The probe was launched as a profile-loaded credential process. Process exit code was 0, and stdout recorded all six required PASS markers:
+
+- \`P1A2_WORKER_IDENTITY=PASS\`
+- \`P1A2_WORKER_TOKEN_STANDARD_USER=PASS\`
+- \`P1A2_WORKER_PROFILE_HIVE=PASS\`
+- \`P1A2_WORKER_DPAPI_CURRENTUSER_DENIAL=PASS\`
+- \`P1A2_WORKER_CIPHERTEXT_READ_DENIAL=PASS\`
+- \`P1A2_WORKER_IDENTITY_BOUNDARY_QUALIFICATION=PASS\`
+
+\`SeBatchLogonRight\` was not assigned. This was an interactive-style, profile-loaded credential-token test only; it does not establish equivalence with the planned production batch-logon token or qualify that token's complete privilege set.
+
+### Broker positive control — PASS
+
+The positive-control SCM service ran under \`NT SERVICE\\MysticOSP1A2SigningBroker\`, SID \`S-1-5-80-2719026870-3788600288-1021925581-2228726692-3149409368\`, using the existing loaded Broker profile.
+
+The result file \`Results\\broker.result.txt\` recorded all required markers as PASS:
+
+- \`P1A2_BROKER_IDENTITY=PASS\`
+- \`P1A2_BROKER_NON_ADMIN_TOKEN=PASS\`
+- \`P1A2_BROKER_PROFILE_HIVE=PASS\`
+- \`P1A2_BROKER_DPAPI_CURRENTUSER_UNPROTECT=PASS\`
+- \`P1A2_BROKER_CIPHERTEXT_READ=PASS\`
+- \`P1A2_BROKER_IDENTITY_BOUNDARY_QUALIFICATION=PASS\`
+
+The Broker successfully unprotected the same hash-pinned ciphertext with DPAPI CurrentUser and read the protected ciphertext copy with the expected SHA-256. The temporary Broker service subsequently reached STOPPED with zero service exit codes.
+
+### Cleanup and final preservation audit — PASS
+
+- Temporary \`MysticOSSupervisor\` SCM service: deleted; final service query confirmed it was absent.
+- Temporary \`MysticOSP1A2SigningBroker\` positive-control SCM service: deleted; service deletion was confirmed.
+- Temporary \`MysticLotteryWorker\` local account: removed.
+- Worker profile: observed \`Loaded=False\` and \`Special=False\` before removal; final query confirmed the profile was absent.
+- Worker Read & Execute ACEs on the versioned harness: removed. The versioned harness directory DACL was verified to match the preserved original \`ProbeBin\` directory DACL; all seven harness paths were checked for residual Worker ACEs.
+- Temporary Broker Modify ACE on \`Results\`: removed. Existing SYSTEM, Administrators and Supervisor Results ACEs were preserved.
+- Broker profile: preserved and remained loaded. It was not deleted, reset, recreated, or modified.
+- Original synthetic ciphertext and the identity-boundary copy: preserved; the copy remained 400 bytes with the exact SHA-256 above.
+- Existing §§14–16 signing, service-restart and machine-reboot evidence: preserved. The old and versioned harness directories were retained for audit; no production artifact was installed.
+- Final operator audit recorded \`P1A2_TEMPORARY_PRINCIPALS_ABSENT=PASS\`, \`P1A2_VERSIONED_BIN_ACL_RESTORED=PASS\`, \`P1A2_CIPHERTEXT_PRESERVED=PASS\`, \`P1A2_SUPERVISOR_EVIDENCE_PRESERVED=PASS\`, \`P1A2_BROKER_PROFILE_PRESERVED=PASS\`, and \`P1A2_IDENTITY_BOUNDARY_FINAL_AUDIT=PASS\`. Broker positive-control cleanup separately recorded \`P1A2_IDENTITY_BOUNDARY_CLEANUP_COMPLETE=PASS\`.
+
+### Scope, limitations and disposition
+
+This execution qualifies the M2 non-production identity boundary for the tested principals and protected synthetic ciphertext copy:
+
+- Supervisor: DPAPI CurrentUser denial and NTFS ciphertext read denial — PASS.
+- Worker: DPAPI CurrentUser denial and NTFS ciphertext read denial — PASS for the tested interactive-style profile-loaded token.
+- Broker: DPAPI CurrentUser Unprotect and NTFS ciphertext read — PASS.
+
+It does **not** qualify the production Worker batch-logon token, \`SeBatchLogonRight\` policy, its full privilege/group set, production broker service hardening or lifecycle, the P1-A2 named-pipe server/client, caller SID authentication, host binding, production key custody or trust provisioning, or production signing. F3 (DPAPI master-key unavailable/reset/corrupt) and F4 (service profile loss/recreation) remain DEFERRED. The M2 protected ciphertext copy is qualification evidence only; it is not the production custody file or production DACL acceptance.
+
+No production keypair, production ciphertext, production keyring, production manifest/attestation, production ACL, production service activation, named pipe, or live signing operation was created or activated by this qualification.
+
+**Current disposition:** M2 Supervisor/Worker denial and Broker positive-control identity-boundary qualification PASS, with the Worker interactive-token limitation recorded; synthetic DPAPI + Ed25519 integration and same-ciphertext service stop/start and machine reboot persistence remain PASS as §§14–16; F3/F4 remain DEFERRED; production broker/protocol/host-binding/key-custody acceptance remains open; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
