@@ -660,7 +660,7 @@ public sealed class WindowsJobSession : IDisposable
                 throw new Win32Exception(Marshal.GetLastWin32Error(),
                     "USER32_STAGE1_PROCESS_CREATION_TIME_QUERY_FAILED");
             if (creation.Value != process.CreationFileTime)
-                throw new InvalidDataException("USER32_STAGE1_PROCESS_INCARCATION_MISMATCH");
+                throw new InvalidDataException("USER32_STAGE1_PROCESS_INCARNATION_MISMATCH");
             if (!Native.IsProcessInJob(process.Handle, job, out var isInJob))
                 throw new Win32Exception(Marshal.GetLastWin32Error(),
                     "USER32_STAGE1_EXACT_JOB_MEMBERSHIP_QUERY_FAILED");
