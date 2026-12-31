@@ -220,4 +220,30 @@ A later USER32 initialization test must be separate, use a minimal purpose-built
 
 No event, service start, process launch, source edit, ACL or identity change, credential operation, or live capture occurred.
 
-**Next:** design and source-test the suspended-only stage-1 API. Runtime invocation on M1 remains separately gated.
+
+## Source follow-up — suspended-only Stage 1 snapshot and orchestration — 2026-12-31
+
+**GitHub source baseline:** `main` at `3baea1169dab6ca94568a99224fbd09892bc6192`.  
+**M1 validation:** the source changes below have not yet been built on M1. The preceding thread-ID-only source commit was built successfully, but that PASS does not cover this Stage 1 implementation.  
+**Runtime status:** Stage 1 command has not been invoked. No service start, Worker/Node execution, identity or ACL changes occurred.
+
+### Added source path
+
+- `WindowsUserObjectSecuritySnapshot.cs` is a read-only reader for the current Window Station and calling thread Desktop. It captures `UOI_NAME`, `UOI_TYPE`, `UOI_USER_SID`, Owner SID, Group SID, DACL SDDL and `GetSecurityDescriptorControl` control/revision values. It requests only OWNER, GROUP and DACL security information; SACL content is not read or claimed invariant.
+- `WindowsWorkerTokenProvider.ReadVerifiedPrimaryTokenIdentity` returns the verified restricted primary token's User SID and exactly one Logon SID after the existing token policy checks.
+- `WindowsJobSession.VerifyDiagnosticProcessMembership` checks the exact retained process handle's creation FILETIME, confirms that handle belongs to the exact Job Object and requires Job accounting TotalProcesses=1 / ActiveProcesses=1.
+- `AdmittedProcess` now retains the native ThreadId alongside PID and creation FILETIME. The existing journal `ProcessSnapshot` schema is unchanged.
+- `WindowsUserObjectStage1Diagnostic.cs` captures before/after object snapshots around a dedicated suspended-only launch, compares the complete captured records, terminates the exact process without resuming it, then requires the exact process fence and signaled Job Object.
+- `Program.cs` exposes the explicit command `--windows-userobject-stage1-suspended-only <existing-journal-directory>`. The command is not wired into ordinary service startup or production launch.
+
+### Safety and interpretation
+
+The Stage 1 path calls the existing `LaunchDiagnosticSuspendedWithoutResume` wrapper with an explicit non-empty `lpDesktop`. The common launch core uses `CREATE_SUSPENDED`; its `resumeProcess=false` branch does not call `ResumeThread`. The process is terminated before its primary thread is resumed. The captured ThreadId is evidence metadata; no claim is made that this establishes USER32 DLL initialization.
+
+Any snapshot read failure, missing object User SID, descriptor change, process-incarnation mismatch, Job membership/accounting mismatch, or unresolved cleanup fails closed. If cleanup cannot be observed, the session/registry and native process/Job handles remain retained rather than being disposed.
+
+The object User SID fields and the Worker token User/Logon SID pair are recorded in the same diagnostic pass as separate identity observations; the implementation does not assume those values must be equal. Explicit desktop remains mandatory. No SACL content is queried.
+
+### Validation boundary
+
+The next permitted M1 action is a targeted Release build only. Do not invoke the Stage 1 command yet. Its invocation creates a Node process in the suspended state and terminates it without executing the primary thread; that runtime action remains separately gated. Stage 1, USER32 initialization, and production acceptance remain **OPEN / NOT PASS / PRODUCTION BLOCKED**.
