@@ -554,3 +554,18 @@ This approval establishes the M2 production ciphertext **file ACE baseline only*
 The §17 DACL is qualification evidence supporting this approved ACE baseline; it is not evidence that the production file or its parent directories exist or already comply. Reader enforcement must compare the opened file's owner and complete security descriptor against the separately approved exact policy and fail closed on any deviation.
 
 **Disposition:** M2 production ciphertext file ACE baseline approved; owner SID and directory policies remain unresolved; P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+### 18.1 M2 production ciphertext file owner — approved
+
+The exact owner SID for the production ciphertext file
+`T:\\MysticOS-KeyCustody\\Private\\m2-deployment-ed25519.dpapi`
+is approved as:
+
+- `BUILTIN\\Administrators` — SID `S-1-5-32-544`.
+
+This owner approval applies only to the ciphertext file. It does not approve
+the owner or DACL of the private directory, custody root, or any intermediate
+directory. It does not authorize creating the production artifact or changing
+any host ACL. Production provisioning remains a separate controlled operation
+and must apply the approved owner and §18 protected DACL exactly.
+
