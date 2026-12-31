@@ -645,6 +645,42 @@ public sealed class WindowsJobSession : IDisposable
 
     internal uint GetActiveProcessCount() => QueryJobAccounting().ActiveProcesses;
 
+    internal DiagnosticJobMembershipObservation VerifyDiagnosticProcessMembership(
+        AdmittedProcess process)
+    {
+        ArgumentNullException.ThrowIfNull(process);
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            if (!processes.Contains(process))
+                throw new InvalidOperationException("USER32_STAGE1_PROCESS_NOT_OWNED_BY_JOB_SESSION");
+            if (process.ProcessId == 0 || process.ThreadId == 0)
+                throw new InvalidDataException("USER32_STAGE1_PROCESS_OR_THREAD_ID_INVALID");
+            if (!Native.GetProcessTimes(process.Handle, out var creation, out _, out _, out _))
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "USER32_STAGE1_PROCESS_CREATION_TIME_QUERY_FAILED");
+            if (creation.Value != process.CreationFileTime)
+                throw new InvalidDataException("USER32_STAGE1_PROCESS_INCARCATION_MISMATCH");
+            if (!Native.IsProcessInJob(process.Handle, job, out var isInJob))
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "USER32_STAGE1_EXACT_JOB_MEMBERSHIP_QUERY_FAILED");
+            if (!isInJob)
+                throw new InvalidDataException("USER32_STAGE1_PROCESS_NOT_IN_EXPECTED_JOB");
+
+            var accounting = QueryJobAccounting();
+            if (accounting.TotalProcesses != 1 || accounting.ActiveProcesses != 1)
+                throw new InvalidDataException(
+                    $"USER32_STAGE1_JOB_ACCOUNTING_INVALID:total={accounting.TotalProcesses};active={accounting.ActiveProcesses}");
+
+            return new DiagnosticJobMembershipObservation(
+                process.ProcessId,
+                process.ThreadId,
+                creation.Value,
+                accounting.TotalProcesses,
+                accounting.ActiveProcesses);
+        }
+    }
+
     internal FenceObservation TerminateDiagnosticProcessAndObserve(
         AdmittedProcess process, TimeSpan timeout)
     {
@@ -663,6 +699,12 @@ public sealed class WindowsJobSession : IDisposable
             if (before.TotalProcesses != 1 || before.ActiveProcesses > 1)
                 throw new InvalidOperationException(
                     $"USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:active={before.ActiveProcesses};total={before.TotalProcesses};job-not-terminated");
+            if (!Native.GetProcessTimes(process.Handle, out var creation, out _, out _, out _))
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:process-creation-time-query-failed");
+            if (creation.Value != process.CreationFileTime)
+                throw new InvalidOperationException(
+                    "USER32_DIAGNOSTIC_CLEANUP_UNRESOLVED:process-incarnation-mismatch");
 
             var processWait = Native.WaitForSingleObject(process.Handle, 0);
             if (before.ActiveProcesses == 1 && processWait == WaitTimeout)
@@ -810,6 +852,12 @@ public sealed record JobSessionRecoveryObservation(
     Guid JobSessionId, string JobObjectName, string Disposition, DateTimeOffset ObservedAt);
 public sealed record FenceObservation(Guid JobSessionId, string JobObjectName, long ClosedLaunchGeneration,
     IReadOnlyList<ProcessSnapshot> Processes, DateTimeOffset ObservedAt);
+internal sealed record DiagnosticJobMembershipObservation(
+    uint ProcessId,
+    uint ThreadId,
+    long CreationFileTime,
+    uint TotalProcesses,
+    uint ActiveProcesses);
 
 public sealed class SafeKernelHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
@@ -894,6 +942,10 @@ internal static class Native
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool IsProcessInJob(IntPtr process, IntPtr job, [MarshalAs(UnmanagedType.Bool)] out bool result);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsProcessInJob(
+        SafeKernelHandle process, SafeJobHandle job, [MarshalAs(UnmanagedType.Bool)] out bool result);
     [DllImport("kernel32.dll")]
     internal static extern IntPtr GetCurrentProcess();
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
