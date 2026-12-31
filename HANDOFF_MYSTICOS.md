@@ -2451,3 +2451,49 @@ No ACL, account, group membership, privilege, credential, service configuration 
 **Sole next action:** fix and deterministically cover the unresolved launch-cleanup retention path, then run a targeted .NET Release build/smoke only. Do not start/reconfigure the service, alter security policy, or launch another Worker as part of that code change.
 
 Detailed evidence: `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_M1_NODE_USER32_WINDOW_STATION_DIAGNOSTIC_2026-12-29.md`.
+
+
+## M1 P1-A2 targeted build and unresolved-cleanup retention verification — 2026-12-31 21:02 +07:00
+
+**Source baseline:** GitHub `main` HEAD `0e57755714cd95d1505a2d00f4926af69f2eac59`.  
+**Evidence source:** operator-supplied M1 PowerShell output, 2026-12-31.  
+**Disposition:** targeted native build and cleanup-retention smoke **PASS**; P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+### Exact M1 results
+
+```text
+LEGACY_SOURCE_PRESERVED=75A1AF302C926D5CE91D76C3D6A5A6C26A485DE34FBB9E448E30ABE871975894
+Build succeeded.
+0 Warning(s)
+0 Error(s)
+SUPERVISOR_RELEASE_BUILD=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_CLEANUP_RETENTION=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_PROCESS_HANDLE_RETAINED=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_THREAD_HANDLE_RETAINED=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_JOB_HANDLE_RETAINED=PASS
+WINDOWS_JOB_UNRESOLVED_LAUNCH_REGISTRY_RETAINED=PASS
+SERVICE_REMAINS_STOPPED=PASS
+INSTALLED_SERVICE_BINARY_UNCHANGED=PASS
+P1A2_TARGETED_VERIFICATION=COMPLETE
+```
+
+The build completed in 4.09 seconds with zero warnings and zero errors. The deterministic smoke exercised the unresolved unadmitted-launch cleanup path and verified that the process handle, thread handle, Job handle, and registry remain retained, including after explicit Dispose calls in the smoke.
+
+### Local legacy source preservation
+
+- An untracked/legacy local file named `WindowsWorkerUser32InitDiagnostic.cs` caused the initial compile errors because it referenced obsolete Native members and a launch method absent from current `main`.
+- The file was moved out of the project directory, not deleted, to:
+  `tools/mystic-lottery-evidence-capture/windows-supervisor-local-preserved-20261231/WindowsWorkerUser32InitDiagnostic.cs`.
+- Its SHA-256 was verified after the move: `75A1AF302C926D5CE91D76C3D6A5A6C26A485DE34FBB9E448E30ABE871975894`.
+- It was not tracked by Git. No GitHub source file was changed for this local build correction.
+
+### Service and safety boundary
+
+- `MysticOSSupervisor` remained Stopped.
+- The installed service executable's SHA-256 before/after comparison was equal; the supplied output does not include the digest value.
+- The verification build used a temporary output/intermediate location. No installed service binary replacement, service start, Worker/Node launch, ACL/account/credential change, or live capture occurred.
+- This PASS establishes the targeted C# Release compilation and deterministic cleanup-retention smoke only. It does not establish the USER32 root cause, Node startup, production token acceptance, broker end-to-end behavior, or production readiness.
+
+### Next action
+
+Continue read-only source/evidence analysis of the explicit-desktop USER32 diagnostic and its remaining safe test boundary. Do not run the legacy diagnostic, do not launch Node/Worker, do not use NULL/empty `lpDesktop`, and do not change ACLs or identity policy. Any resumed child or USER32 initialization test remains separately gated and requires explicit approval.
