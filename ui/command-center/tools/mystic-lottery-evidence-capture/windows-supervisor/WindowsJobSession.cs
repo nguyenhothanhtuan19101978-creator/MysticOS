@@ -325,6 +325,21 @@ public sealed class WindowsJobSession : IDisposable
     internal AdmittedProcess LaunchDiagnosticSuspendedThenResume(
         string applicationPath, string arguments, string? workingDirectory,
         SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock,
+        string desktop)
+    {
+        ArgumentNullException.ThrowIfNull(primaryToken);
+        ArgumentNullException.ThrowIfNull(environmentBlock);
+        ArgumentException.ThrowIfNullOrWhiteSpace(desktop);
+        if (primaryToken.IsInvalid || primaryToken.IsClosed)
+            throw new ArgumentException("A valid Worker primary token is required.", nameof(primaryToken));
+        return LaunchSuspendedThenResumeCore(
+            applicationPath, arguments, workingDirectory, primaryToken, environmentBlock.Handle,
+            desktop, requireSingleActiveProcess: true);
+    }
+
+    internal AdmittedProcess LaunchDiagnosticSuspendedThenResume(
+        string applicationPath, string arguments, string? workingDirectory,
+        SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock,
         string desktop, WindowsDiagnosticOutputCapture outputCapture)
     {
         ArgumentNullException.ThrowIfNull(primaryToken);
