@@ -86,10 +86,8 @@ try
         rights.Add(Marshal.PtrToStringUni(entry.Buffer, entry.Length / 2) ?? string.Empty);
     }
 
-    foreach (var right in rights.OrderBy(value => value, StringComparer.Ordinal))
-        Console.WriteLine($"ACCOUNT_RIGHT={right}");
-
     var hasBatchLogon = rights.Contains("SeBatchLogonRight", StringComparer.Ordinal);
+    Console.WriteLine($"ACCOUNT_RIGHT_COUNT={rights.Count}");
     Console.WriteLine("LSA_ACCOUNT_RIGHTS_QUERY=PASS");
     Console.WriteLine($"SE_BATCH_LOGON_RIGHT={(hasBatchLogon ? "PRESENT" : "ABSENT")}");
     return hasBatchLogon ? 0 : 10;
