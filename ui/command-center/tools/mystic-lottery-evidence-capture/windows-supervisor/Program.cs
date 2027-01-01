@@ -5,6 +5,9 @@ using MysticOS.WindowsSupervisor;
 if (args.Length == 1 && args[0] == "--service")
     return WindowsSupervisorServiceHost.Run();
 
+if (args.Length == 1 && args[0] == "--p1a2-signing-broker-service")
+    return WindowsP1A2SigningBrokerServiceHost.Run();
+
 if (args.Length == 2 && args[0] == "--windows-userobject-stage1-suspended-only")
     return WindowsUserObjectStage1Diagnostic.Run(args[1]);
 
