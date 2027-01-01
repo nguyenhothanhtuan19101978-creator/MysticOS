@@ -42,6 +42,18 @@ Candidate sources discovered:
 - `src/core/founder/command/FounderCommandExecutionAuthorizationGate.ts`
 - `src/core/founder/evolution/FounderEvolutionGovernanceGate.ts`
 - `src/core/founder/assistance/FounderAssistanceDecisionHandoff.ts`
+- Additional adjacent governance/command candidates discovered during read-only expansion:
+  - `src/core/founder/bridge/FounderCommandExecutionGate.ts`
+  - `src/core/founder/bridge/FounderCommandBridge.ts`
+  - `src/core/founder/awareness/FounderAwarenessGovernanceBoundary.ts`
+  - `src/core/founder/constitution/FounderConstitutionalRuntimeBoundary.ts`
+  - `src/core/founder/emergency/EmergencyAuthorityGuard.ts`
+  - `src/core/founder/emergency/FounderEmergencyGovernanceBoundary.ts`
+  - `src/core/founder/executor/FounderExecutorAuditGovernanceGuard.ts`
+  - `src/core/founder/command/FounderCommandAuthorizationEngine.ts`
+  - `src/core/founder/command/FounderCommandExecutionGateway.ts`
+  - `src/core/founder/tests/FounderCommandFullIntegrationTest.ts`
+  - `src/core/founder/tests/FounderEvolutionFullIntegrationTest.ts`
 
 Observed limitations:
 - Existing guards validate identity, permission presence, issuer identity, route identity, or an authority label.
@@ -70,10 +82,21 @@ Inspected source at the current `main` baseline:
 | `src/core/founder/command/FounderCommandExecutionGateway.ts` | Calls the authorization engine and returns `executed: true` when accepted. | The observed gateway path inherits the label-only authorization result. |
 | `src/core/founder/evolution/FounderEvolutionGovernanceGate.ts` | Accepts when `direction.authority` equals `FOUNDER`. | Authority label validation is not explicit approval provenance. |
 | `src/core/founder/assistance/FounderAssistanceDecisionHandoff.ts` | Creates a package with status `WAITING_FOR_FOUNDER`. | This is a review handoff, not an approval or execution authorization. |
+| `src/core/founder/bridge/FounderCommandExecutionGate.ts` | Delegates to `FounderCommandAuthorization.authorize`. | Inherits identity/permission/issuer checks; no separate action-bound approval. |
+| `src/core/founder/bridge/FounderCommandBridge.ts` | Checks only that command ID is non-empty before forwarding. | Forwarding is not an approval decision. |
+| `src/core/founder/awareness/FounderAwarenessGovernanceBoundary.ts` | Accepts when context authority equals the literal `FOUNDER`. | Authority label validation is not approval provenance. |
+| `src/core/founder/constitution/FounderConstitutionalRuntimeBoundary.ts` | Accepts when `founderAuthority` and `constitutionValidated` booleans are true. | Boolean context flags do not identify a Founder approval record or bind it to the request. |
+| `src/core/founder/emergency/EmergencyAuthorityGuard.ts` | Accepts when `command.issuedBy` is non-empty. | Non-empty issuer is not authenticated Founder approval. |
+| `src/core/founder/emergency/FounderEmergencyGovernanceBoundary.ts` | Accepts a fixed set of strategy labels. | Strategy allowlisting does not prove approval by the Founder. |
+| `src/core/founder/executor/FounderExecutorAuditGovernanceGuard.ts` | Requires command ID and executor ID. | Audit-record completeness is not a pre-execution approval gate. |
 
 The inspected integration harnesses `FounderCommandFullIntegrationTest.ts` and `FounderEvolutionFullIntegrationTest.ts` exercise successful paths. They do not, in the inspected code, demonstrate rejection of missing, expired, replayed, or scope-mismatched Founder approval.
 
-**Trace boundary:** this is a preliminary source-level observation, not a complete repository-wide call-graph audit. No direct negative-test suite proving the required approval semantics has yet been identified. The current evidence therefore remains **FOUND**, not TRACEABLE or VERIFIED. Do not populate the registry or promote RB-01 on the basis of this inspection alone.
+**Trace boundary:** this is a preliminary source-level observation, not a complete repository-wide call-graph audit. No direct negative-test suite proving the required approval semantics has yet been identified. The current evidence therefore remains **FOUND**, not TRACEABLE or VERIFIED.
+
+The expansion also identified separate command, awareness, constitutional, emergency, and executor surfaces. Their inspected guards validate IDs, non-empty issuer fields, literal authority labels, strategy allowlists, or boolean context flags. These are adjacent candidates, not proof that each is reachable from a production entry point. GitHub code search and the inspected source-map artifacts are discovery aids, not a complete call graph. No conclusion is made that all callers or bypasses have been found.
+
+The two inspected integration harnesses use positive acceptance paths. They are not, by themselves, evidence of a negative authorization test suite. Do not populate the registry or promote RB-01 on the basis of this inspection alone.
 
 **Next read-only investigation:**
 1. Trace every caller of the inspected gates and gateways, including activation, evolution, command execution, and any administrative or recovery entry point.
