@@ -334,6 +334,15 @@ try {
 
     $PreviewLines = @(Get-Content -LiteralPath $PreviewPath)
 
+    $GovernanceHeadingFound = @(
+        $PreviewLines | Where-Object { $_.Trim() -eq "## GOVERNANCE BOUNDARY EVIDENCE" }
+    ).Count -eq 1
+    $GovernanceRenderedRows = @(
+        $PreviewLines | Where-Object { $_ -match "^\\| RB-\\d{2} " }
+    ).Count
+    Add-AuditCheck -Name "Governance section rendering" -Passed $GovernanceHeadingFound -Detail "Dedicated governance section is present."
+    Add-AuditCheck -Name "Governance boundary rendering" -Passed ($GovernanceRenderedRows -eq 7) -Detail "Rendered RB rows: $GovernanceRenderedRows; expected: 7."
+
     # ------------------------------------------------------------
     # CHECK 1: Founder Intent remains DEFINED.
     # Never activate or modify Founder Intent from this audit.
