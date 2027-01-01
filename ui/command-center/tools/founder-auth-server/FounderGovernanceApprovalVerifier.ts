@@ -38,8 +38,8 @@ export class FounderGovernanceApprovalVerifier implements FounderGovernanceAppro
   }
 
   async verify(keyId: string, payload: Uint8Array, signature: Uint8Array): Promise<boolean> {
-    if (!validText(keyId, 128) || !(payload instanceof Uint8Array) ||
-        !(signature instanceof Uint8Array) || signature.byteLength !== 64) return false;
+    if (!validText(keyId, 128) || !isUint8Array(payload) ||
+        !isUint8Array(signature) || signature.byteLength !== 64) return false;
     try {
       const resolved = await this.keys.resolve(keyId);
       if (!resolved) return false;
@@ -131,6 +131,11 @@ function snapshotRecord(input: unknown): FounderGovernanceApprovalRecord | null 
   } catch {
     return null;
   }
+}
+
+function isUint8Array(value: unknown): value is Uint8Array {
+  return ArrayBuffer.isView(value) &&
+    Object.prototype.toString.call(value) === "[object Uint8Array]";
 }
 
 function validText(value: unknown, maximum: number): value is string {
