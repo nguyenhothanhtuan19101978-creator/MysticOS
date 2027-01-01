@@ -69,6 +69,28 @@ The old M2 bootstrap procedure that described plaintext PKCS#8 PEM and BitLocker
 | `F:\MysticOS-D-Backup\MysticOS-Máy 1\ui\command-center\tools\mystic-lottery-evidence-capture\windows-supervisor\bin\Release\net8.0-windows\MysticOS.WindowsSupervisor.exe` | **M1 installed service image path**. Not an M2 path. |
 | M2 installed `MysticOSSupervisor` image | **NO PATH RECORDED**: the M2 read-only SCM inventory reported the service as NOT_INSTALLED. Do not infer or copy M1's image path. |
 
+## 6.1 Source-fixed Supervisor prerequisites — existence unverified on M2
+
+The following absolute paths are bound by the current Windows Supervisor source. Their source location is known; **their current M2 filesystem existence, content, ACL and owner are not established by the 2027-01-01 publish run**.
+
+| Item | Source-fixed path | State |
+|---|---|---|
+| Supervisor credential directory | `C:\\ProgramData\\MysticOS\\Supervisor` | **SOURCE-DERIVED; M2 EXISTENCE UNVERIFIED**. |
+| Worker DPAPI credential ciphertext | `C:\\ProgramData\\MysticOS\\Supervisor\\worker-credential.dpapi` | **SOURCE-BOUND by `WindowsWorkerCredentialStore.cs`; M2 EXISTENCE/ACL UNVERIFIED**. ReadPasswordBytes validates its directory, reparse status, protected DACL, owner and exact ACEs before DPAPI Unprotect. |
+| Supervisor startup diagnostic log | `C:\\ProgramData\\MysticOS\\Supervisor\\startup-diagnostics.log` | **SOURCE-DERIVED from `WindowsSupervisorServiceHost.cs`; M2 existence unverified**. |
+| Deployment Trust directory | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust` | **SOURCE-BOUND by `WindowsDeploymentTrustLoader.cs`; M2 existence and ACL unverified**. |
+| Deployment manifest | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\deployment-manifest.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
+| Deployment attestation | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\deployment-attestation.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
+| Deployment keyring | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\ed25519-keyring.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
+
+### Why these paths matter to the next access-check gate
+
+- `WindowsWorkerTokenProvider.AcquireRestrictedPrimaryToken()` resolves the local `MysticLotteryWorker` SID, reads `worker-credential.dpapi`, calls `LogonUserW(LOGON32_LOGON_BATCH)`, creates the restricted primary token and verifies its groups/privileges/integrity.
+- `WindowsWorkerTokenProvider.RunWorkerTokenAccessProbe()` first verifies deployment trust, then acquires that restricted Worker token and performs DACL AccessCheck plus Mandatory Label reporting for the manifest's Node, bundle, working-directory and config paths.
+- On current source, that broad Worker-token access probe is reached through a one-shot event in `WindowsSupervisorServiceHost` service startup; `Program.cs` does not expose it as a direct CLI mode.
+- The direct Stage 2 CLI performs the DACL preflight, but then proceeds into the child launch/resume path. It must not be used as a substitute for a preflight-only invocation.
+- The M2 inventory previously reported `MysticOSSupervisor` NOT_INSTALLED, and the qualification-only Worker accounts were cleaned up. Do not assume the Worker account, credential ciphertext, Trust artifacts or diagnostic directory currently exist. Discover their presence read-only before any proposal to provision or execute a token-based check.
+
 ## 6. Operating rules for future M2 work
 
 1. Read this registry before preparing PowerShell commands. Reuse the recorded absolute paths; do not ask the operator to recall paths already listed here.
