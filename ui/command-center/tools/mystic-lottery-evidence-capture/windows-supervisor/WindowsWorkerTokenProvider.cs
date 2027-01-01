@@ -1037,15 +1037,132 @@ internal static class WindowsWorkerTokenProvider
             };
 
             foreach (var path in directories)
+            {
                 VerifyDiagnosticObjectAccess(impersonationToken, path,
                     0x001200A0, ref mapping, "DIRECTORY_TRAVERSE");
+                VerifyDiagnosticObjectMandatoryLabel(impersonationToken, path,
+                    0x001200A0, "DIRECTORY_TRAVERSE");
+            }
 
             VerifyDiagnosticObjectAccess(impersonationToken, fullPath,
                 0x00120089, ref mapping, "FILE_READ");
+            VerifyDiagnosticObjectMandatoryLabel(impersonationToken, fullPath,
+                0x00120089, "FILE_READ");
             VerifyDiagnosticObjectAccess(impersonationToken, fullPath,
                 0x001200A0, ref mapping, "IMAGE_EXECUTE");
+            VerifyDiagnosticObjectMandatoryLabel(impersonationToken, fullPath,
+                0x001200A0, "IMAGE_EXECUTE");
         }
     }
+
+    private static void VerifyDiagnosticObjectMandatoryLabel(
+        SafeKernelHandle impersonationToken,
+        string path,
+        uint desiredAccess,
+        string operation)
+    {
+        const uint securityInformationLabel = 0x00000010;
+        const uint noReadUp = 0x00000002;
+        const uint noExecuteUp = 0x00000004;
+        const uint workerIntegrityRid = 8192;
+
+        var error = Native.GetNamedSecurityInfoW(
+            path, 1, securityInformationLabel,
+            out _, out _, out _, out _, out var securityDescriptor);
+        if (error != 0)
+            throw new Win32Exception(unchecked((int)error),
+                "WORKER_PROBE_MIC_QUERY_FAILED:" + operation + ":" + path);
+
+        IntPtr sddlPointer = IntPtr.Zero;
+        try
+        {
+            if (!Native.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                    securityDescriptor, 1, securityInformationLabel,
+                    out sddlPointer, out var length))
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "WORKER_PROBE_MIC_FORMAT_FAILED:" + operation + ":" + path);
+
+            var sddl = Marshal.PtrToStringUni(sddlPointer, checked((int)length))
+                ?? throw new InvalidDataException("WORKER_PROBE_MIC_SDDL_EMPTY:" + path);
+            var marker = sddl.IndexOf("(ML;", StringComparison.Ordinal);
+            if (marker < 0 || sddl.IndexOf("(ML;", marker + 1, StringComparison.Ordinal) >= 0)
+                throw new InvalidDataException("WORKER_PROBE_MIC_LABEL_MISSING_OR_AMBIGUOUS:" + path);
+            var end = sddl.IndexOf(')', marker);
+            if (end < 0)
+                throw new InvalidDataException("WORKER_PROBE_MIC_LABEL_MALFORMED:" + path);
+
+            var fields = sddl[(marker + 1)..end].Split(';');
+            if (fields.Length != 6 || !StringComparer.Ordinal.Equals(fields[0], "ML"))
+                throw new InvalidDataException("WORKER_PROBE_MIC_LABEL_MALFORMED:" + path);
+
+            var policy = ParseMandatoryLabelPolicy(fields[2], path);
+            var integrityRid = ParseMandatoryIntegrityRid(fields[5], path);
+            var higherIntegrity = integrityRid > workerIntegrityRid;
+            var deniedByMic = higherIntegrity &&
+                (((desiredAccess & 0x00120089) != 0 && (policy & noReadUp) != 0) ||
+                 ((desiredAccess & 0x001200A0) != 0 && (policy & noExecuteUp) != 0));
+            if (deniedByMic)
+                throw new UnauthorizedAccessException(
+                    "WORKER_PROBE_MIC_ACCESS_DENIED:" + operation +
+                    ";OBJECT_IL=" + integrityRid +
+                    ";WORKER_IL=" + workerIntegrityRid +
+                    ";POLICY=0x" + policy.ToString("X8"));
+
+            Console.WriteLine(
+                "USER32_STAGE2_WORKER_MIC_ACCESS=PASS;OP=" + operation +
+                ";OBJECT_IL=" + integrityRid +
+                ";WORKER_IL=" + workerIntegrityRid +
+                ";POLICY=0x" + policy.ToString("X8"));
+        }
+        finally
+        {
+            if (sddlPointer != IntPtr.Zero)
+                Native.LocalFree(sddlPointer);
+            Native.LocalFree(securityDescriptor);
+        }
+    }
+
+    private static uint ParseMandatoryLabelPolicy(string rights, string path)
+    {
+        if (rights.Length == 0)
+            return 0;
+        if (rights.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
+            uint.TryParse(rights.AsSpan(2), System.Globalization.NumberStyles.HexNumber,
+                System.Globalization.CultureInfo.InvariantCulture, out var numericPolicy))
+        {
+            if ((numericPolicy & ~0x00000007u) != 0)
+                throw new InvalidDataException("WORKER_PROBE_MIC_POLICY_UNSUPPORTED:" + path);
+            return numericPolicy;
+        }
+
+        uint policy = 0;
+        if ((rights.Length & 1) != 0)
+            throw new InvalidDataException("WORKER_PROBE_MIC_POLICY_MALFORMED:" + path);
+        for (var index = 0; index < rights.Length; index += 2)
+        {
+            var flag = rights.Substring(index, 2);
+            policy |= flag switch
+            {
+                "NW" => 0x00000001,
+                "NR" => 0x00000002,
+                "NX" => 0x00000004,
+                _ => throw new InvalidDataException("WORKER_PROBE_MIC_POLICY_UNSUPPORTED:" + path)
+            };
+        }
+        return policy;
+    }
+
+    private static uint ParseMandatoryIntegrityRid(string sid, string path) =>
+        sid switch
+        {
+            "LW" => 4096,
+            "ME" => 8192,
+            "HI" => 12288,
+            "SI" => 16384,
+            _ when sid.StartsWith("S-1-16-", StringComparison.Ordinal) &&
+                   uint.TryParse(sid.AsSpan(7), out var rid) => rid,
+            _ => throw new InvalidDataException("WORKER_PROBE_MIC_INTEGRITY_SID_UNSUPPORTED:" + path)
+        };
 
     private static void VerifyDiagnosticObjectAccess(
         SafeKernelHandle impersonationToken,
