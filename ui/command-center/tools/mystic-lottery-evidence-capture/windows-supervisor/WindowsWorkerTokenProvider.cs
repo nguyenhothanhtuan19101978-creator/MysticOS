@@ -1147,9 +1147,9 @@ internal static class WindowsWorkerTokenProvider
             var flag = rights.Substring(index, 2);
             policy |= flag switch
             {
-                "NW" => 0x00000001,
-                "NR" => 0x00000002,
-                "NX" => 0x00000004,
+                "NW" => 0x00000001u,
+                "NR" => 0x00000002u,
+                "NX" => 0x00000004u,
                 _ => throw new InvalidDataException("WORKER_PROBE_MIC_POLICY_UNSUPPORTED:" + path)
             };
         }
