@@ -65,7 +65,10 @@ export interface FounderGovernanceApprovalSignatureVerifier {
   ): boolean | Promise<boolean>;
 }
 
-/** Durable implementation is intentionally deferred to Tranche B-03. */
+/**
+ * Durable implementation is intentionally deferred to Tranche B-03.
+ * create() must atomically persist the complete record and enforce unique approvalId/nonce.
+ */
 export interface FounderGovernanceApprovalStore {
   create(record: FounderGovernanceApprovalRecord): boolean | Promise<boolean>;
 }
