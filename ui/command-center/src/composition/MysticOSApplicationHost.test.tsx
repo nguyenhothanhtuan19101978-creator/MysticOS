@@ -19,7 +19,7 @@ vi.mock("../features/zalo-auth/ZaloLoginControl", () => ({
   ZaloLoginControl: (props: {
     onFounderAuthenticated?: () => void;
     onFounderSessionEnding?: () => void;
-    onFounderSessionEnded?: () => void;
+    onFounderSessionEnded?: (message: string) => void;
   }) => (
     <div>
       <button type="button" onClick={props.onFounderAuthenticated}>
@@ -28,7 +28,10 @@ vi.mock("../features/zalo-auth/ZaloLoginControl", () => ({
       <button type="button" onClick={props.onFounderSessionEnding}>
         Begin Founder session end
       </button>
-      <button type="button" onClick={props.onFounderSessionEnded}>
+      <button
+        type="button"
+        onClick={() => props.onFounderSessionEnded?.("Phiên logout test đã hoàn tất.")}
+      >
         Complete Founder session end
       </button>
     </div>
@@ -112,6 +115,32 @@ describe("MysticOSApplicationHost", () => {
     ).toBeTruthy();
     expect(lifecycleMocks.shutdown).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Protected MysticOS application")).toBeNull();
+  });
+
+
+  it("keeps the session-end result visible after locking and shutting down the protected application", async () => {
+    render(<MysticOSApplicationHost />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Simulate Founder authentication" }),
+    );
+    expect(
+      await screen.findByText("Protected MysticOS application"),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Begin Founder session end" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Complete Founder session end" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Phiên Founder đã kết thúc" }),
+    ).toBeTruthy();
+    expect(await screen.findByText("Phiên logout test đã hoàn tất.")).toBeTruthy();
+    expect(screen.queryByText("Protected MysticOS application")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Simulate Founder authentication" })).toBeNull();
   });
 
   it("does not run bootstrap more than once for repeated authentication callbacks", async () => {

@@ -21,7 +21,7 @@ interface ZaloSession {
 export interface ZaloLoginControlProps {
   onFounderAuthenticated?: () => void;
   onFounderSessionEnding?: () => void;
-  onFounderSessionEnded?: () => void;
+  onFounderSessionEnded?: (message: string) => void;
 }
 
 export function ZaloLoginControl({
@@ -130,7 +130,7 @@ export function ZaloLoginControl({
         setFounderSessionActive(false);
         setLinkStatus("Phiên Founder đã hết hạn hoặc bị thu hồi.");
         onFounderSessionEnding?.();
-        onFounderSessionEnded?.();
+        onFounderSessionEnded?.("Phiên Founder đã hết hạn hoặc bị thu hồi.");
       }
     };
     const interval = window.setInterval(() => void revalidate(), 30_000);
@@ -266,6 +266,7 @@ export function ZaloLoginControl({
     setFounderSessionActive(false);
     new FounderAuthenticationRuntime().deactivate();
     onFounderSessionEnding?.();
+    let sessionEndMessage = "";
 
     // Always attempt Zalo logout, even if the separate Founder logout endpoint
     // is unavailable. The Zalo endpoint also revokes the linked Founder cookie
@@ -300,11 +301,11 @@ export function ZaloLoginControl({
       }
 
       setSession({ authenticated: false, user: null });
-      setLinkStatus(
+      sessionEndMessage =
         founderRevoked === false
           ? "Đã đăng xuất Zalo, nhưng máy chủ chưa xác nhận thu hồi phiên Founder. Phiên cục bộ đã bị khóa."
-          : "Đã đăng xuất Zalo và khóa phiên Founder trên thiết bị.",
-      );
+          : "Đã đăng xuất Zalo và khóa phiên Founder trên thiết bị.";
+      setLinkStatus(sessionEndMessage);
     } catch {
       // Refresh the server-authoritative Zalo state instead of pretending that
       // logout succeeded or leaving the UI silently unchanged.
@@ -317,10 +318,14 @@ export function ZaloLoginControl({
       } catch {
         // Keep the last known server state when the service is unreachable.
       }
-      setLinkStatus("Chưa thể xác nhận đăng xuất Zalo. Phiên Founder cục bộ đã bị khóa; hãy thử lại.");
+      sessionEndMessage =
+        "Chưa thể xác nhận đăng xuất Zalo. Phiên Founder cục bộ đã bị khóa; hãy tải lại trước khi đăng nhập lại.";
+      setLinkStatus(sessionEndMessage);
     } finally {
       setBusy(false);
-      onFounderSessionEnded?.();
+      onFounderSessionEnded?.(
+        sessionEndMessage || "Phiên Founder đã kết thúc.",
+      );
     }
   };
 

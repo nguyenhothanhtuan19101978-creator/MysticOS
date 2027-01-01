@@ -24,6 +24,7 @@ export function MysticOSApplicationHost() {
     import.meta.env.DEV ? "DEV_AUTHENTICATING" : "AWAITING_FOUNDER",
   );
   const [failure, setFailure] = useState<string | null>(null);
+  const [sessionEndMessage, setSessionEndMessage] = useState<string | null>(null);
   const mounted = useRef(false);
   const sessionEnding = useRef(false);
   const sessionShutdownPromise = useRef<Promise<void> | null>(null);
@@ -101,11 +102,17 @@ export function MysticOSApplicationHost() {
     return shutdown;
   }, []);
 
-  const handleFounderSessionEnded = useCallback(() => {
-    void handleFounderSessionEnding().finally(() => {
-      window.location.reload();
-    });
-  }, [handleFounderSessionEnding]);
+  const handleFounderSessionEnded = useCallback(
+    (message?: string) => {
+      setSessionEndMessage(message ?? "Phiên Founder đã kết thúc.");
+      void handleFounderSessionEnding().then(() => {
+        if (mounted.current) {
+          setPhase("SESSION_ENDED");
+        }
+      });
+    },
+    [handleFounderSessionEnding],
+  );
 
   useEffect(() => {
     if (!import.meta.env.DEV) {
@@ -189,7 +196,9 @@ export function MysticOSApplicationHost() {
   }, [phase]);
 
   const shellHeading =
-    phase === "DEV_AUTHENTICATING"
+    phase === "SESSION_ENDED"
+      ? "Phiên Founder đã kết thúc"
+      : phase === "DEV_AUTHENTICATING"
       ? "Đang xác thực môi trường phát triển"
       : phase === "BOOTSTRAPPING"
         ? "Đang khởi tạo MysticOS"
@@ -200,7 +209,9 @@ export function MysticOSApplicationHost() {
             : "Xác thực Founder để tiếp tục";
 
   const shellMessage =
-    phase === "DEV_AUTHENTICATING"
+    phase === "SESSION_ENDED"
+      ? "Các thành phần vận hành đã dừng. Tải lại MysticOS khi sẵn sàng bắt đầu phiên mới."
+      : phase === "DEV_AUTHENTICATING"
       ? "Đang thực hiện xác thực cục bộ chỉ dành cho môi trường phát triển."
       : phase === "BOOTSTRAPPING"
         ? "Danh tính Founder đã được xác thực. Các dịch vụ bảo vệ đang được khởi tạo; giao diện vận hành vẫn đang khóa."
@@ -275,6 +286,19 @@ export function MysticOSApplicationHost() {
             >
               {shellMessage}
             </p>
+            {sessionEndMessage ? (
+              <p
+                role="status"
+                style={{
+                  color: "#fca5a5",
+                  lineHeight: 1.6,
+                  marginTop: 20,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {sessionEndMessage}
+              </p>
+            ) : null}
             {failure ? (
               <p
                 role="alert"
@@ -288,7 +312,7 @@ export function MysticOSApplicationHost() {
                 {failure}
               </p>
             ) : null}
-            {phase === "FAILED" ? (
+            {phase === "FAILED" || phase === "SESSION_ENDED" ? (
               <button
                 type="button"
                 onClick={() => window.location.reload()}
@@ -309,11 +333,13 @@ export function MysticOSApplicationHost() {
           </section>
         </main>
       )}
-      <ZaloLoginControl
-        onFounderAuthenticated={handleFounderAuthenticated}
-        onFounderSessionEnding={handleFounderSessionEnding}
-        onFounderSessionEnded={handleFounderSessionEnded}
-      />
+      {phase !== "SESSION_ENDED" ? (
+        <ZaloLoginControl
+          onFounderAuthenticated={handleFounderAuthenticated}
+          onFounderSessionEnding={handleFounderSessionEnding}
+          onFounderSessionEnded={handleFounderSessionEnded}
+        />
+      ) : null}
     </>
   );
 }
