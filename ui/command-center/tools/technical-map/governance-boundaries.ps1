@@ -94,8 +94,23 @@ function Get-TechnicalMapGovernanceEvidenceState {
 }
 
 function Get-TechnicalMapGovernanceBoundaryEvidence {
-    param([string]$RepoRoot, [string]$CurrentCommit, [string]$RegistryPath)
+    param([string]$RepoRoot, [string]$CurrentCommit, [string]$RegistryPath, [string[]]$RequiredBoundaries = @())
     $Catalog = @(Get-TechnicalMapGovernanceBoundaryCatalog)
+    $IntentIds = @(
+        foreach ($BoundaryText in @($RequiredBoundaries)) {
+            if ($BoundaryText -match "^\\s*(RB-\\d{2})\\b") {
+                $Matches[1]
+            }
+        }
+    )
+    $CatalogIds = @($Catalog | ForEach-Object { $_.ID } | Sort-Object -Unique)
+    $IntentIds = @($IntentIds | Sort-Object -Unique)
+    if (
+        $IntentIds.Count -ne $CatalogIds.Count -or
+        (@(Compare-Object -ReferenceObject $CatalogIds -DifferenceObject $IntentIds).Count -gt 0)
+    ) {
+        throw "Founder Intent Required Boundaries do not match the stable governance catalog."
+    }
     $Records = @()
     if (Test-Path -LiteralPath $RegistryPath -PathType Leaf) {
         try {
