@@ -17,7 +17,8 @@ type StartupPhase =
   | "BOOTSTRAPPING"
   | "READY"
   | "FAILED"
-  | "SESSION_ENDING";
+  | "SESSION_ENDING"
+  | "SESSION_ENDED";
 
 export function MysticOSApplicationHost() {
   const [phase, setPhase] = useState<StartupPhase>(

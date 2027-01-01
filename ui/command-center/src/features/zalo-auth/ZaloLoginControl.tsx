@@ -26,6 +26,7 @@ export interface ZaloLoginControlProps {
 
 export function ZaloLoginControl({
   onFounderAuthenticated,
+  onFounderSessionEnding,
   onFounderSessionEnded,
 }: ZaloLoginControlProps = {}) {
   const [session, setSession] = useState<ZaloSession | null>(null);
