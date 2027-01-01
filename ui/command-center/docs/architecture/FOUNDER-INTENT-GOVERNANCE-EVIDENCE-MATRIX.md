@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Observational resolver implemented; local governance audit PASS; RB-01 activation/governance/recovery path tracing in progress**
+- Status: **Observational resolver implemented; local governance audit PASS; RB-01 SPA composition-root and runtime-caller tracing in progress**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -167,11 +167,49 @@ This pass inspected adjacent state-transition, emergency, UI-intent, and recover
 
 **Updated disposition:** RB-01 remains **FOUND — REVIEW_REQUIRED**. The new candidates expose additional boolean/literal authority acceptance patterns, but direct production reachability is unresolved for most of them. No positive harness, caller-provided boolean, UI ACTIVE state, or audit ledger entry is accepted as proof of explicit Founder approval.
 
+#### RB-01 SPA composition root and executable command-bus test trace (read-only; baseline d9ca7c0c)
+
+The application entry and composition path were inspected to distinguish repository presence from an instantiated and invoked runtime path:
+
+| Source | Observed path | Evidence classification |
+|---|---|---|
+| `src/main.tsx` | Dynamically imports `MysticOSApplicationBootstrap`, awaits it, and only then renders `App`. | Concrete SPA application startup entry. |
+| `src/composition/MysticOSApplicationBootstrap.ts` | Calls `startFounderCommandBinding()` during bootstrap. It does not assign or otherwise retain the returned value. It does not import or invoke `FounderRuntimeBootstrap.initialize()`. | Concrete startup call to the binding factory; no decision is submitted by this call. |
+| `src/core/founder/runtime/startFounderCommandBinding.ts` | Returns `new FounderExperienceCommandBinding()` once, guarded by a module-local `activated` flag. | Constructs and returns a binding instance; the caller currently discards it. |
+| `src/core/founder/experience/runtime/FounderExperienceCommandBinding.ts` | Exposes `bind(decision)`, which forwards the supplied decision to `FounderRuntimeCommandIntegration.process`. | The class provides a binding method, but no invocation of `bind` was found in the inspected source search. |
+| `src/core/founder/runtime/FounderRuntimeBootstrap.ts` | Its `initialize` method starts `FounderExecutorBootstrap`, Council, and MysticEye awareness. | No repository source caller for `FounderRuntimeBootstrap.initialize` was found. The SPA composition root does not call it. |
+| `src/core/founder/runtime/FounderRuntimeCommandGateway.ts` | Exposes a separate static `execute` path through `FounderCommandExecutionGate` and a command dispatcher. | No direct source caller was found in the repository search; do not classify it as an active SPA path solely because the class exists. |
+
+The SPA root therefore proves that the binding factory is called, but not that a Founder decision reaches the binding or runtime through that root. The returned binding is not retained, and no call to its `bind` method was located. This is an observed wiring gap in the inspected composition path; dynamic or external invocation remains outside the search boundary.
+
+**Executable Vitest evidence for the separate integration module:**
+- `src/core/founder/integration/__tests__/FounderRuntimeCommandIntegration.test.ts` is a Vitest test file. Its positive case passes an already-accepted decision object directly to `FounderRuntimeCommandIntegration.process`. Its negative case passes `accepted: false` and expects the translator to throw `Founder command rejected`.
+- The negative case verifies that the integration layer refuses a decision already marked rejected. It does **not** prove that the decision's `accepted` value came from authenticated Founder approval, nor that a forged `accepted: true` decision is rejected.
+- `src/core/founder/integration/__tests__/FounderRuntimeCommandBusIntegration.test.ts` is a Vitest test file. It constructs `FounderSovereigntyCommandKernel` with `founderAuthorized: true`, passes the resulting decision to the integration, and verifies runtime command registration.
+- That bus test validates a downstream accepted-command path, but supplies the authorization boolean itself. It does not test false/missing/forged approval, authenticated identity, scope binding, expiry, replay, or bypass rejection.
+- The files are correctly named for Vitest discovery and import `describe/it/expect`. This source inspection establishes that automated test cases are defined; no test execution log was collected in this pass, so no PASS result is claimed.
+- The `src/composition/__tests__` directory contains `MysticOSApplicationShutdown.test.ts`; no `MysticOSApplicationBootstrap` test was present in that directory listing.
+
+**Composition and caller search findings:**
+- Search results for `FounderExperienceCommandBinding` resolve to its class definition, the factory that constructs it, and the factory's use in the SPA composition root. No application caller of `bind(decision)` was found.
+- Search results for `FounderRuntimeBootstrap` resolve to its definition and a historical restore inventory; no source caller was found.
+- Search results for `FounderRuntimeCommandGateway`, `FounderCommandExecutionAuthorizationGate`, `EmergencyAuthorityGuard`, `FounderGovernanceStateMachine`, `FounderEmergencyProtectionTrigger`, and `FounderMasterControlPlaneCoordinator` resolve to definitions, test harnesses, and/or evidence inventories; no additional production composition-root caller was located in the searches performed.
+- These negative search findings are bounded by the repository's searchable source text. They do not prove absence of reflection, dynamic imports, dependency injection outside the searched code, generated entry points, or external callers.
+
+**Updated path classification:**
+- **Application startup:** `src/main.tsx -> MysticOSApplicationBootstrap` is directly evidenced.
+- **Startup binding construction:** `MysticOSApplicationBootstrap -> startFounderCommandBinding -> new FounderExperienceCommandBinding` is directly evidenced, but return value is discarded at the SPA root.
+- **Command-bus test path:** `FounderSovereigntyCommandKernel.execute(founderAuthorized: true) -> FounderRuntimeCommandIntegration.process -> FounderSovereignRuntimeBridge -> FounderCommandExecutionRouter -> FounderRuntimeCommandBusBridge -> runtimeCommandBus.dispatch` is evidenced by source and the Vitest bus integration test. It is a test path, not yet established as the active application path.
+- **Unresolved production paths:** consumer of `FounderExperienceCommandBinding.bind`; invocation of `FounderRuntimeBootstrap.initialize`; direct use of the standalone `FounderRuntimeCommandGateway` and `FounderCommandExecutionAuthorizationGate`; governance-state transitions; administrative/privilege recovery; emergency trigger and state-manager invocation; Founder Intent governance activation.
+- **Approval evidence:** no authenticated Founder approval record was observed in these composition or command-bus paths. Caller-provided booleans and pre-accepted decision objects remain the observed authorization inputs.
+
+**Updated disposition:** RB-01 remains **FOUND — REVIEW_REQUIRED**. This pass identifies concrete SPA startup and test-bus wiring, plus a gap between binding construction and invocation. It does not establish complete production reachability or action-bound Founder approval. No registry record is added, and no source behavior is changed.
+
 **Next read-only investigation:**
-1. Resolve indirect/dynamic callers and application composition roots for the concrete runtime command path and the emergency/master/runtime control candidates.
-2. Search for external/manual invokers of the `run()` lifecycle harnesses and identify any actual negative test suites outside `src/core/founder/tests`.
-3. Trace any administrative, recovery, and Founder Intent activation entry points to their real source callers; keep UI interaction activation separate.
-4. Establish whether any authenticated approval artifact exists and whether it binds Founder identity, exact action/scope/change set, policy revision, expiry, and replay state.
+1. Trace the upstream producer of `FounderCommandDecision` and the actual consumer of `FounderExperienceCommandBinding.bind`, or establish with a broader module-boundary inventory that the current composition return is not connected.
+2. Trace the registered runtime command handlers for the accepted test command back to any live UI/application command source; keep test-only reachability separate from application reachability.
+3. Identify any runtime, service, administrative, recovery, or emergency entry points outside the current SPA composition tree; report uninspected/dynamic paths as UNKNOWN.
+4. Determine whether any approval artifact is authenticated and bound to Founder identity, exact action/scope/change set, policy revision, expiry, and replay state. The test inputs currently inspected do not demonstrate these properties.
 5. Any new approval contract or enforcement implementation requires a separate Founder-approved scope; this document does not authorize such a change.
 
 ### RB-02 — Security
