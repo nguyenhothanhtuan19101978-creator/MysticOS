@@ -732,3 +732,70 @@ The code establishes two distinct facts:
 Accordingly, the approval-state transition is not independently secured by this service contract. However, the bounded source inspection does not establish a production caller that can currently invoke the method, so this is a concrete design/control gap and unresolved production reachability—not proof of a live production authorization bypass. No runtime change, approval service change, UI change, security policy, identity, ACL, or governance evidence registry entry was made.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. The next read-only step is to trace the identity/session context creation and the production exposure boundary for the security review workflow, while preserving the distinction between an authenticated execution context and authenticated approval provenance.
+
+### 8.10 RB-01 SecurityContext provenance, authentication runtime, and production exposure boundary
+
+Read-only inspection was performed against `main` after section 8.9. This pass follows the context from local identity bootstrap through authentication activation, integrity/capability enforcement, server-side session resolution, and the production API edge disposition.
+
+**Local SecurityContext construction and identity provenance**
+
+| Source | Observed behavior | Classification / limitation |
+|---|---|---|
+| `src/core/security/IdentityService.ts` | Initializes a mutable in-memory identity with ID `FOUNDER-001`, role `System Founder`, level `Root`, and status `active`. `updateIdentity()` mutates the local object. | Local application identity data; not the authoritative Founder registry. |
+| `src/core/security/identity/FounderIdentityBootstrap.ts` | Reads that local identity and constructs an `IdentityContext` with type `FOUNDER`, source `system-founder-bootstrap`, and `verified: true`. | The `verified` flag is assigned locally; this bootstrap does not query the authoritative registry or authenticate a person. |
+| `src/core/security/context/SecurityContext.ts` | Creates a random context ID and initializes authentication as `UNAUTHENTICATED`, session as `INACTIVE`, capabilities empty, and context status `INVALID`. | Safe initial state; creating a context alone does not authenticate or authorize. |
+| `src/core/security/context/SecurityContextBootstrap.ts` | Uses the local Founder identity bootstrap, creates a context, and stores it through `securityContextManager.setContext()`. Returns `success: true` for this construction step. | Bootstrap success means context construction, not successful Founder authentication. |
+| `src/core/security/context/SecurityContextManager.ts` | Public `setContext(context)` stores the supplied object without validating its identity, authentication, session, or capabilities. | In-memory context holder, not an authentication authority or validation boundary. |
+
+The local identity bootstrap's `verified: true` is therefore not independent proof of Founder identity. The actual authentication path must be considered separately.
+
+**Authentication activation paths**
+
+- `FounderAuthenticationRuntime` defaults to `DefaultDenyFounderAuthenticationSource`, which returns `null`. The application bootstrap explicitly constructs `LocalFounderAuthenticationSource` only inside the `import.meta.env.DEV` branch. That local source derives its identity from `FounderIdentityBootstrap` and returns `authenticated: true` whenever the local `verified` flag is true. This is a development-only shortcut in the observed application bootstrap, not production authentication evidence.
+- The production browser integration is `ZaloLoginControl`. After an explicit Founder-login action, it uses `ZaloLinkedFounderSessionSource`, which makes same-origin, no-store requests to both the Founder session endpoint and the Zalo session endpoint. It accepts only a live linked Zalo session plus a well-formed server-returned Founder ID and timestamps. The browser does not read or supply the HttpOnly Founder bearer cookie or Founder ID.
+- `FounderAuthenticationGateway` checks that the assertion is authenticated, has an identity and timestamp, and that its identity ID exactly matches the local context identity ID. `FounderAuthenticationActivation` additionally requires the local identity type to be `FOUNDER` and its local `verified` flag to be true. On success, it binds a local session and grants only `EVIDENCE_READ`.
+- `ProductionFounderAuthenticationSource` is a separate injectable adapter; repository search found no production construction/wiring of it. The observed production browser route instead uses the server-backed `ZaloLinkedFounderSessionSource`. The synchronous `ZaloAuthenticationProvider` remains deny-by-default.
+
+**Server-side Founder session authority**
+
+The actual Founder server startup (`tools/founder-auth-server/start.ts`) wires:
+- a provisioned credential file and `FounderCredentialAuthenticator`;
+- `SqliteFounderIdentityRegistry` as the authoritative identity resolver;
+- `FounderAuthenticationSessionService`;
+- a persistent `SqliteFounderAuthenticationSessionStore`;
+- the HTTP handler with exact allowed-origin and trusted-proxy address configuration.
+
+The session service issues a session only after the Founder credential is verified, the credential snapshot is re-read and matched, and the identity resolver returns the exact same ID as an active, verified `FOUNDER`. On each session resolution it revalidates the credential binding and resolves the identity again; identity/credential failure clears sessions and fails closed. The HTTP session route requires a valid opaque token from the Secure, HttpOnly, SameSite=Strict host-only cookie, exact allowed Origin, and a trusted direct socket peer. It returns only the Founder ID and authentication timestamps, not the bearer token or internal session ID.
+
+For the linked Zalo path, the Zalo server uses `SqliteFounderIdentityReadOnlyResolver`; it opens an existing registry read-only, checks the expected schema and full hash-chained audit history, and returns an identity only when it is an active, verified `FOUNDER`. The server-to-server linked-login request is HMAC-authenticated, time-bounded, nonce-protected, and revalidates the provisioned credential and authoritative identity before issuing a Founder session. These are source-level controls; they do not imply that the route is approved for production ingress.
+
+**Integrity and capability gates: what they do and do not prove**
+
+| Gate | Positive checks observed | Missing proof / limitation |
+|---|---|---|
+| `SecurityContextValidator.validate()` | Requires context ID, identity object, `AUTHENTICATED` state, `ACTIVE` session state, and `VALID` context status. | Does not resolve the identity against the authoritative registry, validate identity type/verified status, check a server session, or establish authentication provenance. |
+| `SecurityContextIntegrityGate.check()` | Rejects missing, revoked, expired, structurally invalid, unauthenticated, or inactive-session contexts; requires provider, authentication timestamp, session ID/timestamps, and consistent context timestamps. | The timestamp checks are presence/order checks, not freshness checks. It does not call `FounderAuthenticationRuntime.revalidate()`, resolve the cookie/session server-side, or prove that the supplied object was issued by the authentication runtime. |
+| `DefaultDenyEnforcementService.evaluate()` | Requires a valid context status, authenticated state, active session state, and explicit membership of the requested capability. | Treats those context fields and the capability array as supplied state; does not bind them to an authenticated session or authoritative identity. |
+| `CapabilityGate.enforce()` | Delegates to default-deny evaluation and records an audit event with the context identity ID. | The requested resource is included in the result/audit description but is not independently bound to the capability grant by this gate. It does not establish Founder approval. |
+| `SecurityEnforcementChain.enforce()` | Calls integrity then capability gates; for `MACHINE_INTERVENTION`, additionally requires an approved governance record with exact capability/resource scope equality. | Receives a caller-supplied context object and does not synchronously revalidate its server-side Founder session before accepting the fields. The separate approval method provenance gap remains as recorded in 8.9. |
+
+`FounderAuthenticationRuntime.revalidate()` does perform a fresh source authentication check, compares the returned identity/provider/authentication timestamp with the active context, and verifies the local session remains active. The Zalo UI schedules this revalidation every 30 seconds while its Founder session is active and on window focus. However, the inspected `SecurityEnforcementChain` does not invoke `revalidate()` itself; it relies on the context object supplied by its caller. The periodic UI lifecycle check is therefore not equivalent to a synchronous session check at each protected operation.
+
+The production Founder activation path observed here grants only `EVIDENCE_READ`. No production grant path for `MACHINE_INTERVENTION` was established in this pass. The test fixtures that assign `MACHINE_INTERVENTION` directly remain test evidence, not production capability-provisioning evidence.
+
+**Production exposure disposition**
+
+`docs/PRODUCTION_API_ROUTE_INVENTORY.md` explicitly states that no production API route is approved and that every `/__mysticos/*` route remains denied at the production edge pending individual review and approval. The Founder Auth login/session/logout routes and Zalo login/session/linked-account routes are listed as DENY candidates. The internal Founder↔Zalo service routes are separately marked DENY at browser/public ingress and loopback/service-channel only.
+
+Consequently, the repository contains a server-backed Founder authentication/session implementation and a browser adapter for it, but the production edge policy does not authorize public exposure of those routes. Source implementation and integration tests do not establish that the services are deployed, configured with real provisioned stores/secrets, reachable through an approved edge, or operational in production. No live production Founder session was established by this read-only source inspection.
+
+**Disposition**
+
+- The development bootstrap has a local self-asserting Founder authentication source, but it is guarded by `import.meta.env.DEV` in the observed application bootstrap.
+- The intended production browser path delegates identity proof to Founder/Zalo server-side session and registry checks, then binds the returned Founder ID to the local context. The session path grants only `EVIDENCE_READ`.
+- Integrity and capability gates validate supplied context fields and explicit capability membership; they do not independently prove the context's server-issued provenance or synchronously revalidate a session on every protected operation.
+- The production API inventory still denies every relevant browser-facing route. No production ingress or runtime availability can be inferred from source and tests.
+
+This establishes a real distinction between development identity simulation, server-backed Founder authentication, and local enforcement of a mutable context object. It does not establish a production Founder-to-governance approval channel or authenticated approval provenance.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. No runtime, authentication, session, capability, enforcement, route, identity, ACL, or production configuration was changed. The next bounded read-only step is to trace every production assignment of `SecurityCapability` values and determine whether any non-test path can grant `MACHINE_INTERVENTION` or another Founder-reserved capability without an independently authenticated, action-bound approval.
