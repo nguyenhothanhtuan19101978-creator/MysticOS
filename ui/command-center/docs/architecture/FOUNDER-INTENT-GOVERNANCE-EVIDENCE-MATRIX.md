@@ -682,3 +682,53 @@ The source confirms a layered control arrangement, but not a fully integrated au
 The Founder-originated generic bus command remains conditionally capable of invoking the healing loop, but the previously documented missing production Founder decision producer still prevents establishing a live production Founder-to-healing invocation. No evidence was found here that the inspected manager path successfully restarts a runtime without the machine-intervention gate.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the evidence registry. No runtime code, security policy, command handler, ACL, identity, or governance registry was changed.
+
+### 8.9 RB-01 Security governance approval service, caller inventory, and scope binding
+
+Read-only inspection was performed against `main` at baseline `6bc955cb8a69548bdc112451b67a47bbe9b5a42d`. This pass follows the security governance decision lifecycle from request creation through approval and later enforcement. It distinguishes approval-state mutation from authenticated Founder authorization and from the enforcement-time scope comparison.
+
+**Decision creation and storage**
+
+| Source | Observed behavior | RB-01 classification |
+|---|---|---|
+| `src/core/security/intelligence/SecurityThreatPipeline.ts` | Analyzes a security event, creates a review request through `ThreatGovernanceBridgeService`, then calls `securityGovernanceDecisionService.createDecision(reviewRequest)`. | Production source path creates a deferred decision; it does not approve it. |
+| `src/core/security/enforcement/SecurityEnforcementChain.ts` | For `MACHINE_INTERVENTION` without a decision reference, creates a review request with the requested capability/resource and returns a denial with the review-request ID. | Production enforcement path creates a pending decision and blocks the operation pending a later approval. |
+| `SecurityGovernanceDecisionService.createDecision()` | Stores decisions in an in-memory `Map`, keyed by `request.id`. The returned decision has a separate random `decision.id`, copies `request.scope`, and starts in `DEFERRED`. | In-memory state only; no durable approval ledger or immutable approval artifact is represented in this service. |
+| `SecurityGovernanceDecisionTypes.ts` / `ThreatGovernanceReviewTypes.ts` | Scope contains only `capability` and `resource`; decision fields are decision ID, review request, scope, status, rationale, and `decidedAt`. | No approver identity, authentication/session reference, signature, approval evidence ID, expiry, nonce, or replay state is part of this decision contract. |
+
+The service map lookup and update use the review-request ID, while the decision has its own separate ID. The enforcement chain returns and later looks up the review-request ID as its `governanceDecisionId`; this is consistent with the service's map key, but the field name can be mistaken for the separate `decision.id`.
+
+**Approval method and complete caller inventory**
+
+`SecurityGovernanceDecisionService.approveDecision(requestId)` accepts only a string. If the map contains a `DEFERRED` decision, it copies the record, changes status to `APPROVED`, sets rationale to the literal `Approved by Founder governance`, and writes the result back to the map. The method does not receive or inspect a `SecurityContext`, Founder identity, authentication assertion, active session, capability, approval artifact, signature, expiry, or nonce. The rationale is a constant string, not evidence of who approved the request.
+
+The repository search for `approveDecision(` on the current source tree returned the service definition and these test-only call sites:
+
+| Caller | Observed behavior | Classification |
+|---|---|---|
+| `src/core/security/governance/tests/SecurityGovernanceDecisionService.test.ts` | Directly approves a locally created request in two unit tests. The approval tests do not create an authenticated Founder context or pass identity to the service. | Service unit tests; prove the state transition API, not authenticated Founder approval. |
+| `src/core/security/enforcement/tests/SecurityEnforcementIntegration.test.ts` | Obtains a deferred request from the enforcement chain, calls `approveDecision(requestId)`, then retries enforcement. | Integration test; its test context is prepared as authenticated Founder, but that context is not passed to the approval method. |
+| `src/core/runtime/RuntimeSelfHealingEngine.security.test.ts` | Creates an authenticated Founder context, obtains a deferred review ID, directly calls `approveDecision(reviewId)`, then retries healing. | Runtime security test; the context protects the later enforcement attempt, not the approval mutation itself. |
+| `src/core/agent/execution/command/tests/ExecutionRuntimeCommandProviderSecurity.test.ts` | Calls the service directly between a blocked provider attempt and a second attempt carrying the governance reference. | Provider security test; approval is test-injected and not produced by an authenticated approval surface. |
+| `src/core/agent/execution/command/tests/ExecutionRuntimeCommandRuntimeBridgeSecurity.test.ts` | Calls the service directly between a blocked bridge attempt and a second attempt carrying the governance reference. | Bridge security test; approval is test-injected and not produced by an authenticated approval surface. |
+
+No non-test production caller of `approveDecision()` was found in the bounded repository search. No consumer of `listPendingDecisions()` was found, and no production Founder review UI/callback wiring into this service was located. The production source paths inspected create deferred decisions and consume their status; the observed positive approval transitions are supplied directly by tests. This is a bounded source-search result, not proof against external embedding, dynamic imports, or unindexed runtime injection.
+
+**Enforcement-time identity and scope checks**
+
+Before considering governance state, `SecurityEnforcementChain.enforce()` checks the supplied security context through `SecurityContextIntegrityGate` and checks the requested capability through `CapabilityGate`. For `MACHINE_INTERVENTION`, it then requires a governance reference, retrieves the decision, requires status `APPROVED`, and compares both `decision.scope.capability` and `decision.scope.resource` for exact equality with the current request. A missing, deferred, unknown, or scope-mismatched decision is denied.
+
+This is a meaningful enforcement-time binding of an already-approved record to the requested capability/resource. It does **not** authenticate the person or process that changed the decision to `APPROVED`; the approval service has already accepted that state transition using only the request ID. A valid authenticated execution context therefore cannot be treated as proof that the approval itself was authenticated.
+
+The scope model has no explicit expiry, one-time consumption, or replay marker. The in-memory map retains an `APPROVED` record, and repeated matching enforcement attempts can retrieve that same status; no one-time approval consumption is visible in the inspected chain. The timestamp `decidedAt` is set on mutation but is not checked for age or expiry in this chain.
+
+**Disposition**
+
+The code establishes two distinct facts:
+
+1. The enforcement chain checks context integrity, capability, approval status, and exact capability/resource scope before allowing the guarded `MACHINE_INTERVENTION` operation.
+2. The method that creates the `APPROVED` state has no Founder authentication or approval-provenance check, and all located direct callers are tests; no production approval UI/caller was found.
+
+Accordingly, the approval-state transition is not independently secured by this service contract. However, the bounded source inspection does not establish a production caller that can currently invoke the method, so this is a concrete design/control gap and unresolved production reachability—not proof of a live production authorization bypass. No runtime change, approval service change, UI change, security policy, identity, ACL, or governance evidence registry entry was made.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. The next read-only step is to trace the identity/session context creation and the production exposure boundary for the security review workflow, while preserving the distinction between an authenticated execution context and authenticated approval provenance.
