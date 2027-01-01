@@ -853,3 +853,67 @@ Therefore a decision created by the observed threat-review pipeline will not aut
 - The generic threat-review scope uses `signal.sourceEventId`, while the two execution consumers use `runtime` and `failure.id`; exact scope matching makes those approval references non-interchangeable.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. The source evidence supports a current fail-closed disposition for the observed Founder-authenticated production path, but it does not establish a production approval channel, an authenticated privileged-capability issuer, or the absence of external mutation paths. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. No capability, context, enforcement, authentication, session, route, runtime, ACL, or production configuration was changed. The next bounded step is to trace whether the public mutable `SecurityContextManager` and its context object are reachable from any production-exposed module/API boundary, and to inspect the exact startup/build composition that could import or inject privileged context state.
+
+### 8.12 SecurityContextManager reachability and SPA startup composition
+
+A read-only repository search traced all `securityContextManager` references, `setContext()` writes, the production SPA entry, Founder login UI, command-provider exports, browser globals, and the production API/release boundary.
+
+**Context manager module reachability**
+
+| Path / surface | Observed exposure | Security interpretation |
+|---|---|---|
+| `src/core/security/context/SecurityContextManager.ts` | Exports the singleton with public `setContext`, `getContext`, `clearContext`, and `subscribe`. `setContext` stores the supplied object directly; `getContext` returns the same mutable object. | In-process module API with no internal writer authentication, object cloning, schema validation, or capability filtering. |
+| `src/core/security/context/index.ts` | Re-exports `securityContextManager` and context bootstrap/types. | Internal source-module barrel; it is not an HTTP endpoint or browser global. |
+| `src/core/security/index.ts` | Also re-exports `securityContextManager`. | Another source-module import path. Repository search found no assignment of this singleton to `window` or `globalThis`. |
+| `window.__MYSTICOS_COUNCIL_CONSULT__` | `bootCommunication.ts` exposes a function that obtains the current context with `getContext()`, rejects when absent, then invokes Council evidence consultation. The runtime query path explicitly enforces `EVIDENCE_READ`. | Read/consult bridge, not a context setter or capability-grant interface. |
+| Browser/API surface | No `window.securityContextManager`, `globalThis.securityContextManager`, or HTTP handler that accepts a SecurityContext/capability array was found in the traced source. | No direct browser-global or HTTP setter surface was evidenced. This does not prevent other same-origin application code from importing the module. |
+
+**All observed context writes, classified**
+
+- Production SPA source writes:
+  - `SecurityContextBootstrap.ts` stores the newly constructed Founder context. `createSecurityContext()` initializes the capability list empty and authentication/session inactive.
+  - `FounderAuthenticationRuntime.ts` stores the result of the authentication gateway, or the unauthenticated bootstrap context after an authentication error. A successful result receives the existing `EVIDENCE_READ`-only policy from `FounderAuthenticationActivation`.
+  - The same runtime's `revalidate()` writes a copy of the existing context with an updated local session activity timestamp; it does not add capabilities. `deactivate()` clears the singleton.
+- Non-SPA/tooling write:
+  - `tools/council/recommendation.ts` installs a generated Council context for that standalone recommendation tool. This is not imported by the production SPA entry and grants only `EVIDENCE_READ`.
+- Test-only writes:
+  - `src/test/browser/bootstrapFounderSecurityContext.ts` and the Vitest/browser integration fixtures construct or inject contexts for tests.
+  - The other `setContext()` search results are tests or test helpers; the privileged `MACHINE_INTERVENTION` mutation remains in `RuntimeSelfHealingEngine.security.test.ts`.
+- No other production-source writer was found in the repository-wide code search. The manager's setter remains callable by any in-process module that imports the singleton, so the conclusion is about observed callers, not an enforced module-level access-control boundary.
+
+**Observed production SPA composition**
+
+`index.html` loads `/src/main.tsx`. The main entry imports `App`, imports and invokes `MysticOSApplicationBootstrap`, awaits the bootstrap promise, and only then calls React `createRoot(...).render(<App />)`. `App` renders `MysticOSSpatialCompositionRoot` and `ZaloLoginControl`.
+
+Inside `MysticOSApplicationBootstrap`:
+
+1. The `FounderAuthenticationRuntime(new LocalFounderAuthenticationSource())` activation is inside an `import.meta.env.DEV` conditional. The branch is not executed in a production build.
+2. In the traced production branch, startup continues through `bootCommunication()`, `bootstrap()`, and then `GenesisActivation()` without an earlier production call to `FounderAuthenticationRuntime.activate()` or another observed `setContext()` writer.
+3. `GenesisActivation()` reads `securityContextManager.getContext()` and throws unless the context is non-null, `VALID`, `AUTHENTICATED`, has an `ACTIVE` session, and includes `EVIDENCE_READ`.
+4. The explicit Zalo-linked Founder login is implemented inside the `ZaloLoginControl` React component. Its `loginFounder()` handler calls `FounderAuthenticationRuntime.activate()`, but the component is not mounted until after the awaited application bootstrap succeeds.
+
+This creates a source-evidenced startup-order dependency in the normal production SPA path: the Founder context required by `GenesisActivation()` is only established through a UI action whose component is rendered after that activation. With the in-memory manager initially empty and no earlier production writer in the traced startup, `GenesisActivation()` is expected to throw and prevent the login UI from mounting. The DEV-only local authentication branch runs before Genesis and therefore does not demonstrate the production path. An external host or untracked pre-bootstrap injection could alter this outcome, but none was found in the tracked SPA composition.
+
+This finding is a **production availability / composition blocker**, distinct from privileged capability escalation. The normal Founder login path, when reached, still grants only `EVIDENCE_READ`; no `MACHINE_INTERVENTION` grant was discovered.
+
+**Command and runtime reachability boundary**
+
+- `ExecutionRuntimeCommandProvider` is exported through its command-directory barrel and is constructible through `ExecutionRuntimeCommandFactory`, `ExecutionRuntimeCommandIntegration`, and `ExecutionRuntimeCommandRuntimeBridgeAdapter`. Repository search found the definitions/exports and security tests, but no production application bootstrap or SPA surface that instantiates or calls this provider integration.
+- `RuntimeService` is instantiated and registered by `core/kernel/Bootstrap.ts`, then initialized/started by `Kernel.boot()`. Its `heal()` / `autoHeal()` methods delegate to `RuntimeSelfHealingEngine`; no direct `runtimeService.heal()` or `runtimeService.autoHeal()` call site was found in the searched source. This does not negate the separately traced RuntimeHealing command composition in section 8.8; it distinguishes that path from an exposed direct browser call to the provider or service.
+- The SPA's only observed window bridge related to SecurityContextManager is the Council consultation/evidence bridge described above. No window bridge was found for direct runtime command execution or context mutation.
+
+**HTTP and static release boundary**
+
+`docs/PRODUCTION_API_ROUTE_INVENTORY.md` remains inventory-only and explicitly denies every `/__mysticos/*` path at the production edge pending individual review and approval. `docs/STATIC_SPA_RELEASE_CONTRACT.md` requires a static-only release and prohibits exposing Vite dev/preview servers, API proxies, Node ports, secrets, or backend credentials through that release. These tracked documents express the intended deployment boundary; they do not prove the deployed edge configuration or current live listener state.
+
+**Disposition**
+
+- The manager is reachable to in-process source modules through imports and barrel exports, and it exposes an unvalidated mutable context setter. This is an internal trust-boundary weakness, not a tracked browser-global or HTTP API exposure.
+- The traced production SPA writer is the Founder authentication flow. Its successful activation grants `EVIDENCE_READ` only; its revalidation preserves existing capabilities.
+- The normal production SPA startup order appears unable to reach the UI-driven Founder login because Genesis requires the context before React renders that UI. This is a source-level availability/composition blocker requiring separate Founder review before any startup change.
+- No tracked production setter path or external API was found that grants `MACHINE_INTERVENTION`. No evidence supports an actual unauthenticated privileged-capability injection or a successful production runtime intervention.
+- Static release and route inventory documents specify a closed production API boundary, but deployed configuration/runtime reachability remains unverified.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. This investigation does not promote the boundary to TRACEABLE/VERIFIED and does not authorize a fix to startup order, context mutability, authentication, capability issuance, route policy, or production deployment. Do not populate the governance evidence registry. No runtime, authentication, capability, session, route, ACL, or production configuration was changed.
+
+The next bounded step is to record a Founder decision on the production bootstrap dependency and separately define the evidence required to verify the deployed static-only edge; do not implement a startup workaround or expose an API as part of this investigation.
