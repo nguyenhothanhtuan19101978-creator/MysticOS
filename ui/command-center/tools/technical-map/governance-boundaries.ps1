@@ -1,12 +1,12 @@
 function Get-TechnicalMapGovernanceBoundaryCatalog {
     return @(
-        [pscustomobject]@{ ID = "RB-01"; Name = "Founder Authority"; CandidatePaths = @("src/core/founder/authority/AuthorityGuard.ts", "src/core/founder/authority/FounderCommandAuthorization.ts", "src/core/founder/command/FounderCommandExecutionAuthorizationGate.ts", "src/core/founder/evolution/FounderEvolutionGovernanceGate.ts", "src/core/founder/assistance/FounderAssistanceDecisionHandoff.ts") }
-        [pscustomobject]@{ ID = "RB-02"; Name = "Security"; CandidatePaths = @("docs/AUTHORITY_IDENTITY_BOOTSTRAP_WINDOWS_LOCAL.md", "tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2SigningBrokerServiceHost.cs") }
-        [pscustomobject]@{ ID = "RB-03"; Name = "Architecture"; CandidatePaths = @("docs/continuity/STAGE_17.8.25.214_STAGE_144_CHANGE_CONFIGURATION_RELEASE_GOVERNANCE_CROSS_AUDIT.md", "tools/technical-map/architecture.ps1") }
-        [pscustomobject]@{ ID = "RB-04"; Name = "Evidence Provenance"; CandidatePaths = @("src/core/council/work/CouncilWorkCheckpointContract.ts", "src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts") }
-        [pscustomobject]@{ ID = "RB-05"; Name = "Safe Automation"; CandidatePaths = @("docs/architecture/adr/ADR-COUNCIL-WORK-DURABLE-INTENT-QUEUE.md", "tools/technical-map/audit-preview.ps1") }
-        [pscustomobject]@{ ID = "RB-06"; Name = "Data Integrity"; CandidatePaths = @("src/core/council/work/CouncilWorkCheckpointContract.ts", "src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts", "docs/architecture/adr/ADR-COUNCIL-WORK-DURABLE-INTENT-QUEUE.md") }
-        [pscustomobject]@{ ID = "RB-07"; Name = "Irreversible Changes"; CandidatePaths = @("docs/continuity/STAGE_17.8.25.214_STAGE_144_CHANGE_CONFIGURATION_RELEASE_GOVERNANCE_CROSS_AUDIT.md", "docs/AUTHORITY_IDENTITY_BOOTSTRAP_WINDOWS_LOCAL.md") }
+        [pscustomobject]@{ ID = "RB-01"; Name = "Founder Authority"; RequiredEvidenceKinds = @("approval", "decision-gate"); CandidatePaths = @("src/core/founder/authority/AuthorityGuard.ts", "src/core/founder/authority/FounderCommandAuthorization.ts", "src/core/founder/command/FounderCommandExecutionAuthorizationGate.ts", "src/core/founder/evolution/FounderEvolutionGovernanceGate.ts", "src/core/founder/assistance/FounderAssistanceDecisionHandoff.ts") }
+        [pscustomobject]@{ ID = "RB-02"; Name = "Security"; RequiredEvidenceKinds = @("approval", "security-state"); CandidatePaths = @("docs/AUTHORITY_IDENTITY_BOOTSTRAP_WINDOWS_LOCAL.md", "tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2SigningBrokerServiceHost.cs") }
+        [pscustomobject]@{ ID = "RB-03"; Name = "Architecture"; RequiredEvidenceKinds = @("approval", "scope-record"); CandidatePaths = @("docs/continuity/STAGE_17.8.25.214_STAGE_144_CHANGE_CONFIGURATION_RELEASE_GOVERNANCE_CROSS_AUDIT.md", "tools/technical-map/architecture.ps1") }
+        [pscustomobject]@{ ID = "RB-04"; Name = "Evidence Provenance"; RequiredEvidenceKinds = @("provenance"); CandidatePaths = @("src/core/council/work/CouncilWorkCheckpointContract.ts", "src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts") }
+        [pscustomobject]@{ ID = "RB-05"; Name = "Safe Automation"; RequiredEvidenceKinds = @("automation-criteria", "recovery"); CandidatePaths = @("docs/architecture/adr/ADR-COUNCIL-WORK-DURABLE-INTENT-QUEUE.md", "tools/technical-map/audit-preview.ps1") }
+        [pscustomobject]@{ ID = "RB-06"; Name = "Data Integrity"; RequiredEvidenceKinds = @("approval", "data-integrity", "recovery"); CandidatePaths = @("src/core/council/work/CouncilWorkCheckpointContract.ts", "src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts", "docs/architecture/adr/ADR-COUNCIL-WORK-DURABLE-INTENT-QUEUE.md") }
+        [pscustomobject]@{ ID = "RB-07"; Name = "Irreversible Changes"; RequiredEvidenceKinds = @("approval", "recovery"); CandidatePaths = @("docs/continuity/STAGE_17.8.25.214_STAGE_144_CHANGE_CONFIGURATION_RELEASE_GOVERNANCE_CROSS_AUDIT.md", "docs/AUTHORITY_IDENTITY_BOOTSTRAP_WINDOWS_LOCAL.md") }
     )
 }
 
@@ -29,7 +29,7 @@ function Test-TechnicalMapGovernancePaths {
 }
 
 function Get-TechnicalMapGovernanceEvidenceState {
-    param([string]$RepoRoot, [string]$CurrentCommit, [object]$Record, [string[]]$CandidatePaths)
+    param([string]$RepoRoot, [string]$CurrentCommit, [object]$Record, [string[]]$CandidatePaths, [string[]]$RequiredEvidenceKinds = @())
     $Candidates = @(Test-TechnicalMapGovernancePaths -RepoRoot $RepoRoot -Paths $CandidatePaths)
     if ($null -eq $Record) {
         if ($Candidates.Count -gt 0) {
@@ -42,6 +42,20 @@ function Get-TechnicalMapGovernanceEvidenceState {
     $PositiveTests = @(Test-TechnicalMapGovernancePaths -RepoRoot $RepoRoot -Paths $Record.PositiveTestPaths)
     $NegativeTests = @(Test-TechnicalMapGovernancePaths -RepoRoot $RepoRoot -Paths $Record.NegativeTestPaths)
     $RuntimeEvidence = @(Test-TechnicalMapGovernancePaths -RepoRoot $RepoRoot -Paths $Record.RuntimeEvidencePaths)
+    $RequiredEvidence = @()
+    $RequiredKindsAvailable = $true
+    foreach ($Kind in @($RequiredEvidenceKinds)) {
+        $KindProperty = $Record.EvidenceByKind.PSObject.Properties[$Kind]
+        if ($null -eq $KindProperty) {
+            $RequiredKindsAvailable = $false
+            continue
+        }
+        $KindPaths = @(Test-TechnicalMapGovernancePaths -RepoRoot $RepoRoot -Paths $KindProperty.Value)
+        if ($KindPaths.Count -eq 0) {
+            $RequiredKindsAvailable = $false
+        }
+        $RequiredEvidence += $KindPaths
+    }
     $BaselineMatches = $false
     if (
         -not [string]::IsNullOrWhiteSpace([string]$Record.BaselineCommit) -and
@@ -65,14 +79,14 @@ function Get-TechnicalMapGovernanceEvidenceState {
         }
     }
     $ScopePresent = -not [string]::IsNullOrWhiteSpace([string]$Record.Scope)
-    $Traceable = ($Record.TraceabilityConfirmed -eq $true -and $SourcePaths.Count -gt 0 -and $PositiveTests.Count -gt 0 -and $NegativeTests.Count -gt 0 -and $ScopePresent -and $BaselineMatches)
+    $Traceable = ($Record.TraceabilityConfirmed -eq $true -and $SourcePaths.Count -gt 0 -and $PositiveTests.Count -gt 0 -and $NegativeTests.Count -gt 0 -and $RequiredKindsAvailable -and $ScopePresent -and $BaselineMatches)
 
     if (-not $Traceable) {
         $State = if ($Candidates.Count -gt 0) { "FOUND" } else { "UNKNOWN" }
         return [ordered]@{ State = $State; Evidence = $Candidates; Reason = "Traceability record is incomplete, stale, or references unavailable source/test paths." }
     }
 
-    $Evidence = @($SourcePaths + $PositiveTests + $NegativeTests + $RuntimeEvidence | Sort-Object -Unique)
+    $Evidence = @($SourcePaths + $PositiveTests + $NegativeTests + $RequiredEvidence + $RuntimeEvidence | Sort-Object -Unique)
     if ($Record.VerificationPassed -eq $true -and $RuntimeEvidence.Count -gt 0) {
         return [ordered]@{ State = "VERIFIED"; Evidence = $Evidence; Reason = "Scoped verification, positive/negative tests, runtime evidence, and current baseline are present." }
     }
@@ -107,6 +121,7 @@ function Get-TechnicalMapGovernanceBoundaryEvidence {
         if (
             $RecordItem.TraceabilityConfirmed -isnot [bool] -or
             $RecordItem.VerificationPassed -isnot [bool] -or
+            $null -eq $RecordItem.EvidenceByKind -or
             [string]::IsNullOrWhiteSpace([string]$RecordItem.BaselineCommit) -or
             [string]::IsNullOrWhiteSpace([string]$RecordItem.Scope)
         ) {
@@ -125,7 +140,7 @@ function Get-TechnicalMapGovernanceBoundaryEvidence {
     $Results = @()
     foreach ($Boundary in $Catalog) {
         $Record = $Records | Where-Object { $_.BoundaryId -eq $Boundary.ID } | Select-Object -First 1
-        $Evidence = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $RepoRoot -CurrentCommit $CurrentCommit -Record $Record -CandidatePaths $Boundary.CandidatePaths
+        $Evidence = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $RepoRoot -CurrentCommit $CurrentCommit -Record $Record -CandidatePaths $Boundary.CandidatePaths -RequiredEvidenceKinds $Boundary.RequiredEvidenceKinds
         $Coverage = switch ($Evidence.State) {
             "VERIFIED" { "COVERED" }
             "TRACEABLE" { "REVIEW_REQUIRED" }
