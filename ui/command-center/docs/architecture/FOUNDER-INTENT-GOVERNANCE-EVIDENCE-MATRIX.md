@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Observational resolver implemented; local governance audit PASS; RB-01 command-producer and alternate-dispatch tracing in progress**
+- Status: **Observational resolver implemented; local governance audit PASS; RB-01 alternate-dispatch, autonomy and UI reachability tracing expanded; review remains open**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -470,3 +470,43 @@ This is a local audit result, not GitHub Actions CI evidence. It verifies the re
 - A.2 Architecture Evidence remains independent and unchanged.
 - No authority, security, credential, ACL, trust, service, production, or irreversible operation is authorized by this plan.
 - Do not infer VERIFIED from a passing Technical Map audit; the audit verifies evidence handling, not the underlying governance controls.
+
+### 8.4 RB-01 alternate-dispatch, autonomy and UI reachability follow-up
+
+Read-only source inspection was performed against `main` at baseline `ee4147aa7dac63089ba9b3e7b773564a09679059`. This pass classifies alternate dispatch candidates and current composition reachability; it does not establish a complete whole-program call graph.
+
+**Autonomy and generic command dispatch**
+
+| Source | Observed behavior | RB-01 implication / reachability |
+|---|---|---|
+| `src/core/autonomy/ActionPlanner.ts` | Copies `decision.action` into `PlannedAction.type`. | Produces a generic action label; no Founder approval evidence is attached. |
+| `src/core/autonomy/CommandGenerator.ts` | Converts the planned action into a `RuntimeCommand` with source `AutonomousSystem`. | Command construction itself does not validate Founder approval. |
+| `src/core/autonomy/ActionExecutor.ts` | Calls `runtimeCommandBus.dispatch(command)`, then returns `success: true`. | This class is a direct generic dispatch candidate with no local Founder approval check. No callsite invoking this class's `execute` method was located in the inspected source search. |
+| `src/core/autonomy/AutonomousLoop.ts` | Subscribes to runtime events, analyzes them, obtains a decision, plans an action, and logs the planned action. | The inspected loop does not call `ActionExecutor.execute`; the planner output is logged rather than dispatched on this path. No `AutonomousLoop.start()` caller was located. |
+| `src/core/governance-execution/ActionExecutor.ts` and `GovernanceExecutionEngine.ts` | A distinct same-named executor returns a result object with `success: true`; it does not import or call `RuntimeCommandBus`. | Must not be conflated with `core/autonomy/ActionExecutor`; no `GovernanceExecutionEngine.run` caller was located. |
+| `src/ui/temple/execution/ActionExecutor.ts` and `defaultExecution.ts` | A third same-named executor returns an `ActionState` (`EXECUTING` / `PENDING`). `defaultExecution.ts` calls it with `ANALYZE`, but imports it from the local Temple folder. | This is not the core autonomy bus dispatcher and does not establish a Founder command path. |
+
+The generic `RuntimeCommandBus.dispatch` first calls `runtimeCommandRegistry.execute(command.type, command.payload)`, then invokes registered handlers. Its constructor handler supplies the fixed actor label `FOUNDER-001` to `commandExecutor.execute`; this label is not an approval record and does not establish authenticated Founder intent. The bus's generic dispatch semantics do not, by themselves, prove that the autonomy candidate is mounted or reachable from the active application.
+
+**Security response dispatch**
+
+| Source | Observed behavior | RB-01 implication / reachability |
+|---|---|---|
+| `src/core/security/runtime/SecurityRuntimeCoordinator.ts` | Builds a decision with literal status `DEFERRED`; the response planner derives `approved: false` for any status other than `APPROVED`; the resulting enforcement request is `BLOCKED`. | The inspected coordinator path cannot reach the enforcement dispatch branch with its current hard-coded decision. |
+| `src/core/security/response/SecurityResponsePlanner.ts` | Sets `approved` only when `decision.status === "APPROVED"`; otherwise selects `LOG_ONLY`. | This is a security-response decision signal, not an authenticated Founder approval artifact. |
+| `src/core/security/response/RuntimeEnforcementBridge.ts` | Returns unless request status is `AUTHORIZED` and `responsePlan.approved` is true; otherwise maps security actions to security command types and dispatches them. | The bridge has a fail-closed local condition, but its request fields are not themselves proof of Founder approval. The mapped actions are `LOG_ONLY`, `REQUEST_REVIEW`, `LIMIT_ACCESS`, and `FREEZE_RESOURCE`. |
+| `src/core/security/runtime/SecurityRuntimeCoordinator.test.ts` | Vitest test asserts a deferred decision yields `approved: false`, status `BLOCKED`, and no call to `dispatchAction`. | Provides a negative test for the deferred security-response case only. This inspection did not execute the test or treat its source as a test-run result. |
+
+The security subsystem also contains `RuntimeSecurityEventListener`, `SecurityRuntimeCoordinatorListener`, and `SecurityRuntimeEventBridge` ingress classes. Their source methods can call `SecurityRuntimeCoordinator.process`, but no application startup call to their `start()` methods was located in this search. Their dynamic registration or external startup remains unresolved. This security-response path is therefore tracked as an adjacent authorization boundary, not classified as a proven RB-01 bypass.
+
+**Current UI composition and older surfaces**
+
+- The inspected SPA path is `App -> MysticOSSpatialCompositionRoot -> MysticOSWorldComposition -> SpatialTempleShellSurface` (conditionally mounted when the Temple placement is visible). The active `SpatialTempleShellSurface` mounts the current `MysticCommandSurface`.
+- `CommandCenterLazySurface` lazily imports `CommandCenterLiveSurfaceMount`, but no source caller of `CommandCenterLazySurface` was located. The current `MysticOSSpatialCompositionRoot` does not render it.
+- `FounderChamber` imports and renders a legacy Founder command panel internally, but no production source caller of `FounderChamber` was located in this bounded search.
+- These negative search results do not exclude external consumers, dependency-injection registration, route/plugin loading, or runtime/dynamic imports that were not indexed or inspected.
+
+**Disposition:** these findings distinguish candidate dispatch code from currently identified application reachability. The core autonomy executor is a callable generic dispatch candidate but has no located invocation from its inspected loop; the inspected security coordinator remains blocked by its deferred decision; the older live Command Center and Founder Chamber surfaces have no located consumer in the current SPA source path. No complete absence-of-bypass claim is made.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**, not TRACEABLE or VERIFIED. The approval artifact, complete entry-point inventory, and negative tests for missing, invalid, expired, replayed, and scope-mismatched Founder approval remain unresolved. The governance evidence registry remains empty.
+
