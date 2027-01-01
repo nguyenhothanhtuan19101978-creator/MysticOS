@@ -897,3 +897,12 @@ The preceding M2 service inventory reported `MysticOSSupervisor` as NOT_INSTALLE
 No Supervisor service was installed or started; no child was created; no ACL, account, credential, user-right assignment, or production deployment state was changed. The exact M2 checkpoint and next read-only gates are recorded in [P1_A2_M2_USER32_STAGE2_PROBE_PUBLISH_2027-01-01.md](./P1_A2_M2_USER32_STAGE2_PROBE_PUBLISH_2027-01-01.md).
 
 **M2 Stage 2 disposition:** probe publish PASS only; DACL/MIC and restricted Worker-token AccessCheck pending; runtime NOT RUN. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 23. M2 operational path registry — required handoff reference
+
+The canonical P1-A2 M2 path inventory is [P1_A2_M2_PATH_REGISTRY_2027-01-01.md](./P1_A2_M2_PATH_REGISTRY_2027-01-01.md). It records the current M2 checkout root and source/project paths, the exact USER32 probe publish path/hash, M2 profile and TEMP directories, retained qualification ciphertext and Results/Results-v2 evidence paths, and the approved M2 production custody/Trust paths with their provisioning status.
+
+**Handoff rule:** read the registry before proposing commands or asking for path details. Do not ask the operator to repeat a path already captured. Keep observed paths separate from approved design-only paths and historical locations. The old `T:\\MysticOs Máy 2\\ui\\command-center` workspace is historical for the 2026-12-28 XSMB task; the 2027-01-01 P1-A2 publish command used `T:\\MysticOS`. M1 paths must never be assumed to exist on M2. M2's official production Data Root remains unconfirmed and must be discovered read-only rather than inferred from the M1 Data Root.
+
+The registry does not authorize creating directories, changing ACLs, provisioning production keys, installing/starting services, or invoking Stage 2 runtime. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
