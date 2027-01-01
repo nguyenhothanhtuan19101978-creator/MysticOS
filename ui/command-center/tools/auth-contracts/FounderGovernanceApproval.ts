@@ -73,6 +73,22 @@ export interface FounderGovernanceApprovalStore {
   create(record: FounderGovernanceApprovalRecord): boolean | Promise<boolean>;
 }
 
+/**
+ * Persistent one-time approval ledger used by the later enforcement tranche.
+ * get() is read-only; consumeOnce() atomically marks a valid, unexpired record
+ * as consumed and returns the stored immutable approval.
+ */
+export interface FounderGovernanceApprovalLedger
+  extends FounderGovernanceApprovalStore {
+  get(approvalId: string): FounderGovernanceApprovalRecord | null;
+  consumeOnce(
+    approvalId: string,
+    nonce: string,
+    now: number,
+  ): FounderGovernanceApprovalRecord | null;
+  close(): void;
+}
+
 export function validateFounderGovernancePolicyRevision(
   value: unknown,
 ): asserts value is string {
