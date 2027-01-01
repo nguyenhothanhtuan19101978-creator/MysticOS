@@ -99,6 +99,9 @@ if (args.Length == 1 && args[0] == "--windows-worker-lsa-api-smoke")
 if (args.Length == 1 && args[0] == "--windows-worker-lsa-secret-interop-probe")
     return WindowsWorkerTokenProvider.RunCredentialSecretInteropProbe();
 
+if (args.Length == 1 && args[0] == "--windows-worker-credential-bootstrap-dpapi")
+    return WindowsWorkerCredentialStore.BootstrapDpapiFromInteractivePrompt();
+
 if (args.Length == 1 && args[0] == "--windows-worker-credential-migrate-lsa-to-dpapi")
     return WindowsWorkerCredentialStore.MigrateExistingLsaSecretToDpapi();
 
