@@ -98,7 +98,7 @@ function Get-TechnicalMapGovernanceBoundaryEvidence {
     $Catalog = @(Get-TechnicalMapGovernanceBoundaryCatalog)
     $IntentIds = @(
         foreach ($BoundaryText in @($RequiredBoundaries)) {
-            if ($BoundaryText -match "^\\s*(RB-\\d{2})\\b") {
+            if ($BoundaryText -match "^\s*(RB-\d{2})\b") {
                 $Matches[1]
             }
         }
