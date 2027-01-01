@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Discovery baseline — not an enforcement implementation**
+- Status: **Discovery baseline + observational resolver; local gate verification pending**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -196,7 +196,29 @@ Required proof:
 
 Initial disposition: **FOUND — REVIEW_REQUIRED**. Policy documentation is not runtime enforcement.
 
-## 4. Global anti-inflation rules
+## 4. Resolver implementation contract
+
+The Technical Map now has a separate resolver in `tools/technical-map/governance-boundaries.ps1` and an initially empty registry at `docs/architecture/FOUNDER-INTENT-GOVERNANCE-EVIDENCE.json`.
+
+Boundary-specific evidence kinds are required before a registry record can become TRACEABLE:
+
+| Boundary | Required evidence kinds |
+|---|---|
+| RB-01 | approval, decision-gate |
+| RB-02 | approval, security-state |
+| RB-03 | approval, scope-record |
+| RB-04 | provenance |
+| RB-05 | automation-criteria, recovery |
+| RB-06 | approval, data-integrity, recovery |
+| RB-07 | approval, recovery |
+
+A record must also bind source paths, positive and negative test paths, a declared scope, and a baseline commit. The baseline must be an ancestor of the current HEAD, and the referenced evidence paths must be unchanged between that baseline and HEAD and clean in the working tree. This permits unrelated documentation commits without allowing changed evidence files to inherit stale traceability.
+
+VERIFIED additionally requires `VerificationPassed=true` and at least one existing runtime-evidence path. The flag is a recorded verification assertion, not cryptographic attestation; reviewers must inspect the referenced evidence and scope before adding or approving a record. The empty registry intentionally promotes no boundary beyond candidate discovery.
+
+The focused resolver test script is `tools/technical-map/governance-boundaries.tests.ps1`; `audit-preview.ps1` invokes it in a child Windows PowerShell process.
+
+## 5. Global anti-inflation rules
 
 1. Governance evidence is independent from A.2 Architecture Evidence.
 2. No boundary becomes VERIFIED from source discovery, comments, documentation, build success, or a single positive test.
@@ -207,7 +229,7 @@ Initial disposition: **FOUND — REVIEW_REQUIRED**. Policy documentation is not 
 7. Any uninspected execution path, unavailable artifact, or unbounded dependency remains UNKNOWN.
 8. A governance boundary's VERIFIED state does not activate Founder Intent or grant runtime authority.
 
-## 5. Implementation sequence
+## 6. Implementation sequence
 
 1. Add a dedicated Governance Boundary Evidence model and resolver without changing A.2 architecture discovery.
 2. Keep the source of boundary IDs and wording in `FOUNDER-INTENT.md`; do not duplicate mutable intent text.
@@ -217,6 +239,6 @@ Initial disposition: **FOUND — REVIEW_REQUIRED**. Policy documentation is not 
 6. Run audit-preview and targeted Technical Map tests; preserve the real map integrity check.
 7. Do not claim COVERED until the exact per-boundary verification criteria are met.
 
-## 6. Current decision
+## 7. Current decision
 
 This document records the discovery baseline and proof requirements only. It does not claim any RB is VERIFIED. The Technical Map must continue to report unresolved governance boundaries as REVIEW_REQUIRED or GAP according to the evidence state. Founder Intent remains human-owned and DEFINED unless the Founder separately decides otherwise.
