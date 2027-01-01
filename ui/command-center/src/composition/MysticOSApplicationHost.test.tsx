@@ -18,14 +18,18 @@ vi.mock("../App", () => ({
 vi.mock("../features/zalo-auth/ZaloLoginControl", () => ({
   ZaloLoginControl: (props: {
     onFounderAuthenticated?: () => void;
+    onFounderSessionEnding?: () => void;
     onFounderSessionEnded?: () => void;
   }) => (
     <div>
       <button type="button" onClick={props.onFounderAuthenticated}>
         Simulate Founder authentication
       </button>
+      <button type="button" onClick={props.onFounderSessionEnding}>
+        Begin Founder session end
+      </button>
       <button type="button" onClick={props.onFounderSessionEnded}>
-        Simulate Founder session end
+        Complete Founder session end
       </button>
     </div>
   ),
@@ -83,6 +87,28 @@ describe("MysticOSApplicationHost", () => {
 
     expect(
       await screen.findByText("Founder bootstrap gate rejected the context"),
+    ).toBeTruthy();
+    expect(lifecycleMocks.shutdown).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Protected MysticOS application")).toBeNull();
+  });
+
+
+  it("hides the protected application as soon as the Founder session starts ending", async () => {
+    render(<MysticOSApplicationHost />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Simulate Founder authentication" }),
+    );
+    expect(
+      await screen.findByText("Protected MysticOS application"),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Begin Founder session end" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Đang khóa phiên Founder" }),
     ).toBeTruthy();
     expect(lifecycleMocks.shutdown).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Protected MysticOS application")).toBeNull();
