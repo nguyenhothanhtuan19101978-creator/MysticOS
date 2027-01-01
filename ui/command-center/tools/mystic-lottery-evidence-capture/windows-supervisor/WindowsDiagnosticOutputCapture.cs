@@ -121,6 +121,15 @@ internal sealed class WindowsDiagnosticOutputCapture : IDisposable
             !childOutput.Text.Contains(StdinEofMarker, StringComparison.Ordinal))
             throw new InvalidOperationException("USER32_STAGE2_STANDARD_HANDLE_PIPE_ROUNDTRIP_MISMATCH");
 
+        var tokenApiOutput = RunCreateProcessWithTokenChildSmoke();
+        if (tokenApiOutput.Truncated ||
+            tokenApiOutput.TotalBytes != tokenApiOutput.CapturedBytes ||
+            !tokenApiOutput.Text.Contains(StdoutMarker, StringComparison.Ordinal) ||
+            !tokenApiOutput.Text.Contains(StderrMarker, StringComparison.Ordinal) ||
+            !tokenApiOutput.Text.Contains(StdinEofMarker, StringComparison.Ordinal))
+            throw new InvalidOperationException("USER32_STAGE2_CREATEPROCESSWITHTOKEN_PIPE_ROUNDTRIP_MISMATCH");
+
+        Console.WriteLine("USER32_STAGE2_CREATEPROCESSWITHTOKENW_STD_HANDLES=PASS");
         Console.WriteLine("USER32_STAGE2_OUTPUT_CAPTURE_BOUND=PASS");
         Console.WriteLine("USER32_STAGE2_ANONYMOUS_STANDARD_HANDLES=PASS");
         Console.WriteLine("USER32_STAGE2_STANDARD_HANDLE_CLOSE_IDEMPOTENT=PASS");
@@ -323,6 +332,133 @@ internal sealed class WindowsDiagnosticOutputCapture : IDisposable
             }
         }
     }
+
+    private static WindowsDiagnosticOutputResult RunCreateProcessWithTokenChildSmoke()
+    {
+        using var capture = new WindowsDiagnosticOutputCapture();
+        const uint tokenAccess = 0x0001 | 0x0002 | 0x0008; // TOKEN_ASSIGN_PRIMARY | TOKEN_DUPLICATE | TOKEN_QUERY
+        if (!OpenProcessToken(Native.GetCurrentProcess(), tokenAccess, out var currentToken))
+            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CURRENT_TOKEN_OPEN_FAILED");
+        using (currentToken)
+        {
+            var applicationPath = Environment.ProcessPath
+                ?? throw new InvalidOperationException("USER32_STAGE2_CAPTURE_SMOKE_PROCESS_PATH_UNAVAILABLE");
+            var commandLineArguments = new List<string> { QuoteCommandLineArgument(applicationPath) };
+            if (StringComparer.OrdinalIgnoreCase.Equals(
+                    Path.GetFileNameWithoutExtension(applicationPath), "dotnet"))
+            {
+                var entryAssemblyPath = Assembly.GetEntryAssembly()?.Location;
+                if (string.IsNullOrWhiteSpace(entryAssemblyPath) || !File.Exists(entryAssemblyPath))
+                    throw new InvalidOperationException("USER32_STAGE2_CAPTURE_SMOKE_ENTRY_ASSEMBLY_UNAVAILABLE");
+                commandLineArguments.Add(QuoteCommandLineArgument(entryAssemblyPath));
+            }
+            commandLineArguments.Add(ChildSmokeSwitch);
+
+            var commandLine = new StringBuilder(string.Join(" ", commandLineArguments));
+            var startup = new StartupInfo
+            {
+                Size = Marshal.SizeOf<StartupInfo>(),
+                Flags = StartfUseStdHandles,
+                StdInput = capture.StandardInputHandle,
+                StdOutput = capture.StandardOutputHandle,
+                StdError = capture.StandardOutputHandle
+            };
+
+            SafeKernelHandle? childProcess = null;
+            SafeKernelHandle? childThread = null;
+            Task<WindowsDiagnosticOutputResult>? outputReadTask = null;
+            try
+            {
+                if (!Native.CreateProcessWithTokenW(
+                        currentToken, 0, applicationPath, commandLine, CreateSuspended,
+                        IntPtr.Zero, Environment.CurrentDirectory, ref startup,
+                        out var processInformation))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_CREATE_FAILED");
+
+                childProcess = new SafeKernelHandle(processInformation.Process);
+                childThread = new SafeKernelHandle(processInformation.Thread);
+
+                capture.CloseParentChildHandles();
+                outputReadTask = capture.ReadOutputAsync();
+
+                var previousSuspendCount = Native.ResumeThread(childThread);
+                if (previousSuspendCount == uint.MaxValue)
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_RESUME_FAILED");
+                if (previousSuspendCount != 1)
+                    throw new InvalidOperationException(
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_SUSPEND_COUNT_INVALID");
+
+                childThread.Dispose();
+                childThread = null;
+
+                var waitResult = Native.WaitForSingleObject(childProcess, 10_000);
+                if (waitResult == WaitTimeout)
+                {
+                    if (!Native.TerminateProcess(childProcess, 0xE008))
+                        throw new Win32Exception(Marshal.GetLastWin32Error(),
+                            "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_TIMEOUT_TERMINATION_FAILED");
+                    if (Native.WaitForSingleObject(childProcess, 5_000) != WaitObject0)
+                        throw new TimeoutException(
+                            "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_TERMINATION_UNOBSERVED");
+                    throw new TimeoutException("USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_TIMEOUT");
+                }
+
+                if (waitResult != WaitObject0)
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_WAIT_FAILED");
+                if (!Native.GetExitCodeProcess(childProcess, out var exitCode))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_EXIT_CODE_QUERY_FAILED");
+                if (exitCode != 0)
+                    throw new InvalidOperationException(
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_EXIT_NONZERO:" + exitCode);
+
+                return (outputReadTask ?? throw new InvalidOperationException(
+                    "USER32_STAGE2_CREATEPROCESSWITHTOKEN_OUTPUT_READER_NOT_STARTED"))
+                    .WaitAsync(TimeSpan.FromSeconds(5))
+                    .GetAwaiter()
+                    .GetResult();
+            }
+            finally
+            {
+                try
+                {
+                    if (childProcess is not null)
+                    {
+                        var childWait = Native.WaitForSingleObject(childProcess, 0);
+                        if (childWait == WaitTimeout)
+                        {
+                            if (!Native.TerminateProcess(childProcess, 0xE009))
+                                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                                    "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_CLEANUP_TERMINATION_FAILED");
+                            if (Native.WaitForSingleObject(childProcess, 5_000) != WaitObject0)
+                                throw new TimeoutException(
+                                    "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_CLEANUP_UNOBSERVED");
+                        }
+                        else if (childWait != WaitObject0)
+                        {
+                            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                                "USER32_STAGE2_CREATEPROCESSWITHTOKEN_CHILD_CLEANUP_WAIT_FAILED");
+                        }
+                    }
+                }
+                finally
+                {
+                    childThread?.Dispose();
+                    childProcess?.Dispose();
+                    capture.CloseParentChildHandles();
+                }
+            }
+        }
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool OpenProcessToken(
+        IntPtr processHandle, uint desiredAccess, out SafeKernelHandle tokenHandle);
 
     private static string QuoteCommandLineArgument(string value) => "\"" + value + "\"";
 
