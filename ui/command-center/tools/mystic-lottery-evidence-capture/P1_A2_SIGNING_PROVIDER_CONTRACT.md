@@ -725,6 +725,21 @@ No production custody ACL, production key, production service, named pipe, or de
 
 This qualification does not prove production key custody, production signing, production service installation/start, named-pipe authentication, deployment activation, or production acceptance.
 
+### Separate sealed-evidence read-denial probe — interactive credential token — PASS
+
+After the Batch Logon qualification above, a separate qualification-only process was launched under a newly created temporary local `MysticLotteryWorker` account using credential-based process creation with `LoadUserProfile=True`. This was an interactive credential process token; it was **not** a Task Scheduler Password-logon task and does not replace or extend the Batch Logon evidence above.
+
+- Temporary Worker SID: `S-1-5-21-3057113196-2164262938-3280137893-1029`.
+- Membership check: BUILTIN\\Users present; Administrators absent.
+- The loaded-profile Worker process attempted to read the sealed `Results-v2\\Broker\\broker.result.txt` and `Results-v2\\Supervisor\\supervisor.result.txt` files.
+- Both read attempts returned the expected Windows Access Denied result, and the process emitted:
+  - `P1A2_WORKER_BROKER_EVIDENCE_READ_DENIAL=PASS`
+  - `P1A2_WORKER_SUPERVISOR_EVIDENCE_READ_DENIAL=PASS`
+  - `P1A2_WORKER_SEALED_EVIDENCE_NEGATIVE_READ=PASS`
+- The operator wrapper reported `WORKER_TEMP_ACCOUNT_CLEANUP=PASS` and `P1A2_WORKER_PROBE_AND_CLEANUP=PASS`. The temporary account was removed; no production identity, user-right assignment, ACL, sealed evidence, or profile belonging to Broker/Supervisor was changed.
+
+This additional run proves only the two sealed-evidence read denials for the exact temporary interactive Worker token. It does not qualify the production Worker token, the Batch Logon token's sealed-evidence access, or the complete production privilege set. The separate Batch Logon result above remains scoped to its own six markers and preserved evidence.
+
 **Worker batch-logon qualification disposition:** PASS for the exact tested identity-boundary checks and preserved evidence above. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
 ## 20. M1 Windows USER32 initialization Stage 2 — build PASS; runtime NOT RUN
@@ -847,11 +862,23 @@ Both sealed files had owner BUILTIN\Administrators, AreAccessRulesProtected=True
 
 The operator final audit returned P1A2_IDENTITY_BOUNDARY_CLEANUP=PASS, with TemporaryServicesAbsent=True, BrokerProfilePreserved=True, SupervisorProfilePreserved=True, SealedEvidenceHashesVerified=True, SealedFileDaclsVerified=True, OldResultsDirectoryPreserved=True, and ResultsV2Preserved=True.
 
+### Live opposing-identity sealed-evidence read-denial probes — PASS
+
+After sealing and independently verifying the Results-v2 SHA-256 manifest and file DACLs, the operator ran separate read-denial probes under the three identities:
+
+- Broker identity attempting to read the sealed Supervisor result: actual Windows Access Denied; `P1A2_BROKER_SEALED_EVIDENCE_NEGATIVE_READ=PASS`.
+- Supervisor identity attempting to read the sealed Broker result: actual Windows Access Denied; `P1A2_SUPERVISOR_SEALED_EVIDENCE_NEGATIVE_READ=PASS`.
+- Temporary standard-user Worker identity attempting to read both sealed results: both attempts returned actual Windows Access Denied; `P1A2_WORKER_BROKER_EVIDENCE_READ_DENIAL=PASS`, `P1A2_WORKER_SUPERVISOR_EVIDENCE_READ_DENIAL=PASS`, and `P1A2_WORKER_SEALED_EVIDENCE_NEGATIVE_READ=PASS`.
+
+The Worker run used a temporary local account with SID `S-1-5-21-3057113196-2164262938-3280137893-1029`, confirmed BUILTIN\\Users membership and no Administrators membership, and launched the probe with a loaded user profile. The wrapper reported `WORKER_TEMP_ACCOUNT_CLEANUP=PASS` and `P1A2_WORKER_PROBE_AND_CLEANUP=PASS`; the temporary account was removed. This was a credential-based interactive process token, not a Batch Logon task. It is a distinct test from the Batch Logon qualification recorded in §19.
+
+The sealed files, hash manifest, file owners and protected DACLs were not changed by the negative-read probes. No ACL was loosened to run them. These live checks supplement the role-specific DACL inspection; they do not qualify production service or Worker tokens.
+
 ### Scope and disposition
 
-This qualification establishes the tested M2 Broker and Supervisor identity, non-administrator token, loaded profile, DPAPI CurrentUser behavior, protected-ciphertext read boundary, result-file creation under the approved explicit ACL, post-stop sealing, evidence hashes, and temporary-service cleanup.
+This qualification establishes the tested M2 Broker and Supervisor identity, non-administrator token, loaded profile, DPAPI CurrentUser behavior, protected-ciphertext read boundary, result-file creation under the approved explicit ACL, post-stop sealing, evidence hashes, temporary-service cleanup, and the three live sealed-evidence negative-read checks for the exact tested identities.
 
-The exclusion of the opposite service and Worker is enforced by the observed role-specific directory/file DACLs; a separate live read-denial attempt under those identities was not run during this rerun. The result-evidence sealing workflow is qualification-only and does not establish production broker lifecycle, P1-A2 named-pipe authentication, host binding, production key custody/trust provisioning, production signing, deployment activation, or production acceptance. F3/F4 remain DEFERRED. The separate Worker Batch Logon qualification in §19 remains limited to its exact tested identity-boundary checks.
+The result-evidence sealing workflow and negative-read probes are qualification-only. They do not establish production broker lifecycle, P1-A2 named-pipe authentication, host binding, production key custody/trust provisioning, production signing, deployment activation, or production acceptance. F3/F4 remain DEFERRED. The separate Worker Batch Logon qualification in §19 remains limited to its exact tested identity-boundary checks; the interactive Worker run above does not replace or extend it.
 
-**M2 result-evidence ACL remediation and Broker/Supervisor requalification disposition:** PASS for the exact execution and evidence above. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+**M2 result-evidence ACL remediation, Broker/Supervisor requalification, and sealed-evidence negative-read disposition:** PASS for the exact executions and evidence above. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
