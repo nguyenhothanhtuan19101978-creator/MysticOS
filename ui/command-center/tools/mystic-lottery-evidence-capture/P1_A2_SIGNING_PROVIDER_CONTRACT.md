@@ -882,3 +882,18 @@ The result-evidence sealing workflow and negative-read probes are qualification-
 
 **M2 result-evidence ACL remediation, Broker/Supervisor requalification, and sealed-evidence negative-read disposition:** PASS for the exact executions and evidence above. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
+
+
+## 22. M2 USER32 Stage 2 probe republish — publish PASS; runtime NOT RUN
+
+**Execution date:** 2027-01-01. The operator-designated M2 environment synchronized `main` by fast-forward to `318bb0bf586ec4f0a3d01db906a9a3b5634d1db8` and published the standalone `windows-user32-init-probe` project successfully. The resulting M2 TEMP artifact is:
+
+- Path: `C:\\Users\\PC\\AppData\\Local\\Temp\\MysticOS-Stage2-ReadOnlyMetadata-6ed050ec28fe4e7a90ff45b1f5aaa418\\WindowsUser32InitProbe.exe`
+- SHA-256: `640E24A5AB66FEE7E2EA8FFABA362D9D2470473CA32EF78383E715AA41096684`
+- Markers: `P1A2_STAGE2_PROBE_PUBLISH=PASS`; `USER32_RUNTIME=NOT_RUN; CHILD_CREATED=NO`.
+
+The preceding M2 service inventory reported `MysticOSSupervisor` as NOT_INSTALLED. The previous metadata attempt failed because the old M1-specific TEMP artifact under `C:\\Users\\Admin\\AppData\\Local\\Temp\\MysticOS-Stage2-Build-a4e6c72` was absent. The fresh M2 publish resolves only the missing-artifact input; it does not establish DACL access, MIC, Worker effective access, or USER32 initialization.
+
+No Supervisor service was installed or started; no child was created; no ACL, account, credential, user-right assignment, or production deployment state was changed. The exact M2 checkpoint and next read-only gates are recorded in [P1_A2_M2_USER32_STAGE2_PROBE_PUBLISH_2027-01-01.md](./P1_A2_M2_USER32_STAGE2_PROBE_PUBLISH_2027-01-01.md).
+
+**M2 Stage 2 disposition:** probe publish PASS only; DACL/MIC and restricted Worker-token AccessCheck pending; runtime NOT RUN. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
