@@ -43,6 +43,12 @@ try {
     git -C $Root commit -m "baseline evidence" -q
     $Baseline = (git -C $Root rev-parse HEAD).Trim()
 
+    $RegistryPath = Join-Path $Root "governance-evidence.json"
+    [System.IO.File]::WriteAllText($RegistryPath, '{"SchemaVersion":1,"Records":[]}')
+    $RequiredBoundaries = @($Catalog | ForEach-Object { "$($_.ID) $($_.Name): test boundary" })
+    $ResolvedCatalog = @(Get-TechnicalMapGovernanceBoundaryEvidence -RepoRoot $Root -CurrentCommit $Baseline -RegistryPath $RegistryPath -RequiredBoundaries $RequiredBoundaries)
+    Assert-TechnicalMapTest "Empty registry resolves seven boundaries as UNKNOWN" ($ResolvedCatalog.Count -eq 7 -and @($ResolvedCatalog | Where-Object { $_.State -ne "UNKNOWN" }).Count -eq 0)
+
     $Candidate = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $Root -CurrentCommit $Baseline -Record $null -CandidatePaths @("src/authority.cs")
     Assert-TechnicalMapTest "Candidate source is FOUND, not VERIFIED" ($Candidate.State -eq "FOUND")
 
@@ -59,6 +65,11 @@ try {
     }
     $Traceable = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $Root -CurrentCommit $Baseline -Record $Record -CandidatePaths @("src/authority.cs") -RequiredEvidenceKinds @("approval")
     Assert-TechnicalMapTest "Current source and positive/negative tests are TRACEABLE" ($Traceable.State -eq "TRACEABLE")
+
+    $Record.EvidenceByKind = [pscustomobject]@{}
+    $MissingRequiredEvidence = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $Root -CurrentCommit $Baseline -Record $Record -CandidatePaths @("src/authority.cs") -RequiredEvidenceKinds @("approval")
+    Assert-TechnicalMapTest "Missing boundary-specific evidence cannot be TRACEABLE" ($MissingRequiredEvidence.State -eq "FOUND")
+    $Record.EvidenceByKind = [pscustomobject]@{ approval = @("evidence/approval.txt") }
 
     $Record.VerificationPassed = $true
     $Record.RuntimeEvidencePaths = @("evidence/runtime.log")
