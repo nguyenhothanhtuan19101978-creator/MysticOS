@@ -37,7 +37,24 @@ function Get-TechnicalMapGovernanceEvidenceState {
     $PositiveTests = @(Test-TechnicalMapGovernancePaths -RepoRoot $RepoRoot -Paths $Record.PositiveTestPaths)
     $NegativeTests = @(Test-TechnicalMapGovernancePaths -RepoRoot $RepoRoot -Paths $Record.NegativeTestPaths)
     $RuntimeEvidence = @(Test-TechnicalMapGovernancePaths -RepoRoot $RepoRoot -Paths $Record.RuntimeEvidencePaths)
-    $BaselineMatches = (-not [string]::IsNullOrWhiteSpace([string]$CurrentCommit) -and [string]$Record.BaselineCommit -eq $CurrentCommit)
+    $BaselineMatches = $false
+    if (
+        -not [string]::IsNullOrWhiteSpace([string]$Record.BaselineCommit) -and
+        -not [string]::IsNullOrWhiteSpace($CurrentCommit) -and
+        $SourcePaths.Count -gt 0 -and
+        $PositiveTests.Count -gt 0 -and
+        $NegativeTests.Count -gt 0
+    ) {
+        $BaselineCheck = @(
+            git -C $RepoRoot merge-base --is-ancestor $Record.BaselineCommit $CurrentCommit 2>$null
+        )
+        $BaselineIsAncestor = ($LASTEXITCODE -eq 0)
+        if ($BaselineIsAncestor) {
+            $EvidencePaths = @($SourcePaths + $PositiveTests + $NegativeTests + $RuntimeEvidence)
+            git -C $RepoRoot diff --quiet $Record.BaselineCommit $CurrentCommit -- $EvidencePaths 2>$null
+            $BaselineMatches = ($LASTEXITCODE -eq 0)
+        }
+    }
     $ScopePresent = -not [string]::IsNullOrWhiteSpace([string]$Record.Scope)
     $Traceable = ($Record.TraceabilityConfirmed -eq $true -and $SourcePaths.Count -gt 0 -and $PositiveTests.Count -gt 0 -and $NegativeTests.Count -gt 0 -and $ScopePresent -and $BaselineMatches)
 
