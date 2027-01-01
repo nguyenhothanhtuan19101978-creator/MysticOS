@@ -1,4 +1,5 @@
 import { generateKeyPairSync, sign as signBytes, type KeyObject } from "node:crypto";
+import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 import {
   FOUNDER_GOVERNANCE_APPROVAL_CANONICALIZATION_VERSION,
@@ -41,6 +42,17 @@ describe("FounderGovernanceApprovalVerifier", () => {
     const privateKeyVerifier = new FounderGovernanceApprovalVerifier({ resolve: async () => keys.privateKey });
     const record = createSignedRecord(keys.privateKey);
     await expect(verifier.verifyRecord(record)).resolves.toBe(true);
+    const payload = Buffer.from("cross-realm-founder-approval");
+    const signature = signBytes(null, payload, keys.privateKey);
+    const foreignPayload = runInNewContext("Uint8Array.from(values)", {
+      values: Array.from(payload),
+    }) as Uint8Array;
+    const foreignSignature = runInNewContext("Uint8Array.from(values)", {
+      values: Array.from(signature),
+    }) as Uint8Array;
+    await expect(
+      verifier.verify("founder-key-01", foreignPayload, foreignSignature),
+    ).resolves.toBe(true);
     await expect(privateKeyVerifier.verifyRecord(record)).resolves.toBe(false);
     await expect(verifier.verifyRecord({ ...record, action: "RUNTIME.DELETE" })).resolves.toBe(false);
     await expect(verifier.verifyRecord({ ...record, signingKeyId: "untrusted-key" })).resolves.toBe(false);
