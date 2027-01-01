@@ -47,11 +47,14 @@ describe("FounderGovernanceApprovalVerifier", () => {
 
   it("rejects malformed records, non-canonical signatures, and unavailable key resolution", async () => {
     const keys = generateKeyPairSync("ed25519");
-    const verifier = new FounderGovernanceApprovalVerifier({ resolve: async () => null });
+    const trusted = new FounderGovernanceApprovalVerifier({ resolve: async () => keys.publicKey });
+    const unavailable = new FounderGovernanceApprovalVerifier({ resolve: async () => null });
     const record = createSignedRecord(keys.privateKey);
-    await expect(verifier.verifyRecord(null)).resolves.toBe(false);
-    await expect(verifier.verifyRecord({ ...record, signature: "A".repeat(86) })).resolves.toBe(false);
-    await expect(verifier.verifyRecord({ ...record, expiresAt: NOW + 60_001 })).resolves.toBe(false);
-    await expect(verifier.verifyRecord({ ...record, unexpected: true })).resolves.toBe(false);
+    await expect(unavailable.verifyRecord(null)).resolves.toBe(false);
+    await expect(trusted.verifyRecord({ ...record, signature: "A".repeat(86) })).resolves.toBe(false);
+    await expect(trusted.verifyRecord({ ...record, expiresAt: NOW + 60_001 })).resolves.toBe(false);
+    await expect(trusted.verifyRecord({ ...record, approvalId: "------------------------------------" })).resolves.toBe(false);
+    await expect(trusted.verifyRecord({ ...record, unexpected: true })).resolves.toBe(false);
+    await expect(trusted.verifyRecord(record)).resolves.toBe(true);
   });
 });
