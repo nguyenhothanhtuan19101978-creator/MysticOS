@@ -27,7 +27,8 @@ try {
         "src/authority.cs",
         "tests/authority.positive.test.ps1",
         "tests/authority.negative.test.ps1",
-        "evidence/runtime.log"
+        "evidence/runtime.log",
+        "evidence/approval.txt"
     )
     foreach ($File in $Files) {
         $FullPath = Join-Path $Root $File
@@ -54,8 +55,9 @@ try {
         PositiveTestPaths = @("tests/authority.positive.test.ps1")
         NegativeTestPaths = @("tests/authority.negative.test.ps1")
         RuntimeEvidencePaths = @()
+        EvidenceByKind = [pscustomobject]@{ approval = @("evidence/approval.txt") }
     }
-    $Traceable = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $Root -CurrentCommit $Baseline -Record $Record -CandidatePaths @("src/authority.cs")
+    $Traceable = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $Root -CurrentCommit $Baseline -Record $Record -CandidatePaths @("src/authority.cs") -RequiredEvidenceKinds @("approval")
     Assert-TechnicalMapTest "Current source and positive/negative tests are TRACEABLE" ($Traceable.State -eq "TRACEABLE")
 
     $Record.VerificationPassed = $true
