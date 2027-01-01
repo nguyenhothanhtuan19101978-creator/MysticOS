@@ -940,7 +940,7 @@ The relevant source facts are:
 | C — Add an independent standalone authentication endpoint/page before SPA bootstrap | Authenticate outside the main SPA, then redirect to the SPA with a server-issued session. | Separates authentication presentation from operational app startup. | Introduces or changes browser routes, origin/cookie/CSRF behavior, edge routing, redirect validation, and deployment dependencies. Production API routes are currently denied. | Separate route/security design and explicit approval required; not selected. |
 | D — Start Genesis without a valid Founder context or synthesize a default `EVIDENCE_READ` context | Permit Council/Genesis startup while Founder authentication is absent, or create a context to satisfy the gate. | Avoids the visible startup failure. | Bypasses the existing authentication prerequisite, turns a missing identity/session into apparent authority, and conflicts with the fail-closed boundary and RB-01. | Rejected as an unsafe workaround; must not be implemented. |
 
-**Candidate sequence for Founder consideration — Option B**
+**Approved sequence — Option B (Founder decision 2027-01-01)**
 
 The Founder approved this ordering on 2027-01-01. Implementation is limited to the decision record above:
 
@@ -952,7 +952,7 @@ The Founder approved this ordering on 2027-01-01. Implementation is limited to t
 6. Mount operational application surfaces only after the protected stage reports success. Failed authentication or failed Genesis leaves the shell in a non-operational state.
 7. Keep production enablement blocked until Founder Auth/Zalo authority wiring, server data stores, routes, edge policy, staging evidence, and a separate explicit production approval are complete.
 
-No change to the current SPA bootstrap, `FounderAuthenticationRuntime`, `ZaloLoginControl`, Genesis lifecycle, or route inventory is authorized by recording this candidate.
+This candidate statement alone did not authorize a source change. The explicit Founder decision recorded below supersedes that limitation and authorizes the bounded Option B application-composition implementation.
 
 **B. Minimum evidence package for actual static-only edge verification**
 
@@ -1021,6 +1021,7 @@ The Founder-approved Option B application-composition change is committed direct
 | `0a6d1d6252368aa770dc343725f179650354f349` | Preserve logout outcome on the locked shell instead of immediately reloading the page. |
 | `f687b3da5dcbe48a83d79dcebe3d42f8a3b6c346` | Complete session-end state typing and connect the pre-authentication session callbacks. |
 | `d54ddea93dd6eee432b77027b62e41f8d23ee17c` | Keep a Zalo-only pre-authentication session end from loading protected shutdown modules; add regression coverage. |
+| `10d307e148a16818171a5f7ed545b36f60da9870` | Prevent a second Founder login action while the current Founder session is active; extend the login regression tests. |
 
 **Implemented composition**
 
@@ -1043,6 +1044,7 @@ The Founder-approved Option B application-composition change is committed direct
 - `src/features/zalo-auth/ZaloLoginControl.tsx`
 - `src/composition/MysticOSApplicationHost.test.tsx`
 - `src/composition/FounderApplicationBootstrapGate.test.ts`
+- `src/features/zalo-auth/ZaloLoginControl.test.tsx`
 
 **Scope verification by source inspection**
 
