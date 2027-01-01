@@ -2625,3 +2625,9 @@ Source added on `main`:
 The source requires an existing local `MysticLotteryWorker` account, existing protected credential directory, elevated Administrator context, and an interactive non-redirected console. It reads the password without echo, verifies `LOGON32_LOGON_BATCH`, protects the bytes with DPAPI LocalMachine, validates the existing directory/file ACL policy, refuses overwrite, publishes ciphertext atomically, and performs DPAPI readback/constant-time comparison. It does not create the account, change its password, grant user rights, create directories, mutate directory ACLs, install/start the service, or provision Trust.
 
 This is a source checkpoint only. Release build and targeted review remain pending. M2 still has no Worker account, credential directory/file, or installed Supervisor service. Do not run the bootstrap command until prerequisites are separately authorized and established. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+## 2027-01-01 — P1-A2 direct DPAPI bootstrap build/review checkpoint
+
+M2 Release build reported PASS: 0 warnings, 0 errors, 4.03 seconds. Targeted source review confirms secure interactive password entry, existing-account resolution, Batch Logon validation, DPAPI LocalMachine protection, exact file ACL validation, no-overwrite publication, and readback verification. No dedicated C# test project exists under the Windows Supervisor source tree, so build PASS is not runtime qualification.
+
+Production bootstrap, account creation, credential file write, service installation/start, and Trust provisioning were NOT RUN. The Worker account and credential directory remain unprovisioned in the last inventory. Before provisioning, the account creation/password and Batch Logon right must be approved as a separate lifecycle step. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
