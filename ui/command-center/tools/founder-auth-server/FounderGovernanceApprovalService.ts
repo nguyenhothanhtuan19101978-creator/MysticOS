@@ -16,6 +16,7 @@ import {
   type FounderGovernanceApprovalSigner,
   type FounderGovernanceApprovalStore,
   type FounderGovernanceApprovalUnsignedRecord,
+  hasFounderGovernanceControlCharacters,
   validateFounderGovernancePolicyRevision,
 } from "../auth-contracts/FounderGovernanceApproval.js";
 
@@ -41,7 +42,10 @@ export interface FounderGovernanceApprovalServiceOptions {
  * an in-memory fallback is deliberately not provided.
  */
 export class FounderGovernanceApprovalService {
-  private readonly sessions: Pick<FounderAuthenticationSessionService, "resolve">;
+  private readonly sessions: Pick<
+    FounderAuthenticationSessionService,
+    "resolve"
+  >;
   private readonly store: FounderGovernanceApprovalStore;
   private readonly signer: FounderGovernanceApprovalSigner;
   private readonly policyRevision: string;
@@ -63,7 +67,10 @@ export class FounderGovernanceApprovalService {
     sessionToken: string,
     intent: FounderGovernanceApprovalIntent,
   ): Promise<FounderGovernanceApprovalRecord | null> {
-    if (typeof sessionToken !== "string" || !SESSION_TOKEN_PATTERN.test(sessionToken)) {
+    if (
+      typeof sessionToken !== "string" ||
+      !SESSION_TOKEN_PATTERN.test(sessionToken)
+    ) {
       return null;
     }
 
@@ -79,33 +86,41 @@ export class FounderGovernanceApprovalService {
       return null;
     }
 
-    let approvalSnapshot: ReturnType<typeof createFounderGovernanceApprovalSnapshot>;
+    let approvalSnapshot: ReturnType<
+      typeof createFounderGovernanceApprovalSnapshot
+    >;
     try {
-      approvalSnapshot = createFounderGovernanceApprovalSnapshot(intent, this.policyRevision);
+      approvalSnapshot = createFounderGovernanceApprovalSnapshot(
+        intent,
+        this.policyRevision,
+      );
     } catch {
       return null;
     }
 
     const expiresAt = approvedAt + FOUNDER_GOVERNANCE_APPROVAL_MAX_LIFETIME_MS;
-    if (!Number.isSafeInteger(expiresAt) || expiresAt <= approvedAt) return null;
+    if (!Number.isSafeInteger(expiresAt) || expiresAt <= approvedAt)
+      return null;
 
-    const unsignedRecord: FounderGovernanceApprovalUnsignedRecord = Object.freeze({
-      schemaVersion: FOUNDER_GOVERNANCE_APPROVAL_SCHEMA_VERSION,
-      approvalId: randomUUID(),
-      founderId: session.founderId,
-      founderSessionId: session.sessionId,
-      action: approvalSnapshot.action,
-      resource: approvalSnapshot.resource,
-      requestDigest: approvalSnapshot.requestDigest,
-      digestAlgorithm: FOUNDER_GOVERNANCE_APPROVAL_DIGEST_ALGORITHM,
-      canonicalizationVersion: FOUNDER_GOVERNANCE_APPROVAL_CANONICALIZATION_VERSION,
-      policyRevision: this.policyRevision,
-      approvedAt,
-      expiresAt,
-      nonce: randomBytes(32).toString("hex"),
-      signatureAlgorithm: FOUNDER_GOVERNANCE_APPROVAL_SIGNATURE_ALGORITHM,
-      signingKeyId: this.signingKeyId,
-    });
+    const unsignedRecord: FounderGovernanceApprovalUnsignedRecord =
+      Object.freeze({
+        schemaVersion: FOUNDER_GOVERNANCE_APPROVAL_SCHEMA_VERSION,
+        approvalId: randomUUID(),
+        founderId: session.founderId,
+        founderSessionId: session.sessionId,
+        action: approvalSnapshot.action,
+        resource: approvalSnapshot.resource,
+        requestDigest: approvalSnapshot.requestDigest,
+        digestAlgorithm: FOUNDER_GOVERNANCE_APPROVAL_DIGEST_ALGORITHM,
+        canonicalizationVersion:
+          FOUNDER_GOVERNANCE_APPROVAL_CANONICALIZATION_VERSION,
+        policyRevision: this.policyRevision,
+        approvedAt,
+        expiresAt,
+        nonce: randomBytes(32).toString("hex"),
+        signatureAlgorithm: FOUNDER_GOVERNANCE_APPROVAL_SIGNATURE_ALGORITHM,
+        signingKeyId: this.signingKeyId,
+      });
 
     let signatureBytes: Uint8Array;
     try {
@@ -146,7 +161,7 @@ export class FounderGovernanceApprovalService {
     });
 
     try {
-      if (!await this.store.create(record)) return null;
+      if (!(await this.store.create(record))) return null;
     } catch {
       return null;
     }
@@ -154,7 +169,9 @@ export class FounderGovernanceApprovalService {
     return record;
   }
 
-  private async resolveSession(token: string): Promise<FounderAuthenticatedSession | null> {
+  private async resolveSession(
+    token: string,
+  ): Promise<FounderAuthenticatedSession | null> {
     try {
       const session = await this.sessions.resolve(token);
       if (
@@ -194,7 +211,7 @@ function validateSignerKeyId(value: unknown): string {
     value.length === 0 ||
     value.length > 128 ||
     value.trim() !== value ||
-    /[\u0000-\u001f\u007f]/u.test(value)
+    hasFounderGovernanceControlCharacters(value)
   ) {
     throw new Error("Invalid Founder governance signing key ID");
   }
