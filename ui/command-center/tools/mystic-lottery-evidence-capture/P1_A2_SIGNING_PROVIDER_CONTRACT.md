@@ -923,10 +923,10 @@ Following the prior source review, Stage 2 preflight was extended in two bounded
 
 ### Probe artifact pinning across hash verification and process creation
 
-- The probe path's directory chain is opened from root to leaf using handles that allow read sharing only. Each opened directory handle is checked for directory type and rejected if it is a reparse point.
+- The probe's containing directory is opened with a handle that allows read sharing only and is checked for directory type and rejected if it is a reparse point. This avoids holding restrictive handles on unrelated ancestor directories.
 - The probe file is opened by handle with read access and read sharing only, and its file attributes are checked through that handle to reject directories and reparse points.
-- SHA-256 is calculated from that same open file handle. The file and all parent-directory handles remain open through the suspended process creation call and are released immediately after the call returns.
-- The restrictive share modes are intended to block write/delete/rename replacement of the file and mutation/rename of its parent path during the verification-to-creation interval. If a conflicting handle prevents acquiring these locks, the operation fails closed before process creation.
+- SHA-256 is calculated from that same open file handle. The file and containing-directory handles remain open through the suspended process creation call and are released immediately after the call returns.
+- The restrictive share modes are intended to block write/delete/rename replacement of the file and mutation/rename of its containing directory during the verification-to-creation interval. If a conflicting handle prevents acquiring either lock, the operation fails closed before process creation.
 - This reduces the path-based hash-to-launch replacement window; it is not a runtime proof that Windows loader behavior or Worker access will succeed. That requires the separately approved Stage 2 runtime, which remains uninvoked.
 
 ### Current evidence boundary
@@ -936,5 +936,5 @@ Following the prior source review, Stage 2 preflight was extended in two bounded
 - No child process was created or resumed by these source changes. USER32 initialization remains untested.
 - No ACL, SACL, owner, service configuration, credential, or user-right assignment was changed. The service was not started and the installed service binary was not replaced by these GitHub source updates.
 
-**Current Stage 2 disposition:** DACL + MIC preflight implemented in source; artifact and parent-path handles pinned through process creation in source; build NOT YET VERIFIED; preflight NOT EXECUTED; runtime NOT RUN. Stage 1 remains CLOSED. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+**Current Stage 2 disposition:** DACL + MIC preflight implemented in source; artifact and containing-directory handles pinned through process creation in source; build NOT YET VERIFIED; preflight NOT EXECUTED; runtime NOT RUN. Stage 1 remains CLOSED. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
