@@ -121,7 +121,32 @@ internal sealed class WindowsDiagnosticOutputCapture : IDisposable
             !childOutput.Text.Contains(StdinEofMarker, StringComparison.Ordinal))
             throw new InvalidOperationException("USER32_STAGE2_STANDARD_HANDLE_PIPE_ROUNDTRIP_MISMATCH");
 
-        var tokenApiOutput = RunCreateProcessWithTokenChildSmoke();
+        try
+        {
+            RunCreateProcessWithTokenBaselineSmoke();
+            Console.WriteLine("USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE=PASS");
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE=FAIL:{error.GetType().Name};" +
+                $"WIN32_ERROR={(error is Win32Exception win32 ? win32.NativeErrorCode : 0)}");
+            return 1;
+        }
+
+        WindowsDiagnosticOutputResult tokenApiOutput;
+        try
+        {
+            tokenApiOutput = RunCreateProcessWithTokenChildSmoke();
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"USER32_STAGE2_CREATEPROCESSWITHTOKEN_STD_HANDLES=FAIL:{error.GetType().Name};" +
+                $"WIN32_ERROR={(error is Win32Exception win32 ? win32.NativeErrorCode : 0)}");
+            return 1;
+        }
+
         if (tokenApiOutput.Truncated ||
             tokenApiOutput.TotalBytes != tokenApiOutput.CapturedBytes ||
             !tokenApiOutput.Text.Contains(StdoutMarker, StringComparison.Ordinal) ||
@@ -329,6 +354,93 @@ internal sealed class WindowsDiagnosticOutputCapture : IDisposable
                     Marshal.FreeHGlobal(handleList);
                 if (attributeList != IntPtr.Zero)
                     Marshal.FreeHGlobal(attributeList);
+            }
+        }
+    }
+
+    private static void RunCreateProcessWithTokenBaselineSmoke()
+    {
+        const uint tokenAccess = 0x0001 | 0x0002 | 0x0008; // TOKEN_ASSIGN_PRIMARY | TOKEN_DUPLICATE | TOKEN_QUERY
+        if (!OpenProcessToken(Native.GetCurrentProcess(), tokenAccess, out var currentToken))
+            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_TOKEN_OPEN_FAILED");
+
+        using (currentToken)
+        {
+            var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            var applicationPath = Path.Combine(systemDirectory, "cmd.exe");
+            if (!File.Exists(applicationPath))
+                throw new FileNotFoundException(
+                    "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_CMD_MISSING", applicationPath);
+
+            var commandLine = new StringBuilder(QuoteCommandLineArgument(applicationPath) + " /c exit 0");
+            var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
+            SafeKernelHandle? childProcess = null;
+            SafeKernelHandle? childThread = null;
+
+            try
+            {
+                if (!Native.CreateProcessWithTokenW(
+                        currentToken, 0, applicationPath, commandLine, CreateSuspended,
+                        IntPtr.Zero, systemDirectory, ref startup, out var processInformation))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_CREATE_FAILED");
+
+                childProcess = new SafeKernelHandle(processInformation.Process);
+                childThread = new SafeKernelHandle(processInformation.Thread);
+
+                var previousSuspendCount = Native.ResumeThread(childThread);
+                if (previousSuspendCount == uint.MaxValue)
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_RESUME_FAILED");
+                if (previousSuspendCount != 1)
+                    throw new InvalidOperationException(
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_SUSPEND_COUNT_INVALID");
+
+                childThread.Dispose();
+                childThread = null;
+
+                var waitResult = Native.WaitForSingleObject(childProcess, 10_000);
+                if (waitResult == WaitTimeout)
+                    throw new TimeoutException("USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_TIMEOUT");
+                if (waitResult != WaitObject0)
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_WAIT_FAILED");
+                if (!Native.GetExitCodeProcess(childProcess, out var exitCode))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_EXIT_CODE_FAILED");
+                if (exitCode != 0)
+                    throw new InvalidOperationException(
+                        "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_EXIT_NONZERO:" + exitCode);
+            }
+            finally
+            {
+                try
+                {
+                    if (childProcess is not null)
+                    {
+                        var waitResult = Native.WaitForSingleObject(childProcess, 0);
+                        if (waitResult == WaitTimeout)
+                        {
+                            if (!Native.TerminateProcess(childProcess, 0xE00A))
+                                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                                    "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_CLEANUP_TERMINATE_FAILED");
+                            if (Native.WaitForSingleObject(childProcess, 5_000) != WaitObject0)
+                                throw new TimeoutException(
+                                    "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_CLEANUP_UNOBSERVED");
+                        }
+                        else if (waitResult != WaitObject0)
+                        {
+                            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                                "USER32_STAGE2_CREATEPROCESSWITHTOKEN_BASELINE_CLEANUP_WAIT_FAILED");
+                        }
+                    }
+                }
+                finally
+                {
+                    childThread?.Dispose();
+                    childProcess?.Dispose();
+                }
             }
         }
     }
