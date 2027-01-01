@@ -2594,3 +2594,8 @@ Execution is split into independent gates: (0) build in TEMP and run the existin
 The LSA interop probe queries the secret in process memory, emits status only and zeroes the retrieved value; it does not log the password or write the secret. If missing, denied or inconclusive, stop. No password or credential may appear in commands, transcripts, source or logs.
 
 **Next action is Gate 0 only.** M2 currently lacks the Worker account, credential directory/file, Trust artifacts and Supervisor service. No later gate is authorized by this plan. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+## M2 Gate 0 result — LSA credential secret absent — 2027-01-01
+
+Operator ran the read-only LSA interop probe after a successful Release build (0 warnings, 0 errors). `LsaOpenPolicy` returned `0x00000000`; `LsaOpenSecret` returned `0xC0000034` (`STATUS_OBJECT_NAME_NOT_FOUND`) with no handle for `L$MysticOSLotteryCaptureWorkerCredential`. The required LSA Secret is therefore absent on M2 at probe time. The probe exited 1 and stopped as designed.
+
+**Gate 0 = BLOCKED.** Do not run the existing LSA-to-DPAPI migration. Do not create the secret or proceed with Worker account, credential directory, Trust ACL/artifacts, service installation or runtime probes without a separately designed and explicitly approved credential bootstrap path. Repository source has no writer for this LSA secret. No child process was created; Worker AccessCheck and USER32 runtime remain NOT RUN. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
