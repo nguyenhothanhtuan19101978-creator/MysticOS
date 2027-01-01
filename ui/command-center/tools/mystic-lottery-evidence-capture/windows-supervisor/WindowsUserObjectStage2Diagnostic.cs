@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
 
 namespace MysticOS.WindowsSupervisor;
 
@@ -30,8 +31,9 @@ internal static class WindowsUserObjectStage2Diagnostic
             if (!Directory.Exists(journalDirectory))
                 throw new DirectoryNotFoundException("USER32_STAGE2_JOURNAL_DIRECTORY_MISSING");
 
-            var fullProbePath = ValidateProbeArtifact(probePath, expectedProbeSha256);
-            Console.WriteLine("USER32_STAGE2_PROBE_ARTIFACT_HASH=PASS");
+            using var probeArtifact = ValidateProbeArtifact(probePath, expectedProbeSha256);
+            var fullProbePath = probeArtifact.FullPath;
+            Console.WriteLine("USER32_STAGE2_PROBE_ARTIFACT_HASH=PASS;FILE_AND_PARENT_PATH_LOCKS_HELD=TRUE");
 
             _ = WindowsDeploymentTrustLoader.LoadAndVerify();
             Console.WriteLine("USER32_STAGE2_DEPLOYMENT_TRUST=PASS");
@@ -79,6 +81,8 @@ internal static class WindowsUserObjectStage2Diagnostic
                 workerToken,
                 environmentBlock,
                 desktopPath);
+            probeArtifact.Dispose();
+            Console.WriteLine("USER32_STAGE2_PROBE_PATH_LOCK=RELEASED_AFTER_PROCESS_CREATION");
 
             Console.WriteLine("USER32_STAGE2_PROCESS_ID=" + process.ProcessId);
             Console.WriteLine("USER32_STAGE2_THREAD_ID=" + process.ThreadId);
@@ -199,7 +203,7 @@ internal static class WindowsUserObjectStage2Diagnostic
         return success ? 0 : 1;
     }
 
-    private static string ValidateProbeArtifact(string path, string expectedSha256)
+    private static ProbeArtifactLease ValidateProbeArtifact(string path, string expectedSha256)
     {
         if (!DigestPattern.IsMatch(expectedSha256))
             throw new InvalidDataException("USER32_STAGE2_PROBE_SHA256_INVALID");
@@ -208,23 +212,103 @@ internal static class WindowsUserObjectStage2Diagnostic
         if (!StringComparer.OrdinalIgnoreCase.Equals(fullPath, path))
             throw new InvalidDataException("USER32_STAGE2_PROBE_PATH_NOT_CANONICAL");
 
-        var file = new FileInfo(fullPath);
-        if (!file.Exists || (file.Attributes & FileAttributes.ReparsePoint) != 0)
-            throw new FileNotFoundException("USER32_STAGE2_PROBE_FILE_MISSING_OR_REPARSE_POINT", fullPath);
-
-        var current = file.Directory;
+        var directories = new List<string>();
+        var current = new FileInfo(fullPath).Directory;
         while (current is not null)
         {
-            if ((current.Attributes & FileAttributes.ReparsePoint) != 0)
-                throw new InvalidDataException("USER32_STAGE2_PROBE_DIRECTORY_CHAIN_REPARSE_POINT");
+            directories.Add(current.FullName);
             current = current.Parent;
         }
+        directories.Reverse();
 
-        using var input = File.OpenRead(fullPath);
-        var actual = Convert.ToHexString(SHA256.HashData(input)).ToLowerInvariant();
-        if (!StringComparer.Ordinal.Equals(actual, expectedSha256))
-            throw new InvalidDataException("USER32_STAGE2_PROBE_SHA256_MISMATCH");
-        return fullPath;
+        var directoryHandles = new List<SafeFileHandle>();
+        SafeFileHandle? fileHandle = null;
+        FileStream? fileStream = null;
+        try
+        {
+            const uint fileReadAttributes = 0x00000080;
+            const uint genericRead = 0x80000000;
+            const uint shareReadOnly = 0x00000001;
+            const uint openExisting = 3;
+            const uint openReparsePoint = 0x00200000;
+            const uint backupSemantics = 0x02000000;
+            const uint directoryAttribute = 0x00000010;
+            const uint reparsePointAttribute = 0x00000400;
+
+            foreach (var directory in directories)
+            {
+                var handle = Native.CreateFileW(
+                    directory, fileReadAttributes, shareReadOnly, IntPtr.Zero,
+                    openExisting, backupSemantics | openReparsePoint, IntPtr.Zero);
+                if (handle.IsInvalid)
+                {
+                    var error = Marshal.GetLastWin32Error();
+                    handle.Dispose();
+                    throw new Win32Exception(error, "USER32_STAGE2_PROBE_DIRECTORY_LOCK_FAILED:" + directory);
+                }
+                if (!Native.GetFileInformationByHandle(handle, out var information) ||
+                    (information.FileAttributes & directoryAttribute) == 0 ||
+                    (information.FileAttributes & reparsePointAttribute) != 0)
+                {
+                    var error = Marshal.GetLastWin32Error();
+                    handle.Dispose();
+                    throw new InvalidDataException(
+                        "USER32_STAGE2_PROBE_DIRECTORY_NOT_PLAIN_OR_LOCKABLE:" + directory +
+                        ";WIN32_ERROR=" + error);
+                }
+                directoryHandles.Add(handle);
+            }
+
+            fileHandle = Native.CreateFileW(
+                fullPath, genericRead, shareReadOnly, IntPtr.Zero,
+                openExisting, openReparsePoint, IntPtr.Zero);
+            if (fileHandle.IsInvalid)
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "USER32_STAGE2_PROBE_FILE_LOCK_FAILED:" + fullPath);
+            if (!Native.GetFileInformationByHandle(fileHandle, out var fileInformation) ||
+                (fileInformation.FileAttributes & (directoryAttribute | reparsePointAttribute)) != 0)
+                throw new InvalidDataException("USER32_STAGE2_PROBE_FILE_NOT_PLAIN_OR_LOCKABLE:" + fullPath);
+
+            fileStream = new FileStream(fileHandle, FileAccess.Read, 4096, false);
+            fileHandle = null;
+            var actual = Convert.ToHexString(SHA256.HashData(fileStream)).ToLowerInvariant();
+            if (!StringComparer.Ordinal.Equals(actual, expectedSha256))
+                throw new InvalidDataException("USER32_STAGE2_PROBE_SHA256_MISMATCH");
+            fileStream.Position = 0;
+
+            var lease = new ProbeArtifactLease(fullPath, fileStream, directoryHandles);
+            fileStream = null;
+            directoryHandles = new List<SafeFileHandle>();
+            return lease;
+        }
+        catch
+        {
+            fileStream?.Dispose();
+            fileHandle?.Dispose();
+            foreach (var handle in directoryHandles)
+                handle.Dispose();
+            throw;
+        }
+    }
+
+    private sealed class ProbeArtifactLease(
+        string fullPath,
+        FileStream fileStream,
+        IReadOnlyList<SafeFileHandle> directoryHandles) : IDisposable
+    {
+        private bool _disposed;
+
+        internal string FullPath { get; } = fullPath;
+
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            fileStream.Dispose();
+            foreach (var handle in directoryHandles)
+                handle.Dispose();
+        }
     }
 
     private static void WriteProbeExitInterpretation(uint exitCode)
@@ -277,6 +361,34 @@ internal static class WindowsUserObjectStage2Diagnostic
 
     private static class Native
     {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        internal static extern SafeFileHandle CreateFileW(
+            string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes,
+            uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetFileInformationByHandle(
+            SafeFileHandle file, out ByHandleFileInformation information);
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct ByHandleFileInformation
+        {
+            internal uint FileAttributes;
+            internal uint CreationTimeLow;
+            internal uint CreationTimeHigh;
+            internal uint LastAccessTimeLow;
+            internal uint LastAccessTimeHigh;
+            internal uint LastWriteTimeLow;
+            internal uint LastWriteTimeHigh;
+            internal uint VolumeSerialNumber;
+            internal uint FileSizeHigh;
+            internal uint FileSizeLow;
+            internal uint NumberOfLinks;
+            internal uint FileIndexHigh;
+            internal uint FileIndexLow;
+        }
+
         [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
         [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
         internal static extern bool ProcessIdToSessionId(uint processId, out uint sessionId);
