@@ -212,15 +212,8 @@ internal static class WindowsUserObjectStage2Diagnostic
         if (!StringComparer.OrdinalIgnoreCase.Equals(fullPath, path))
             throw new InvalidDataException("USER32_STAGE2_PROBE_PATH_NOT_CANONICAL");
 
-        var directories = new List<string>();
-        var current = new FileInfo(fullPath).Directory;
-        while (current is not null)
-        {
-            directories.Add(current.FullName);
-            current = current.Parent;
-        }
-        directories.Reverse();
-
+        var containingDirectory = new FileInfo(fullPath).Directory
+            ?? throw new InvalidDataException("USER32_STAGE2_PROBE_PARENT_DIRECTORY_MISSING");
         var directoryHandles = new List<SafeFileHandle>();
         SafeFileHandle? fileHandle = null;
         FileStream? fileStream = null;
@@ -235,29 +228,27 @@ internal static class WindowsUserObjectStage2Diagnostic
             const uint directoryAttribute = 0x00000010;
             const uint reparsePointAttribute = 0x00000400;
 
-            foreach (var directory in directories)
+            var directoryHandle = Native.CreateFileW(
+                containingDirectory.FullName, fileReadAttributes, shareReadOnly, IntPtr.Zero,
+                openExisting, backupSemantics | openReparsePoint, IntPtr.Zero);
+            if (directoryHandle.IsInvalid)
             {
-                var handle = Native.CreateFileW(
-                    directory, fileReadAttributes, shareReadOnly, IntPtr.Zero,
-                    openExisting, backupSemantics | openReparsePoint, IntPtr.Zero);
-                if (handle.IsInvalid)
-                {
-                    var error = Marshal.GetLastWin32Error();
-                    handle.Dispose();
-                    throw new Win32Exception(error, "USER32_STAGE2_PROBE_DIRECTORY_LOCK_FAILED:" + directory);
-                }
-                if (!Native.GetFileInformationByHandle(handle, out var information) ||
-                    (information.FileAttributes & directoryAttribute) == 0 ||
-                    (information.FileAttributes & reparsePointAttribute) != 0)
-                {
-                    var error = Marshal.GetLastWin32Error();
-                    handle.Dispose();
-                    throw new InvalidDataException(
-                        "USER32_STAGE2_PROBE_DIRECTORY_NOT_PLAIN_OR_LOCKABLE:" + directory +
-                        ";WIN32_ERROR=" + error);
-                }
-                directoryHandles.Add(handle);
+                var error = Marshal.GetLastWin32Error();
+                directoryHandle.Dispose();
+                throw new Win32Exception(error,
+                    "USER32_STAGE2_PROBE_DIRECTORY_LOCK_FAILED:" + containingDirectory.FullName);
             }
+            if (!Native.GetFileInformationByHandle(directoryHandle, out var directoryInformation) ||
+                (directoryInformation.FileAttributes & directoryAttribute) == 0 ||
+                (directoryInformation.FileAttributes & reparsePointAttribute) != 0)
+            {
+                var error = Marshal.GetLastWin32Error();
+                directoryHandle.Dispose();
+                throw new InvalidDataException(
+                    "USER32_STAGE2_PROBE_DIRECTORY_NOT_PLAIN_OR_LOCKABLE:" +
+                    containingDirectory.FullName + ";WIN32_ERROR=" + error);
+            }
+            directoryHandles.Add(directoryHandle);
 
             fileHandle = Native.CreateFileW(
                 fullPath, genericRead, shareReadOnly, IntPtr.Zero,
