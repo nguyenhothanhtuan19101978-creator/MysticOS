@@ -29,7 +29,9 @@ const INTENT: FounderGovernanceApprovalIntent = {
   changeSet: { runtimeId: "runtime-01", force: false },
 };
 
-function createHarness(resolve = async () => SESSION) {
+function createHarness(
+  resolve: (token: string) => Promise<FounderAuthenticatedSession | null> = async () => SESSION,
+) {
   const keys = generateKeyPairSync("ed25519");
   const snapshot = createFounderGovernanceApprovalSnapshot(INTENT, POLICY);
   const unsigned: FounderGovernanceApprovalUnsignedRecord = {
