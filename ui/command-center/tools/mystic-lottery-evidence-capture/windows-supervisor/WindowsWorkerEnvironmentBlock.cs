@@ -28,6 +28,9 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
 
     internal static WindowsWorkerEnvironmentBlock Create() => CreateCore(null);
 
+    internal static WindowsWorkerEnvironmentBlock CreateUser32Stage2Diagnostic() =>
+        CreateCore(null, enableCoreHostTrace: true);
+
     internal static WindowsWorkerEnvironmentBlock Create(string publicationPipePath) =>
         Create(publicationPipePath, null);
 
@@ -47,7 +50,8 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
     }
 
     private static WindowsWorkerEnvironmentBlock CreateCore(
-        string? publicationPipePath, string? workerCommandPipePath = null)
+        string? publicationPipePath, string? workerCommandPipePath = null,
+        bool enableCoreHostTrace = false)
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("The worker environment block requires Windows.");
@@ -79,6 +83,11 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
             values.Remove("MYSTICOS_OBJECT_PUBLICATION_PIPE");
         if (workerCommandPipePath is not null)
             values["MYSTICOS_WORKER_COMMAND_PIPE"] = workerCommandPipePath;
+        if (enableCoreHostTrace)
+        {
+            values["COREHOST_TRACE"] = "1";
+            values["COREHOST_TRACE_VERBOSITY"] = "4";
+        }
 
         var entries = values
             .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
@@ -86,7 +95,7 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
             .ToArray();
 
         if (entries.Length != 4 + (publicationPipePath is null ? 0 : 1) +
-                (workerCommandPipePath is null ? 0 : 1) ||
+                (workerCommandPipePath is null ? 0 : 1) + (enableCoreHostTrace ? 2 : 0) ||
             entries.Any(entry => entry.IndexOf('\0') >= 0) ||
             entries.Select(entry => entry[..entry.IndexOf('=')])
                 .Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Length)
@@ -131,6 +140,45 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
         Console.WriteLine("WORKER_ENV_COMMAND_PIPE=PASS");
         Console.WriteLine("WORKER_ENV_NO_INHERITED_VALUES=PASS");
         Console.WriteLine("WORKER_ENV_UNICODE_DOUBLE_NULL=PASS");
+        return 0;
+    }
+
+    internal static int RunUser32Stage2DiagnosticSmoke()
+    {
+        using var block = CreateUser32Stage2Diagnostic();
+        var expectedNames = new[]
+        {
+            "COREHOST_TRACE", "COREHOST_TRACE_VERBOSITY",
+            "NODE_ENV", "PATH", "SystemRoot", "WINDIR"
+        };
+        var actualNames = block.Entries
+            .Select(entry => entry[..entry.IndexOf('=')])
+            .ToArray();
+        if (!actualNames.SequenceEqual(expectedNames, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("USER32_STAGE2_ENV_ALLOWLIST_MISMATCH");
+
+        var expectedSerialized = string.Join('\0', block.Entries) + "\0\0";
+        var serialized = Marshal.PtrToStringUni(block.Handle, expectedSerialized.Length)
+            ?? throw new InvalidOperationException("USER32_STAGE2_ENV_BLOCK_EMPTY");
+        if (!serialized.Contains("COREHOST_TRACE=1", StringComparison.Ordinal) ||
+            !serialized.Contains("COREHOST_TRACE_VERBOSITY=4", StringComparison.Ordinal) ||
+            serialized.Contains("COREHOST_TRACEFILE=", StringComparison.OrdinalIgnoreCase) ||
+            serialized.Contains("USERPROFILE=", StringComparison.OrdinalIgnoreCase) ||
+            serialized.Contains("TEMP=", StringComparison.OrdinalIgnoreCase) ||
+            serialized.Contains("TMP=", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("USER32_STAGE2_ENV_TRACE_POLICY_MISMATCH");
+
+        if (!StringComparer.Ordinal.Equals(serialized, expectedSerialized))
+            throw new InvalidOperationException("USER32_STAGE2_ENV_SERIALIZATION_MISMATCH");
+
+        using var productionBlock = Create();
+        if (productionBlock.Entries.Any(entry =>
+                entry.StartsWith("COREHOST_", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("PRODUCTION_WORKER_ENV_CONTAINS_DIAGNOSTIC_TRACE");
+
+        Console.WriteLine("USER32_STAGE2_COREHOST_TRACE_ENV=PASS");
+        Console.WriteLine("USER32_STAGE2_NO_TRACEFILE_OR_TEMP=PASS");
+        Console.WriteLine("PRODUCTION_WORKER_ENV_UNCHANGED=PASS");
         return 0;
     }
 

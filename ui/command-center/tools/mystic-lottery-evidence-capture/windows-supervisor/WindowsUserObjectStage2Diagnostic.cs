@@ -21,6 +21,9 @@ internal static class WindowsUserObjectStage2Diagnostic
         var fenced = false;
         var retained = false;
         var success = false;
+        var outputCaptureSucceeded = false;
+        WindowsDiagnosticOutputCapture? outputCapture = null;
+        Task<WindowsDiagnosticOutputResult>? outputReadTask = null;
 
         try
         {
@@ -72,7 +75,8 @@ internal static class WindowsUserObjectStage2Diagnostic
 
             var expectedChildContext = Convert.ToBase64String(
                 Encoding.UTF8.GetBytes(baseline.WindowStation.Name + "\n" + baseline.Desktop.Name));
-            using var environmentBlock = WindowsWorkerEnvironmentBlock.Create();
+            using var environmentBlock = WindowsWorkerEnvironmentBlock.CreateUser32Stage2Diagnostic();
+            outputCapture = new WindowsDiagnosticOutputCapture();
 
             process = session.LaunchDiagnosticSuspendedThenResume(
                 fullProbePath,
@@ -80,7 +84,9 @@ internal static class WindowsUserObjectStage2Diagnostic
                 Path.GetDirectoryName(fullProbePath),
                 workerToken,
                 environmentBlock,
-                desktopPath);
+                desktopPath,
+                outputCapture);
+            outputReadTask = outputCapture.ReadOutputAsync();
             probeArtifact.Dispose();
             Console.WriteLine("USER32_STAGE2_PROBE_PATH_LOCK=RELEASED_AFTER_PROCESS_CREATION");
 
@@ -203,6 +209,44 @@ internal static class WindowsUserObjectStage2Diagnostic
                 }
             }
 
+            if (outputReadTask is not null)
+            {
+                try
+                {
+                    var capturedOutput = outputReadTask
+                        .WaitAsync(TimeSpan.FromSeconds(5))
+                        .GetAwaiter()
+                        .GetResult();
+                    var outputDetails =
+                        $"capturedBytes={capturedOutput.CapturedBytes};totalBytes={capturedOutput.TotalBytes};truncated={capturedOutput.Truncated}" +
+                        Environment.NewLine + capturedOutput.Text;
+                    if (!WriteStageDiagnostic(journalDirectory, "child-standard-output", outputDetails))
+                        throw new IOException("USER32_STAGE2_STANDARD_OUTPUT_LOG_WRITE_FAILED");
+
+                    outputCaptureSucceeded = true;
+                    Console.WriteLine(
+                        $"USER32_STAGE2_STANDARD_OUTPUT_CAPTURE=PASS;CAPTURED_BYTES={capturedOutput.CapturedBytes};" +
+                        $"TOTAL_BYTES={capturedOutput.TotalBytes};TRUNCATED={capturedOutput.Truncated}");
+                }
+                catch (Exception outputError)
+                {
+                    try { outputCapture?.Dispose(); } catch { }
+                    try { _ = outputReadTask.Wait(TimeSpan.FromSeconds(1)); } catch { }
+                    WriteStageDiagnostic(journalDirectory, "child-standard-output-capture-failed",
+                        $"{outputError.GetType().Name}:{outputError.Message};HRESULT=0x{outputError.HResult:X8}");
+                    Console.Error.WriteLine(
+                        $"USER32_STAGE2_STANDARD_OUTPUT_CAPTURE=FAIL:{outputError.GetType().Name}:{outputError.Message}");
+                }
+            }
+
+            try { outputCapture?.Dispose(); }
+            catch (Exception outputDisposeError)
+            {
+                outputCaptureSucceeded = false;
+                Console.Error.WriteLine(
+                    $"USER32_STAGE2_STANDARD_OUTPUT_DISPOSE=FAIL:{outputDisposeError.GetType().Name}:{outputDisposeError.Message}");
+            }
+
             if (!retained)
             {
                 session?.Dispose();
@@ -210,7 +254,7 @@ internal static class WindowsUserObjectStage2Diagnostic
             }
         }
 
-        return success ? 0 : 1;
+        return success && (outputReadTask is null || outputCaptureSucceeded) ? 0 : 1;
     }
 
     private static ProbeArtifactLease ValidateProbeArtifact(string path, string expectedSha256)
@@ -354,21 +398,23 @@ internal static class WindowsUserObjectStage2Diagnostic
         Console.WriteLine($"{prefix}_OWNER_GROUP_DACL_SDDL={snapshot.SecurityDescriptorSddl}");
     }
 
-    private static void WriteStageDiagnostic(string journalDirectory, string stage, string details)
+    private static bool WriteStageDiagnostic(string journalDirectory, string stage, string details)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(journalDirectory) || !Directory.Exists(journalDirectory))
-                return;
+                return false;
 
             var path = Path.Combine(Path.GetFullPath(journalDirectory), "startup-diagnostics.log");
             var entry = $"[{DateTimeOffset.UtcNow:O}] stage=USER32_STAGE2:{stage}{Environment.NewLine}" +
                 $"{details}{Environment.NewLine}---{Environment.NewLine}";
             File.AppendAllText(path, entry, new UTF8Encoding(false));
+            return true;
         }
         catch
         {
             // Diagnostic logging must never change fail-closed cleanup behavior.
+            return false;
         }
     }
 

@@ -12,6 +12,7 @@ public sealed class WindowsJobSession : IDisposable
 {
     private const uint CreateSuspended = 0x00000004;
     private const uint CreateUnicodeEnvironment = 0x00000400;
+    private const int StartfUseStdHandles = 0x00000100;
     private const uint JobObjectBasicAccountingInformation = 1;
     private const uint JobObjectExtendedLimitInformation = 9;
     private const uint KillOnJobClose = 0x00002000;
@@ -324,16 +325,17 @@ public sealed class WindowsJobSession : IDisposable
     internal AdmittedProcess LaunchDiagnosticSuspendedThenResume(
         string applicationPath, string arguments, string? workingDirectory,
         SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock,
-        string desktop)
+        string desktop, WindowsDiagnosticOutputCapture outputCapture)
     {
         ArgumentNullException.ThrowIfNull(primaryToken);
         ArgumentNullException.ThrowIfNull(environmentBlock);
+        ArgumentNullException.ThrowIfNull(outputCapture);
         ArgumentException.ThrowIfNullOrWhiteSpace(desktop);
         if (primaryToken.IsInvalid || primaryToken.IsClosed)
             throw new ArgumentException("A valid Worker primary token is required.", nameof(primaryToken));
         return LaunchSuspendedThenResumeCore(
             applicationPath, arguments, workingDirectory, primaryToken, environmentBlock.Handle,
-            desktop, requireSingleActiveProcess: true);
+            desktop, requireSingleActiveProcess: true, diagnosticOutputCapture: outputCapture);
     }
 
     internal AdmittedProcess LaunchDiagnosticSuspendedWithoutResume(
@@ -377,7 +379,8 @@ public sealed class WindowsJobSession : IDisposable
         string applicationPath, string arguments, string? workingDirectory,
         SafeKernelHandle? primaryToken, IntPtr environmentBlock = default,
         string? desktop = null, bool requireSingleActiveProcess = false,
-        bool resumeProcess = true)
+        bool resumeProcess = true,
+        WindowsDiagnosticOutputCapture? diagnosticOutputCapture = null)
     {
         EnsureWindows();
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationPath);
@@ -390,12 +393,16 @@ public sealed class WindowsJobSession : IDisposable
 
             var commandLine = new StringBuilder(Quote(applicationPath) +
                 (string.IsNullOrWhiteSpace(arguments) ? string.Empty : " " + arguments));
-            // Worker JSONL uses the authenticated WorkerCommand pipe; do not inherit or expose Supervisor standard handles.
-            // STARTF_USESTDHANDLES stays unset and all hStd* values remain zero.
+            // Production Worker launches leave standard handles unset. Only the explicit
+            // USER32 Stage 2 diagnostic may attach its isolated anonymous output pipes.
             var startup = new StartupInfo
             {
                 Size = Marshal.SizeOf<StartupInfo>(),
-                Desktop = desktop
+                Desktop = desktop,
+                Flags = diagnosticOutputCapture is null ? 0 : StartfUseStdHandles,
+                StdInput = diagnosticOutputCapture?.StandardInputHandle ?? IntPtr.Zero,
+                StdOutput = diagnosticOutputCapture?.StandardOutputHandle ?? IntPtr.Zero,
+                StdError = diagnosticOutputCapture?.StandardOutputHandle ?? IntPtr.Zero
             };
             var created = primaryToken is null
                 ? Native.CreateProcessW(applicationPath, commandLine, IntPtr.Zero, IntPtr.Zero,
@@ -414,6 +421,9 @@ public sealed class WindowsJobSession : IDisposable
             var admitted = false;
             try
             {
+                // Close the Supervisor's local copies before resuming the diagnostic child.
+                // Its stdin then observes EOF; output reaches EOF once the child exits.
+                diagnosticOutputCapture?.CloseParentChildHandles();
                 if (!Native.AssignProcessToJobObject(job, process))
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Job assignment failed; worker remains suspended.");
                 if (primaryToken is not null)
