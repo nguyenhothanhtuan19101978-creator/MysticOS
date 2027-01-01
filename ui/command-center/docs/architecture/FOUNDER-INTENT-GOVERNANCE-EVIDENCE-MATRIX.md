@@ -634,3 +634,51 @@ The generic bus does not await or propagate the return value from `runtimeComman
 **Disposition:** the downstream dispatch path is now traced to concrete registered handlers. The generic registry has side-effecting runtime-healing operations and no local Founder-approval check; however, production reachability from a genuine Founder decision remains unproven because the decision producer/binding caller is still missing. This is stronger evidence of a potential authorization boundary gap, but it is not sufficient to claim a currently exploitable production bypass.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. No runtime code, security controls, command handlers, ACLs, or registry entries were changed.
+
+### 8.8 RB-01 Runtime Healing execution, governance ordering, and recovery controls
+
+Read-only inspection was performed against the current `main` source after section 8.7. This section distinguishes the command entrypoint, autonomous-loop decision, actual recovery side effect, and the separate machine-intervention security gate.
+
+**Command entrypoint and execution chain**
+
+The registered `RUNTIME_HEALING_EXECUTE` handler obtains `RuntimeHealingKernelService` from the kernel and calls `service.command.execute()`. `RuntimeHealingCommandService.execute()` calls `RuntimeHealingAutonomousLoop.run()`; it does **not** call `RuntimeHealingKernelService.executeCycle()`. The latter is a separate API that rejects while the service's `running` flag is false, but that offline check is not on the command handler path inspected here.
+
+The factory `createRuntimeHealingKernelService()` composes the intelligence, memory, pattern, decision, governance, self-healing engine, manager, autonomous loop, and command service. The command service's execute method directly runs that loop.
+
+**Autonomous-loop governance decision**
+
+The loop:
+1. analyzes runtime health and event signals;
+2. captures healing event memory and derives patterns;
+3. maps patterns to `AUTO_HEAL`, `REVIEW_REQUIRED`, or `BLOCK`;
+4. evaluates each decision through `RuntimeHealingGovernanceGate`;
+5. sets `approved = governance.some(result => result.decision === "ALLOW")`;
+6. invokes `healingManager.heal()` when that aggregate boolean is true.
+
+The governance engine evaluates registered Constitution, Security, and Safety rules. It returns immediately on any rule result other than `ALLOW`; if all rules allow, it returns `ALLOW` with rule ID `DEFAULT_ALLOW`. The safety rules require review for CRITICAL severity and deny non-recoverable requests. The loop maps only `AUTO_HEAL` to `recoverable: true`; other decision types map to false. It also normalizes the decision confidence string into the request severity and uses that same normalized value for confidence.
+
+The aggregate `some(ALLOW)` condition is not a per-action authorization binding: one allowed governance result is sufficient to trigger a single `healingManager.heal()` call over the complete runtime health report set. The specific governance decision IDs are not passed to the manager or recovery engine.
+
+**Actual recovery side effect and its security gate**
+
+`RuntimeHealingManager.heal()` obtains current health reports and calls `RuntimeSelfHealingEngine.heal(reports)`. The manager only performs its Runtime Protocol transitions (`REQUESTED` → `VALIDATING` → `AUTHORIZED` → `APPROVED` → `EXECUTING` → `VERIFYING` → `COMPLETED` → `OBSERVED`) **after** awaiting the self-healing engine. Those protocol transitions validate request/context shape and evaluate the protocol Constitution guard; the shown manager does not use their result to authorize the recovery that has already been attempted. They therefore cannot be treated as pre-execution authorization evidence.
+
+The recovery engine detects failures, creates a plan, and currently maps MEDIUM/HIGH/CRITICAL failures to `RESTART`; LOW maps to `IGNORE`. For `RESTART`, it invokes `SecurityEnforcementChain.enforce()` with capability `MACHINE_INTERVENTION`, resource equal to the runtime ID, the current security context, and the optional governance decision ID. The manager calls the engine without a governance decision ID. The enforcement chain therefore creates a pending Founder governance review request and returns `allowed: false` with reason `Awaiting Founder governance review`; the recovery engine records `SKIPPED` and does not call `RuntimeRegistry.restart()`.
+
+If an existing decision ID is supplied on another call path, the enforcement chain additionally requires a valid security context, capability authorization, an `APPROVED` governance decision, and exact capability/resource scope equality before allowing the restart. The inspected manager path does not supply such an ID. For non-RESTART plans, the shown recovery method does not call the machine-intervention gate; `IGNORE` is rejected by `canRecover`, while `ESCALATE` can pass `canRecover` with zero retries but does not invoke restart in the loop. RuntimeRegistry.restart itself stops and starts the selected runtime.
+
+**Audit and recovery limitations**
+
+- `RuntimeHealingCommandAuditTrail` and `RuntimeHealingCommandGovernanceGuard` are separate classes; neither is called by the inspected command handler → command service → autonomous loop → manager → engine chain.
+- The loop publishes ALLOW/BLOCKED event records for its governance results, but does not bind those records or decision IDs to the subsequent manager call.
+- The manager's protocol evidence records protocol state transitions after the engine returns; it is not evidence that the protocol approved the prior side effect.
+- The recovery engine records SUCCESS/FAILED/SKIPPED in in-memory history. No rollback or compensating recovery mechanism is implemented in the inspected engine. For a restart, the operation is a stop/start cycle; if start fails, the engine records FAILED but does not restore the prior running process/state.
+- The engine's `governanceDecisionId` report field remains undefined on the inspected manager path because no ID is passed in. The security chain's pending review ID is returned only in the denial result and is not forwarded into the healing report.
+
+**Disposition**
+
+The source confirms a layered control arrangement, but not a fully integrated authorization transaction. The autonomous-loop governance `ALLOW` is an internal rule-engine result and is not itself Founder approval. The actual `RESTART` side effect is separately guarded by `MACHINE_INTERVENTION`; in the inspected manager path, the missing decision ID causes that gate to deny and queue a Founder review request before the restart call. This is a meaningful defense for the concrete restart action, despite the misleading post-execution protocol state sequence and the unbound aggregate governance boolean.
+
+The Founder-originated generic bus command remains conditionally capable of invoking the healing loop, but the previously documented missing production Founder decision producer still prevents establishing a live production Founder-to-healing invocation. No evidence was found here that the inspected manager path successfully restarts a runtime without the machine-intervention gate.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the evidence registry. No runtime code, security policy, command handler, ACL, identity, or governance registry was changed.
