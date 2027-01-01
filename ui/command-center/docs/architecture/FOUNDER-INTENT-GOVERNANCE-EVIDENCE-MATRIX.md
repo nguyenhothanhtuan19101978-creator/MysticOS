@@ -1003,6 +1003,57 @@ The implementation must be a bounded application-composition change only. Any di
 - Founder decision recorded: Option B and its staged authentication/bootstrap contract, including the pre-authentication shell before Genesis, are approved for bounded application-composition implementation.
 - Separate Founder decision required: enable/configure production Founder Auth and optional Zalo authority/routes, including the exact ingress and session architecture. The local source implementation and synthetic E2E fixture are insufficient.
 - Separate deployment approval required: select canonical hostname and ingress topology, approve the exact static release path/ACL, approve Caddy executable/service identity and active config, and verify the live evidence package.
-- No source change, route exposure, service installation, credential provisioning, identity/capability mutation, Caddy configuration, firewall/DNS/tunnel change, or production activation is implied or authorized by this record.
+- The Founder decision above explicitly authorizes the bounded Option B application-composition implementation. No route exposure, service installation, credential provisioning, identity/capability mutation, Caddy configuration, firewall/DNS/tunnel change, or production activation is authorized.
 
-RB-01 remains **FOUND — REVIEW_REQUIRED**. The Founder has approved Option B for bounded application-composition implementation; that decision does not approve production Founder Auth/Zalo enablement, API route exposure, privileged capability issuance, or production-edge deployment. Live deployment evidence has not been supplied. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. This section records the decision and its boundaries; no runtime, authentication, capability, route, ACL, service, network, or production configuration was changed.
+RB-01 remains **FOUND — REVIEW_REQUIRED**. The Founder has approved Option B for bounded application-composition implementation; that decision does not approve production Founder Auth/Zalo enablement, API route exposure, privileged capability issuance, or production-edge deployment. Live deployment evidence has not been supplied. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. The implementation checkpoint and its unverified local gate status are recorded in section 8.14.
+
+### 8.14 Option B application-composition implementation checkpoint
+
+The Founder-approved Option B application-composition change is committed directly to `main`. The implementation is bounded to the sequencing and presentation contract approved in section 8.13.
+
+**Source commits**
+
+| Commit | Purpose |
+|---|---|
+| `151afad85c1d882d27222ce7eebbad847b4a8f43` | Introduce the authentication-first application host, protected-bootstrap preflight, and focused tests. |
+| `a1ac029561933578f928d8bec64b038db8d097fb` | Hide the protected UI immediately when the Founder session begins ending; stop the protected application before reloading. |
+| `f25fa1f905c7d5bcb2173e8d6bf0c5352ef2208d` | Add regression coverage for immediate protected-UI locking on session end. |
+
+**Implemented composition**
+
+- `src/main.tsx` now mounts `MysticOSApplicationHost` immediately rather than awaiting the full operational bootstrap before the first React render.
+- `MysticOSApplicationHost` initially renders only the authentication shell and the existing `ZaloLoginControl`. It does not statically import the operational `App` or protected bootstrap module; both are loaded only after the Founder authentication callback succeeds.
+- Development-only local authentication is now performed by the host behind the explicit `import.meta.env.DEV` check. The `LocalFounderAuthenticationSource` is not used by the production branch.
+- Successful existing-session restoration or successful linked Founder login signals the host to begin the protected bootstrap. Repeated callbacks share one bootstrap promise.
+- `FounderApplicationBootstrapGate` rejects missing, invalid, unauthenticated, unverified/non-Founder, inactive-session, empty-session-ID, invalid-authentication-timestamp, or non-`EVIDENCE_READ` contexts before application registration begins.
+- The existing `MysticOSApplicationBootstrap` registration sequence and `GenesisActivation()` gate remain in place and run only after the new preflight succeeds. Genesis conditions were not weakened.
+- `ZaloLoginControl` retains its existing server-backed authentication source and route calls. It now notifies the host after successful Founder authentication, at the beginning of session termination, and after termination completes. Session loss/logout immediately removes the protected application surface; shutdown is awaited before page reload.
+- `App.tsx` now contains only the protected spatial composition root; the authentication control is owned by the application host and remains mounted across the locked/ready transition.
+
+**Changed source and regression files**
+
+- `src/main.tsx`
+- `src/App.tsx`
+- `src/composition/MysticOSApplicationHost.tsx`
+- `src/composition/MysticOSApplicationBootstrap.ts`
+- `src/composition/FounderApplicationBootstrapGate.ts`
+- `src/features/zalo-auth/ZaloLoginControl.tsx`
+- `src/composition/MysticOSApplicationHost.test.tsx`
+- `src/composition/FounderApplicationBootstrapGate.test.ts`
+
+**Scope verification by source inspection**
+
+- No production Founder Auth or Zalo service was started or enabled.
+- No `/__mysticos/*` route was approved or exposed by this change.
+- No credential, identity registry, key, session-store schema, capability grant, ACL, service identity, Caddy configuration, DNS, firewall, tunnel, or deployment setting was changed.
+- The application still cannot proceed when the existing production Founder authentication endpoint/session source is unavailable. It remains in the authentication-only shell; this implementation does not simulate production authentication.
+- The protected application is not mounted when authentication or protected bootstrap fails. The failure shell offers a full reload rather than attempting a second bootstrap after the application shutdown lifecycle has completed.
+
+**Verification status**
+
+- Source commits and file contents are present on `main`.
+- Focused host and Founder bootstrap-gate regression tests have been added.
+- **Prettier, ESLint, TypeScript, and Vitest gates have NOT been run in the operator's Windows workspace for these commits.** No gate result is asserted here; the source implementation is pending local validation.
+- No GitHub Actions workflow was run or used as a substitute for local verification.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. Option B implementation is committed, but it is not declared PASS/DONE until the local focused gates succeed. Production Founder Auth/Zalo enablement, API exposure, privileged capability issuance, and production-edge deployment remain outside this approval. Do not populate the governance evidence registry.
