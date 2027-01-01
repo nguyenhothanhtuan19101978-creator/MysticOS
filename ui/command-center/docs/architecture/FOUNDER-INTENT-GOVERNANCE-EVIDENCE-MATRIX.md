@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Observational resolver implemented; local governance audit PASS; RB-01 alternate-dispatch, autonomy and UI reachability tracing expanded; review remains open**
+- Status: **Observational resolver implemented; local governance audit PASS; RB-01 application startup, plugin and service-container reachability traced; review remains open**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -509,4 +509,44 @@ The security subsystem also contains `RuntimeSecurityEventListener`, `SecurityRu
 **Disposition:** these findings distinguish candidate dispatch code from currently identified application reachability. The core autonomy executor is a callable generic dispatch candidate but has no located invocation from its inspected loop; the inspected security coordinator remains blocked by its deferred decision; the older live Command Center and Founder Chamber surfaces have no located consumer in the current SPA source path. No complete absence-of-bypass claim is made.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**, not TRACEABLE or VERIFIED. The approval artifact, complete entry-point inventory, and negative tests for missing, invalid, expired, replayed, and scope-mismatched Founder approval remain unresolved. The governance evidence registry remains empty.
+
+### 8.5 RB-01 application startup, plugin and service-container reachability
+
+This pass inspected the current SPA composition and application bootstrap at the `main` source baseline. The following is a source-level composition trace, not runtime telemetry and not proof of a complete whole-program call graph.
+
+**Observed active application startup**
+
+`src/main.tsx` is the SPA entry point. It dynamically imports `App`, then `MysticOSApplicationBootstrap`, awaits bootstrap completion, and only then mounts `<App />`. The inspected bootstrap performs the following relevant steps:
+
+| Startup step | Observed source behavior | RB-01 classification |
+|---|---|---|
+| Founder command binding | Calls `startFounderCommandBinding()`. The function constructs and returns a `FounderExperienceCommandBinding`; the bootstrap does not retain the return value. | The binding object is constructed, but this call does not itself submit a Founder decision or invoke `bind(decision)`. |
+| Founder binding method | `FounderExperienceCommandBinding.bind(decision)` forwards to `FounderRuntimeCommandIntegration.process(decision)`, which bridges/adapts and dispatches the packet. | The method is a command path if invoked, but the inspected application bootstrap discards the binding and no SPA decision producer was located. |
+| Runtime commands | Calls `registerCommands()`; this registers `RuntimeCommandService` on the generic `runtimeCommandBus` (with idempotency guards). | Confirms generic command infrastructure registration, not Founder approval enforcement. |
+| Core Kernel | Calls `bootstrap()`; `core/kernel/Bootstrap.ts` registers `WorldService`, `NavigationService`, and `RuntimeService`, then boots the Kernel. | The observed Kernel registration path uses its direct `ServiceRegistry`; it does not use the separate `ServiceContainer` / `DependencyResolver` provider path. |
+| Genesis / Council activation | Calls `GenesisActivation()`. It requires a non-null security context with `VALID` status, authenticated identity, active session, and `EVIDENCE_READ` capability; then starts Council autonomous work and strategic-awareness demand production. | This is an authenticated Council/evidence-read activation gate. It does not create or validate an approval record for Founder-reserved governance actions. |
+| Authentication bootstrap | A `LocalFounderAuthenticationSource` is activated only when `import.meta.env.DEV` is true in this bootstrap. | Development authentication setup is not evidence of production Founder approval semantics. |
+
+**Plugin and dependency-injection inventory**
+
+| Component | Observed source state | Reachability finding |
+|---|---|---|
+| `core/plugins/PluginRegistry.ts` | In-memory `Map` with a `register`, `get`, and `list` API. | No plugin registration callsite was located beyond the registry method itself in the bounded search. |
+| `core/plugins/PluginManager.ts` | `startAll()` iterates registered plugins and invokes `plugin.start()`; `stopAll()` invokes `plugin.stop()`. | No application bootstrap call to `pluginManager.startAll()` or `stopAll()` was located. |
+| `core/plugins/PluginLoader.ts` | Empty file at this baseline (zero-byte blob). | No dynamic plugin discovery/loading implementation is present in this file. This does not rule out independently loaded external modules. |
+| `core/kernel/container/ServiceContainer.ts` and `DependencyResolver.ts` | Define registration/resolution APIs for services and providers. | No construction/use of this container was identified in the SPA bootstrap path. The active Kernel uses its own `ServiceRegistry` directly. |
+| `core/kernel/Bootstrap.ts` | Registers concrete World, Navigation, and Runtime services and boots the Kernel. | Concrete service composition is explicit; it does not reveal a hidden plugin/provider registration path. |
+
+**Route and lazy-import classification**
+
+- No React Router `createBrowserRouter`, `RouterProvider`, or declarative `Routes/Route` registration was located in the bounded source search. The inspected SPA uses direct React composition.
+- The current composition root lazily imports `SpatialTempleShellSurface`; the world composition loads the Reality surface, and the mounted command surface can lazy-load the Excel center.
+- `CommandCenterLazySurface` still lazily imports `CommandCenterLiveSurfaceMount`, but no current SPA composition caller was located. It is not mounted by the inspected `MysticOSSpatialCompositionRoot`.
+- `FounderChamber` likewise has no caller identified in the inspected current SPA composition. This remains a bounded search result, not proof against external embedding or unindexed dynamic loading.
+
+**Disposition and remaining uncertainty**
+
+The current application bootstrap establishes concrete startup for the active SPA, generic RuntimeCommandBus registration, and authenticated Council activation. It does not establish a producer that supplies a Founder decision to the returned command binding, a plugin activation path, or use of the separate service-provider container. The security context required for Council activation must not be reclassified as explicit approval for Founder-reserved governance actions.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No approval artifact bound to a specific action and scope has been evidenced, and no end-to-end production Founder-approval gate with negative cases for missing, invalid, expired, replayed, or scope-mismatched approval has been traced. The evidence registry remains intentionally empty. Dynamic or external module entrypoints outside the inspected SPA source remain UNKNOWN.
 
