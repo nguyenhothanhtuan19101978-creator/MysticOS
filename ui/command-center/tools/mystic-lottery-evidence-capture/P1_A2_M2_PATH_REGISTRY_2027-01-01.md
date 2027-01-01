@@ -205,3 +205,22 @@ GATE0_LSA_SECRET=BLOCKED; EXIT=1
 `LsaOpenPolicy` succeeded. `LsaOpenSecret` returned `STATUS_OBJECT_NAME_NOT_FOUND` (`0xC0000034`) for `L$MysticOSLotteryCaptureWorkerCredential`; no secret handle was returned. Therefore the exact LSA secret required by `MigrateExistingLsaSecretToDpapi()` is absent on M2 at probe time. This is not an LSA policy-open permission failure.
 
 **Gate 0 outcome: BLOCKED.** Do not run DPAPI migration. Do not create the LSA secret, Worker account, credential directory/file, Trust artifacts, ACLs or service as an inferred continuation. The source contains no approved secret-provisioning writer, so credential bootstrap requires a separately designed and explicitly approved mechanism. No child process was created and no runtime AccessCheck was performed. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+## 10. M2 Worker credential bootstrap decision — 2027-01-01
+
+**Operator decision:** Option B — provision the Worker credential directly as DPAPI LocalMachine ciphertext; do not create an intermediate LSA Private Data secret.
+
+### Approved source design boundary
+
+- Add a dedicated, explicit bootstrap path that accepts the existing local account's password only through a secure interactive prompt; never accept it through command-line arguments, environment variables, plaintext files, source, logs or transcripts.
+- The bootstrap must fail closed unless the existing `MysticLotteryWorker` local account can authenticate with `LOGON32_LOGON_BATCH`. The account must already exist; account creation, password assignment, group membership and user-right changes are separate operations and are not part of this credential-file writer.
+- Reuse the existing DPAPI LocalMachine protection, exact credential file ACL validation, ciphertext-only publication, round-trip verification and buffer-zeroing rules.
+- Require the source-bound `C:\ProgramData\MysticOS\Supervisor` directory to pre-exist and satisfy the exact protected directory DACL. Do not create or repair the directory or its ACL in the credential bootstrap.
+- Refuse to overwrite an existing credential file. Remove a partially published file on failure; report cleanup failure explicitly without exposing secret material.
+- Retain the existing LSA migration command only for compatibility with a host that has a separately evidenced LSA Secret; it is not the M2 bootstrap route.
+
+### Explicit non-authorization
+
+This decision authorizes source implementation and deterministic non-production tests only. It does not authorize M2 account creation, password changes, credential-file writes, directory/ACL changes, LSA writes, Trust provisioning, service installation/start, token runtime probes or child creation.
+
+**M2 status:** Gate 0 remains BLOCKED for the obsolete LSA route; direct DPAPI bootstrap source implementation is the next engineering task. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
