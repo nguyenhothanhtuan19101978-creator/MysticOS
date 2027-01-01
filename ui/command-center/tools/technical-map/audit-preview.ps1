@@ -283,7 +283,7 @@ try {
         -RepoRoot $RepoRootPath `
         -Verification $Verification
 
-    $GovernanceEvidence = Get-TechnicalMapGovernanceBoundaryEvidence -RepoRoot $RepoRootPath -CurrentCommit $Repository.FullHead -RegistryPath $Config.GovernanceEvidencePath
+    $GovernanceEvidence = Get-TechnicalMapGovernanceBoundaryEvidence -RepoRoot $RepoRootPath -CurrentCommit $Repository.FullHead -RegistryPath $Config.GovernanceEvidencePath -RequiredBoundaries $Intent.RequiredBoundaries
     $GovernanceCoverageState = Get-TechnicalMapGovernanceCoverageState -Evidence $GovernanceEvidence
 
     $Intelligence = Get-TechnicalMapIntelligence `
