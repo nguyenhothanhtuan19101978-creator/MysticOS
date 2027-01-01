@@ -17,6 +17,7 @@ import {
 
 const SESSION_TOKEN_PATTERN = /^[a-f0-9]{64}$/u;
 const APPROVAL_ID_PATTERN = /^[0-9a-f-]{36}$/u;
+const REQUEST_KEYS = ["sessionToken", "approvalId", "intent", "policyRevision"] as const;
 
 export interface FounderGovernanceApprovalConsumptionRequest {
   readonly sessionToken: string;
@@ -47,46 +48,46 @@ export class FounderGovernanceApprovalConsumptionService {
   }
 
   async consume(request: FounderGovernanceApprovalConsumptionRequest): Promise<FounderGovernanceApprovalRecord | null> {
-    if (!request || typeof request !== "object" ||
-        typeof request.sessionToken !== "string" || !SESSION_TOKEN_PATTERN.test(request.sessionToken) ||
-        typeof request.approvalId !== "string" || !APPROVAL_ID_PATTERN.test(request.approvalId)) return null;
-
-    let policyRevision: string;
+    const safeRequest = snapshotRequest(request);
+    if (!safeRequest) return null;
     let expected: ReturnType<typeof createFounderGovernanceApprovalSnapshot>;
     try {
-      policyRevision = request.policyRevision;
-      validateFounderGovernancePolicyRevision(policyRevision);
-      expected = createFounderGovernanceApprovalSnapshot(request.intent, policyRevision);
+      validateFounderGovernancePolicyRevision(safeRequest.policyRevision);
+      expected = createFounderGovernanceApprovalSnapshot(safeRequest.intent, safeRequest.policyRevision);
     } catch {
       return null;
     }
 
-    const firstSession = await this.resolveSession(request.sessionToken);
+    const firstSession = await this.resolveSession(safeRequest.sessionToken);
     if (!firstSession) return null;
 
     let stored: unknown;
     try {
-      stored = this.ledger.get(request.approvalId);
+      stored = this.ledger.get(safeRequest.approvalId);
     } catch {
       return null;
     }
     const record = snapshotFounderGovernanceApprovalRecord(stored);
-    if (!record || record.approvalId !== request.approvalId ||
+    if (!record || record.approvalId !== safeRequest.approvalId ||
         record.founderId !== firstSession.founderId ||
         record.founderSessionId !== firstSession.sessionId ||
-        record.policyRevision !== policyRevision ||
+        record.policyRevision !== safeRequest.policyRevision ||
         record.action !== expected.action ||
         record.resource !== expected.resource ||
-        record.requestDigest !== expected.requestDigest ||
-        !await this.verifier.verifyRecord(record)) return null;
+        record.requestDigest !== expected.requestDigest) return null;
+    try {
+      if (!await this.verifier.verifyRecord(record)) return null;
+    } catch {
+      return null;
+    }
 
     const now = this.readClock();
     if (now === null || record.approvedAt > now || record.expiresAt <= now) return null;
 
-    // Re-resolve after all asynchronous verification and immediately before the
-    // atomic ledger operation. Revocation can still race after this check; the
-    // ledger guarantees one-time consumption, not a cross-store transaction.
-    const currentSession = await this.resolveSession(request.sessionToken);
+    // Re-resolve after asynchronous signature verification and immediately
+    // before consumption. Revocation can still race after this check; there is
+    // no cross-store transaction between session state and the approval ledger.
+    const currentSession = await this.resolveSession(safeRequest.sessionToken);
     if (!currentSession ||
         currentSession.founderId !== firstSession.founderId ||
         currentSession.sessionId !== firstSession.sessionId ||
@@ -99,8 +100,12 @@ export class FounderGovernanceApprovalConsumptionService {
       return null;
     }
     const consumedRecord = snapshotFounderGovernanceApprovalRecord(consumed);
-    if (!consumedRecord ||
-        canonicalizeFounderGovernanceJson(consumedRecord) !== canonicalizeFounderGovernanceJson(record)) return null;
+    if (!consumedRecord) return null;
+    try {
+      if (canonicalizeFounderGovernanceJson(consumedRecord) !== canonicalizeFounderGovernanceJson(record)) return null;
+    } catch {
+      return null;
+    }
     return consumedRecord;
   }
 
@@ -126,5 +131,34 @@ export class FounderGovernanceApprovalConsumptionService {
     } catch {
       return null;
     }
+  }
+}
+
+function snapshotRequest(input: unknown): FounderGovernanceApprovalConsumptionRequest | null {
+  try {
+    if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
+    const prototype = Object.getPrototypeOf(input);
+    if (prototype !== Object.prototype && prototype !== null) return null;
+    const keys = Reflect.ownKeys(input);
+    if (keys.length !== REQUEST_KEYS.length ||
+        keys.some(key => typeof key !== "string" || !REQUEST_KEYS.includes(key as typeof REQUEST_KEYS[number]))) return null;
+    const values: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of REQUEST_KEYS) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) return null;
+      values[key] = descriptor.value;
+    }
+    if (typeof values.sessionToken !== "string" || !SESSION_TOKEN_PATTERN.test(values.sessionToken) ||
+        typeof values.approvalId !== "string" || !APPROVAL_ID_PATTERN.test(values.approvalId) ||
+        typeof values.policyRevision !== "string" ||
+        typeof values.intent !== "object" || values.intent === null || Array.isArray(values.intent)) return null;
+    return Object.freeze({
+      sessionToken: values.sessionToken,
+      approvalId: values.approvalId,
+      intent: values.intent as FounderGovernanceApprovalIntent,
+      policyRevision: values.policyRevision,
+    });
+  } catch {
+    return null;
   }
 }
