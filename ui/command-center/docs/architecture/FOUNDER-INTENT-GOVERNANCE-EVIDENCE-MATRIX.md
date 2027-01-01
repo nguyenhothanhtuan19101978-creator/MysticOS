@@ -1022,6 +1022,7 @@ The Founder-approved Option B application-composition change is committed direct
 | `f687b3da5dcbe48a83d79dcebe3d42f8a3b6c346` | Complete session-end state typing and connect the pre-authentication session callbacks. |
 | `d54ddea93dd6eee432b77027b62e41f8d23ee17c` | Keep a Zalo-only pre-authentication session end from loading protected shutdown modules; add regression coverage. |
 | `10d307e148a16818171a5f7ed545b36f60da9870` | Prevent a second Founder login action while the current Founder session is active; extend the login regression tests. |
+| `bce7583dd` | Complete the bounded Option B Founder bootstrap/logout regression updates and resolve the `qrcode.react` TypeScript dependency; all four local gates passed. |
 
 **Implemented composition**
 
@@ -1054,11 +1055,13 @@ The Founder-approved Option B application-composition change is committed direct
 - The application still cannot proceed when the existing production Founder authentication endpoint/session source is unavailable. It remains in the authentication-only shell; this implementation does not simulate production authentication.
 - The protected application is not mounted when authentication or protected bootstrap fails. The failure shell offers a full reload rather than attempting a second bootstrap after the application shutdown lifecycle has completed.
 
-**Verification status**
+**Verification status — completed 2027-01-01**
 
-- Source commits and file contents are present on `main`.
-- Focused host and Founder bootstrap-gate regression tests have been added.
-- **Prettier, ESLint, TypeScript, and Vitest gates have NOT been run in the operator's Windows workspace for these commits.** No gate result is asserted here; the source implementation is pending local validation.
+- Final implementation commit: `bce7583dd` (`Fix Option B Founder bootstrap and logout tests`), pushed successfully to `origin/main`; parent shown by the push result: `010842bc2`.
+- Local Windows workspace gates: **Prettier PASS; ESLint PASS; TypeScript PASS; Vitest PASS**.
+- Focused Vitest result: **3 test files passed; 23 tests passed**.
+- The local gate run emitted a Vite config-loader compatibility warning and Git LF/CRLF conversion warnings; neither caused a gate failure.
 - No GitHub Actions workflow was run or used as a substitute for local verification.
+- Option B is **DONE for the approved bounded application-composition scope**. This is local source/gate evidence, not production authentication or deployment evidence.
 
-RB-01 remains **FOUND — REVIEW_REQUIRED**. Option B implementation is committed, but it is not declared PASS/DONE until the local focused gates succeed. Production Founder Auth/Zalo enablement, API exposure, privileged capability issuance, and production-edge deployment remain outside this approval. Do not populate the governance evidence registry.
+RB-01 remains **FOUND — REVIEW_REQUIRED**. This implementation checkpoint does not approve production Founder Auth/Zalo enablement, API exposure, privileged capability issuance, or production-edge deployment. Do not promote RB-01 to TRACEABLE/VERIFIED and do not populate the governance evidence registry.
