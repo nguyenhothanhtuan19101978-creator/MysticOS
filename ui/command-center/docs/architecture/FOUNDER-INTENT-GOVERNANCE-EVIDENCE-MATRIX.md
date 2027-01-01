@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Discovery baseline + observational resolver; local gate verification pending**
+- Status: **Observational resolver implemented; local governance audit PASS; RB-01 source tracing in progress**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -56,6 +56,31 @@ Required proof:
 5. Keep activation and governance decisions disabled absent the approval.
 
 Initial disposition: **FOUND — REVIEW_REQUIRED**. No claim of enforcement completeness.
+
+#### RB-01 preliminary source trace (read-only; baseline 2027-01-01)
+
+Inspected source at the current `main` baseline:
+
+| Source | Observed behavior | RB-01 implication |
+|---|---|---|
+| `src/core/founder/authority/AuthorityGuard.ts` | Accepts when `founder.verified` is true and `permission.level` is non-empty. | Identity/permission presence is not an explicit approval record bound to an action and scope. |
+| `src/core/founder/authority/FounderCommandAuthorization.ts` | Calls `AuthorityGuard.verify`, then compares `command.issuedBy` with `founder.id`. | Issuer identity matching does not establish approval of the specific action. |
+| `src/core/founder/command/FounderCommandExecutionAuthorizationGate.ts` | Checks command/route ID equality and accepts either `STRATEGIC` or `OPERATIONAL` authority level. | No explicit Founder approval object or approval-scope validation is present in this gate. |
+| `src/core/founder/command/FounderCommandAuthorizationEngine.ts` | Accepts a command when its `authority` string equals `FOUNDER`. | A caller-supplied authority label is not proof of a Founder decision. |
+| `src/core/founder/command/FounderCommandExecutionGateway.ts` | Calls the authorization engine and returns `executed: true` when accepted. | The observed gateway path inherits the label-only authorization result. |
+| `src/core/founder/evolution/FounderEvolutionGovernanceGate.ts` | Accepts when `direction.authority` equals `FOUNDER`. | Authority label validation is not explicit approval provenance. |
+| `src/core/founder/assistance/FounderAssistanceDecisionHandoff.ts` | Creates a package with status `WAITING_FOR_FOUNDER`. | This is a review handoff, not an approval or execution authorization. |
+
+The inspected integration harnesses `FounderCommandFullIntegrationTest.ts` and `FounderEvolutionFullIntegrationTest.ts` exercise successful paths. They do not, in the inspected code, demonstrate rejection of missing, expired, replayed, or scope-mismatched Founder approval.
+
+**Trace boundary:** this is a preliminary source-level observation, not a complete repository-wide call-graph audit. No direct negative-test suite proving the required approval semantics has yet been identified. The current evidence therefore remains **FOUND**, not TRACEABLE or VERIFIED. Do not populate the registry or promote RB-01 on the basis of this inspection alone.
+
+**Next read-only investigation:**
+1. Trace every caller of the inspected gates and gateways, including activation, evolution, command execution, and any administrative or recovery entry point.
+2. Locate actual positive and negative tests; distinguish executable tests from manually invokable integration harnesses.
+3. Record whether any approval artifact exists, how it is authenticated, and whether it is bound to action, scope, expiry, replay protection, and policy revision.
+4. Produce an explicit path inventory and unresolved-path list before proposing a design.
+5. Any new approval contract or enforcement implementation requires a separate Founder-approved scope; this document does not authorize such a change.
 
 ### RB-02 — Security
 
@@ -242,3 +267,39 @@ The focused resolver test script is `tools/technical-map/governance-boundaries.t
 ## 7. Current decision
 
 This document records the discovery baseline and proof requirements only. It does not claim any RB is VERIFIED. The Technical Map must continue to report unresolved governance boundaries as REVIEW_REQUIRED or GAP according to the evidence state. Founder Intent remains human-owned and DEFINED unless the Founder separately decides otherwise.
+
+
+## 8. Execution record and next steps
+
+### 8.1 Governance resolver acceptance
+
+Local verification was reported from M2 on 2027-01-01 against `main` HEAD `77aa99cd3`:
+
+- `TECHNICAL_MAP_UPDATE=PASS` on the preceding update run.
+- Dedicated Governance section present exactly once.
+- Exactly 7 RB rows rendered in that section.
+- Governance resolver state-transition tests: PASS.
+- Regression evidence rows: 14,789 expected / 14,789 actual.
+- Technical Map integrity check: SHA-256 unchanged; audit did not modify the real map.
+- Final result: `AUDIT PASSED`; `TECHNICAL_MAP_GOVERNANCE_GATE=PASS`.
+
+This is a local audit result, not GitHub Actions CI evidence. It verifies the resolver/audit implementation and rendering contract; it does not verify any RB enforcement.
+
+### 8.2 Ordered implementation plan
+
+| Step | Work | Exit condition | Mutation boundary |
+|---|---|---|---|
+| 1 | Complete RB-01 call-path and test inventory | All discovered entry points classified; positive/negative test evidence linked; unknown paths listed | Read-only |
+| 2 | Review RB-01 approval semantics and required decision record | Founder-approved exact scope and approval semantics, or explicit decision to defer | Founder decision required |
+| 3 | If separately approved, implement only the scoped RB-01 decision gate and tests | Missing/invalid/expired/replayed/scope-mismatched approval rejected; valid scoped approval accepted; bypass paths tested | Code mutation requires explicit approval |
+| 4 | Collect runtime/configuration evidence for the declared RB-01 scope | Reproducible evidence tied to source baseline and test/runtime observations | Runtime changes require separate approval |
+| 5 | Add an RB-01 registry record only after evidence review | Resolver reports TRACEABLE or VERIFIED only when every declared prerequisite is present | Evidence record mutation after review |
+| 6 | Repeat the same bounded evidence-tracing workflow for RB-02 through RB-07 | Each boundary independently assessed; subsystem evidence is not generalized | Security/architecture/destructive work requires explicit approval |
+
+### 8.3 Current guardrails
+
+- Founder Intent remains `DEFINED`; activation remains a Founder decision.
+- Governance coverage remains `REVIEW_REQUIRED`; the evidence registry remains intentionally empty.
+- A.2 Architecture Evidence remains independent and unchanged.
+- No authority, security, credential, ACL, trust, service, production, or irreversible operation is authorized by this plan.
+- Do not infer VERIFIED from a passing Technical Map audit; the audit verifies evidence handling, not the underlying governance controls.
