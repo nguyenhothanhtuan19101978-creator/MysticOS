@@ -43,10 +43,15 @@ export class FounderGovernanceApprovalVerifier implements FounderGovernanceAppro
     try {
       const resolved = await this.keys.resolve(keyId);
       if (!resolved) return false;
-      if (resolved instanceof KeyObject && resolved.type !== "public") return false;
-      if (typeof resolved === "string" && resolved.includes("PRIVATE KEY-----")) return false;
-      if (Buffer.isBuffer(resolved) && resolved.toString("utf8").includes("PRIVATE KEY-----")) return false;
-      const key = createPublicKey(resolved);
+      let key: KeyObject;
+      if (typeof resolved === "string" || Buffer.isBuffer(resolved)) {
+        const pem = Buffer.isBuffer(resolved) ? resolved.toString("utf8") : resolved;
+        if (!pem.includes("-----BEGIN PUBLIC KEY-----")) return false;
+        key = createPublicKey(pem);
+      } else {
+        key = resolved;
+        if (key.type !== "public") return false;
+      }
       if (key.asymmetricKeyType !== "ed25519") return false;
       return verifySignature(null, Buffer.from(payload), key, Buffer.from(signature));
     } catch {
