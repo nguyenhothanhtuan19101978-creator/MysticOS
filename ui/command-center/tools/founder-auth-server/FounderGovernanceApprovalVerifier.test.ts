@@ -38,8 +38,10 @@ describe("FounderGovernanceApprovalVerifier", () => {
     const keys = generateKeyPairSync("ed25519");
     const resolver = { resolve: vi.fn(async (keyId: string) => keyId === "founder-key-01" ? keys.publicKey : null) };
     const verifier = new FounderGovernanceApprovalVerifier(resolver);
+    const privateKeyVerifier = new FounderGovernanceApprovalVerifier({ resolve: async () => keys.privateKey });
     const record = createSignedRecord(keys.privateKey);
     await expect(verifier.verifyRecord(record)).resolves.toBe(true);
+    await expect(privateKeyVerifier.verifyRecord(record)).resolves.toBe(false);
     await expect(verifier.verifyRecord({ ...record, action: "RUNTIME.DELETE" })).resolves.toBe(false);
     await expect(verifier.verifyRecord({ ...record, signingKeyId: "untrusted-key" })).resolves.toBe(false);
     expect(resolver.resolve).toHaveBeenCalledWith("untrusted-key");
