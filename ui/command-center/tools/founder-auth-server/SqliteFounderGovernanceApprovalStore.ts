@@ -37,9 +37,7 @@ interface ApprovalRow {
  * evidence. Windows ACLs are deliberately not modified by this class; the
  * caller must supply a pre-existing directory protected by deployment policy.
  */
-export class SqliteFounderGovernanceApprovalStore
-  implements FounderGovernanceApprovalLedger
-{
+export class SqliteFounderGovernanceApprovalStore implements FounderGovernanceApprovalLedger {
   private readonly database!: DatabaseSync;
   private closed = false;
 
@@ -74,9 +72,7 @@ export class SqliteFounderGovernanceApprovalStore
         );
       }
       if (process.platform !== "win32" && (file.mode & 0o077) !== 0) {
-        throw new Error(
-          "Founder governance approval database must be private",
-        );
+        throw new Error("Founder governance approval database must be private");
       }
     }
 
@@ -91,8 +87,7 @@ export class SqliteFounderGovernanceApprovalStore
       this.database.exec("BEGIN IMMEDIATE");
       try {
         const row = this.database.prepare("PRAGMA user_version").get() as
-          | { user_version: number }
-          | undefined;
+          { user_version: number } | undefined;
         const version = Number(row?.user_version ?? 0);
         if (version > SCHEMA_VERSION) {
           throw new Error(
@@ -223,7 +218,7 @@ export class SqliteFounderGovernanceApprovalStore
           "SELECT approval_id, nonce, expires_at_ms, record_json, consumed_at_ms " +
             "FROM founder_governance_approvals WHERE approval_id = ?",
         )
-        .get(approvalId) as ApprovalRow | undefined;
+        .get(approvalId) as unknown as ApprovalRow | undefined;
       return row ? decodeApprovalRow(row) : null;
     } catch {
       return null;
@@ -255,7 +250,7 @@ export class SqliteFounderGovernanceApprovalStore
             "WHERE approval_id = ? AND nonce = ? " +
             "AND consumed_at_ms IS NULL AND expires_at_ms > ?",
         )
-        .get(approvalId, nonce, now) as ApprovalRow | undefined;
+        .get(approvalId, nonce, now) as unknown as ApprovalRow | undefined;
 
       if (!row) {
         this.database.exec("COMMIT");
@@ -330,9 +325,7 @@ function snapshotApprovalRecord(
     const keys = Reflect.ownKeys(input);
     if (
       keys.length !== expectedKeys.length ||
-      keys.some(
-        key => typeof key !== "string" || !expectedKeys.includes(key),
-      )
+      keys.some((key) => typeof key !== "string" || !expectedKeys.includes(key))
     ) {
       return null;
     }
