@@ -224,3 +224,25 @@ GATE0_LSA_SECRET=BLOCKED; EXIT=1
 This decision authorizes source implementation and deterministic non-production tests only. It does not authorize M2 account creation, password changes, credential-file writes, directory/ACL changes, LSA writes, Trust provisioning, service installation/start, token runtime probes or child creation.
 
 **M2 status:** Gate 0 remains BLOCKED for the obsolete LSA route; direct DPAPI bootstrap source implementation is the next engineering task. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 8. Direct DPAPI Worker credential bootstrap — source implementation checkpoint
+
+**Decision:** Option B confirmed on 2027-01-01. M2 uses direct DPAPI LocalMachine provisioning; no intermediate LSA Private Data secret is part of this bootstrap path.
+
+**Source changes on main:**
+- `windows-supervisor/WindowsWorkerCredentialStore.cs`: adds `BootstrapDpapiFromInteractivePrompt()`.
+- `windows-supervisor/Program.cs`: adds command `--windows-worker-credential-bootstrap-dpapi`.
+
+**Implemented behavior (source review; build/runtime not yet verified):**
+1. Requires Windows and elevated local Administrator.
+2. Requires the existing credential directory and validates its exact protected DACL; it does not create directories or change directory ACLs.
+3. Refuses to overwrite an existing credential file.
+4. Requires a real interactive console; reads the existing `MysticLotteryWorker` password using intercepted key input, without echoing or constructing a managed password string.
+5. Resolves the existing local Worker account and validates the supplied password with `LogonUserW(LOGON32_LOGON_BATCH)`; closes the returned token without creating a child process.
+6. Protects the UTF-16 password bytes with DPAPI LocalMachine, applies and validates the exact credential-file DACL, atomically publishes the ciphertext, then reads it back and constant-time compares the bytes.
+7. Clears managed and unmanaged password buffers. It does not create the Worker account, set/change its SAM password, grant user rights, create the Supervisor service, or provision deployment Trust.
+
+**M2 runtime state remains unchanged:** Worker account is still absent; credential directory/file and Supervisor service are not provisioned. Do not invoke the new command on M2 until the account and directory prerequisites have been separately approved and established. Do not invoke the old LSA migration command for the M2 bootstrap path.
+
+**Verification pending:** Release build and source-level targeted review on M2. No production bootstrap/runtime test has been run. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
