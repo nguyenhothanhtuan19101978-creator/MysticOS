@@ -161,6 +161,7 @@ try {
         "intent.ps1",
         "architecture.ps1",
         "intelligence.ps1",
+        "governance-boundaries.ps1",
         "renderer.ps1"
     )) {
         $RequiredPath = Join-Path $ModuleRoot $RequiredFile
@@ -217,6 +218,7 @@ try {
     . (Join-Path $ModuleRoot "intent.ps1")
     . (Join-Path $ModuleRoot "architecture.ps1")
     . (Join-Path $ModuleRoot "intelligence.ps1")
+    . (Join-Path $ModuleRoot "governance-boundaries.ps1")
     . (Join-Path $ModuleRoot "renderer.ps1")
 
     # Capture the original map hash before generating a separate preview.
@@ -281,6 +283,9 @@ try {
         -RepoRoot $RepoRootPath `
         -Verification $Verification
 
+    $GovernanceEvidence = Get-TechnicalMapGovernanceBoundaryEvidence -RepoRoot $RepoRootPath -CurrentCommit $Repository.FullHead -RegistryPath $Config.GovernanceEvidencePath
+    $GovernanceCoverageState = Get-TechnicalMapGovernanceCoverageState -Evidence $GovernanceEvidence
+
     $Intelligence = Get-TechnicalMapIntelligence `
         -Repository $Repository `
         -Verification $Verification `
@@ -294,6 +299,8 @@ try {
         Intent       = $Intent
         Architecture = $Architecture
         Intelligence = $Intelligence
+        GovernanceEvidence = $GovernanceEvidence
+        GovernanceCoverageState = $GovernanceCoverageState
     }
 
     # The renderer writes only to a uniquely named temporary file.
@@ -486,6 +493,14 @@ try {
         -Passed $CountMatches `
         -Detail $EvidenceDetail
 
+    # Governance boundaries are evaluated independently from A.2 Architecture.
+    $GovernanceIds = @($GovernanceEvidence | ForEach-Object { $_.BoundaryId } | Sort-Object -Unique)
+    $GovernanceCatalogValid = ($GovernanceIds.Count -eq 7 -and $GovernanceEvidence.Count -eq 7)
+    Add-AuditCheck -Name "Governance boundary catalog" -Passed $GovernanceCatalogValid -Detail "Unique RB entries: $($GovernanceIds.Count); expected: 7."
+
+    $GovernanceStatesValid = @($GovernanceEvidence | Where-Object { $_.State -notin @("UNKNOWN", "FOUND", "TRACEABLE", "VERIFIED") }).Count -eq 0
+    Add-AuditCheck -Name "Governance evidence states" -Passed $GovernanceStatesValid -Detail "Only UNKNOWN/FOUND/TRACEABLE/VERIFIED states are accepted."
+
     # ------------------------------------------------------------
     # CHECK 5: The real Technical Map must remain byte-for-byte
     # unchanged while the preview is generated.
@@ -510,6 +525,7 @@ try {
     Write-Host "Repository: $($Repository.WorkingTreeState)"
     Write-Host "Intent: $($Intent.State)"
     Write-Host "Intent coverage: $($Intelligence.IntentCoverageState)"
+    Write-Host "Governance coverage: $GovernanceCoverageState"
     Write-Host "Expected evidence rows: $ExpectedRows"
     Write-Host "Actual evidence rows: $ActualRows"
     Write-Host "Preview: $PreviewPath"
