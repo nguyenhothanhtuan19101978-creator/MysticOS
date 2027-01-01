@@ -400,132 +400,38 @@ describe(
 
 
         it(
-            "allows machine intervention after Founder governance approval",
+            "keeps machine intervention blocked when only a pending decision reference is supplied",
             () => {
+                const context = createValidContext();
+                context.authorization.capabilities = ["MACHINE_INTERVENTION"];
 
-                const context =
-                    createValidContext();
+                const deferred = securityEnforcementChain.enforce({
+                    context,
+                    capability: "MACHINE_INTERVENTION",
+                    resource: "machine",
+                });
 
+                expect(deferred.allowed).toBe(false);
+                expect(deferred.stage).toBe("GOVERNANCE");
+                expect(deferred.governanceDecisionId).toBeTruthy();
 
-                context.authorization.capabilities =
-                    [
-                        "MACHINE_INTERVENTION"
-                    ];
-
-
-                const deferred =
-                    securityEnforcementChain.enforce({
-
-                        context,
-
-                        capability:
-                            "MACHINE_INTERVENTION",
-
-                        resource:
-                            "machine",
-
-                    });
-
-
-                expect(
-                    deferred.allowed
-                ).toBe(false);
-
-
-                expect(
-                    deferred.stage
-                ).toBe("GOVERNANCE");
-
-
-                const governanceDecisions =
-                    (
-                        securityGovernanceDecisionService as unknown as {
-                            decisions:
-                                Map<
-                                    string,
-                                    {
-                                        id: string;
-                                        reviewRequest: {
-                                            id: string;
-                                        };
-                                        status: string;
-                                    }
-                                >;
-                        }
-                    ).decisions;
-
-
-                const requestEntry =
-                    Array.from(
-                        governanceDecisions.entries()
-                    ).at(-1);
-
-
-                expect(
-                    requestEntry
-                ).toBeDefined();
-
-
-                const requestId =
-                    requestEntry?.[0];
-
-
-                expect(
-                    requestId
-                ).toBeDefined();
-
-
-                const approved =
-                    securityGovernanceDecisionService
-                        .approveDecision(
-                            requestId!
-                        );
-
-
-                expect(
-                    approved
-                ).not.toBeNull();
-
-
-                expect(
-                    approved?.status
-                ).toBe("APPROVED");
-
-
-                const result =
-                    securityEnforcementChain.enforce({
-
-                        context,
-
-                        capability:
-                            "MACHINE_INTERVENTION",
-
-                        resource:
-                            "machine",
-
-                        governanceDecisionId:
-                            approved?.reviewRequest.id,
-
-                    });
-
-
-                expect(
-                    result.allowed
-                ).toBe(true);
-
-
-                expect(
-                    result.stage
-                ).toBe("GOVERNANCE");
-
-
-                expect(
-                    result.reason
-                ).toBe(
-                    "Approved by Founder governance"
+                const pendingDecision = securityGovernanceDecisionService.getDecision(
+                    deferred.governanceDecisionId!,
                 );
+                expect(pendingDecision?.status).toBe("DEFERRED");
 
-            }
+                const result = securityEnforcementChain.enforce({
+                    context,
+                    capability: "MACHINE_INTERVENTION",
+                    resource: "machine",
+                    governanceDecisionId: deferred.governanceDecisionId,
+                });
+
+                expect(result.allowed).toBe(false);
+                expect(result.stage).toBe("GOVERNANCE");
+                expect(result.reason).toBe("Awaiting Founder governance review");
+                expect(pendingDecision?.status).toBe("DEFERRED");
+            },
         );
 
 

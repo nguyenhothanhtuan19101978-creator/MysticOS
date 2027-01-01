@@ -1,231 +1,50 @@
-﻿import type {
+import type {
     ThreatGovernanceReviewRequest
 } from "./ThreatGovernanceReviewTypes";
-
 
 import type {
     SecurityGovernanceDecision
 } from "./SecurityGovernanceDecisionTypes";
 
-
 export class SecurityGovernanceDecisionService {
-
-
-    private readonly decisions:
-        Map<string, SecurityGovernanceDecision> =
-        new Map();
-
+    readonly #decisions = new Map<string, SecurityGovernanceDecision>();
 
     createDecision(
-        request:
-            ThreatGovernanceReviewRequest
-    ):
-        SecurityGovernanceDecision {
+        request: ThreatGovernanceReviewRequest
+    ): SecurityGovernanceDecision {
+        const existing = this.#decisions.get(request.id);
+        if (existing) return existing;
 
+        // Detach the request and both nested records from caller-owned objects.
+        const reviewRequest = Object.freeze({
+            ...request,
+            signal: Object.freeze({ ...request.signal }),
+            scope: Object.freeze({ ...request.scope }),
+        });
 
-        const existing =
-            this.decisions.get(
-                request.id
-            );
+        const decision: SecurityGovernanceDecision = Object.freeze({
+            id: crypto.randomUUID(),
+            reviewRequest,
+            scope: reviewRequest.scope,
+            status: "DEFERRED",
+            rationale: "Awaiting Founder governance review",
+            decidedAt: Date.now(),
+        });
 
-
-        if (
-            existing
-        ) {
-
-            return existing;
-
-        }
-
-
-        const decision:
-    SecurityGovernanceDecision = {
-
-    id:
-        crypto.randomUUID(),
-
-    reviewRequest:
-        request,
-
-    scope:
-        request.scope,
-
-    status:
-        "DEFERRED",
-
-    rationale:
-        "Awaiting Founder governance review",
-
-    decidedAt:
-        Date.now()
-
-};
-
-
-        this.decisions.set(
-            request.id,
-            decision
-        );
-
-
+        this.#decisions.set(reviewRequest.id, decision);
         return decision;
-
     }
 
+    getDecision(requestId: string): SecurityGovernanceDecision | null {
+        return this.#decisions.get(requestId) ?? null;
+    }
 
-    getDecision(
-        requestId:
-            string
-    ):
-        SecurityGovernanceDecision | null {
-
-
-        return (
-            this.decisions.get(
-                requestId
-            ) ??
-            null
+    listPendingDecisions(): SecurityGovernanceDecision[] {
+        return Array.from(this.#decisions.values()).filter(
+            decision => decision.status === "DEFERRED"
         );
-
     }
-
-
-    approveDecision(
-        requestId:
-            string
-    ):
-        SecurityGovernanceDecision | null {
-
-
-        const decision =
-            this.decisions.get(
-                requestId
-            );
-
-
-        if (
-            !decision
-        ) {
-
-            return null;
-
-        }
-
-
-        if (
-            decision.status !==
-            "DEFERRED"
-        ) {
-
-            return decision;
-
-        }
-
-
-        const approved:
-            SecurityGovernanceDecision = {
-
-                ...decision,
-
-                status:
-                    "APPROVED",
-
-                rationale:
-                    "Approved by Founder governance",
-
-                decidedAt:
-                    Date.now()
-
-            };
-
-
-        this.decisions.set(
-            requestId,
-            approved
-        );
-
-
-        return approved;
-
-    }
-
-
-    rejectDecision(
-        requestId:
-            string
-    ):
-        SecurityGovernanceDecision | null {
-
-
-        const decision =
-            this.decisions.get(
-                requestId
-            );
-
-
-        if (
-            !decision
-        ) {
-
-            return null;
-
-        }
-
-
-        if (
-            decision.status !==
-            "DEFERRED"
-        ) {
-
-            return decision;
-
-        }
-
-
-        const rejected:
-            SecurityGovernanceDecision = {
-
-                ...decision,
-
-                status:
-                    "REJECTED",
-
-                rationale:
-                    "Rejected by Founder governance",
-
-                decidedAt:
-                    Date.now()
-
-            };
-
-
-        this.decisions.set(
-            requestId,
-            rejected
-        );
-
-
-        return rejected;
-
-    }
-
-
-    listPendingDecisions():
-        SecurityGovernanceDecision[] {
-
-
-        return Array.from(
-            this.decisions.values()
-        ).filter(
-            decision =>
-                decision.status ===
-                "DEFERRED"
-        );
-
-    }
-
 }
-
 
 export const securityGovernanceDecisionService =
     new SecurityGovernanceDecisionService();

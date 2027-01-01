@@ -18,11 +18,6 @@ import {
 
 
 import {
-    securityGovernanceDecisionService,
-} from "../../../../security/governance/SecurityGovernanceDecisionService";
-
-
-import {
     ExecutionRuntimeCommandHandler,
 } from "../ExecutionRuntimeCommandHandler";
 
@@ -142,130 +137,34 @@ describe(
 
 
         it(
-            "delegates to the security-bound provider and requires approved Founder governance",
+            "keeps bridge execution blocked when only a pending Founder review reference is supplied",
             async () => {
+                createContext(["MACHINE_INTERVENTION"]);
 
-                createContext([
-                    "MACHINE_INTERVENTION",
-                ]);
+                const handler = new ExecutionRuntimeCommandHandler();
+                const execute = vi.spyOn(handler, "execute");
+                const provider = new ExecutionRuntimeCommandProvider(handler);
+                const bridge = new ExecutionRuntimeCommandRuntimeBridgeAdapter(provider);
 
+                const pending = await bridge.execute(request("bridge-001"));
 
-                const handler =
-                    new ExecutionRuntimeCommandHandler();
+                expect(pending.accepted).toBe(false);
+                expect(pending.status).toBe("BLOCKED");
+                expect(pending.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
+                expect(pending.error?.governanceDecisionId).toBeDefined();
+                expect(execute).not.toHaveBeenCalled();
 
+                const result = await bridge.execute({
+                    ...request("bridge-001"),
+                    governanceDecisionId: pending.error?.governanceDecisionId,
+                });
 
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
-
-
-                const provider =
-                    new ExecutionRuntimeCommandProvider(
-                        handler
-                    );
-
-
-                const bridge =
-                    new ExecutionRuntimeCommandRuntimeBridgeAdapter(
-                        provider
-                    );
-
-
-                /*
-                 * First bridge call.
-                 *
-                 * Bridge itself does not authorize.
-                 * Provider -> EnforcementChain creates governance
-                 * request and blocks execution.
-                 */
-                const pending =
-                    await bridge.execute(
-                        request(
-                            "bridge-001"
-                        )
-                    );
-
-
-                expect(
-                    pending.accepted
-                ).toBe(false);
-
-
-                expect(
-                    pending.status
-                ).toBe("BLOCKED");
-
-
-                expect(
-                    pending.error?.code
-                ).toBe(
-                    "SECURITY_ENFORCEMENT_DENIED"
-                );
-
-
-                expect(
-                    pending.error?.governanceDecisionId
-                ).toBeDefined();
-
-
-                expect(
-                    execute
-                ).not.toHaveBeenCalled();
-
-
-                /*
-                 * Founder approves the governance decision.
-                 */
-                const governanceDecisionId =
-                    pending.error?.governanceDecisionId;
-
-
-                const approved =
-                    securityGovernanceDecisionService
-                        .approveDecision(
-                            governanceDecisionId!
-                        );
-
-
-                expect(
-                    approved?.status
-                ).toBe(
-                    "APPROVED"
-                );
-
-
-                /*
-                 * Second bridge call carries only the governance
-                 * reference. Authorization still belongs to the
-                 * Provider / EnforcementChain.
-                 */
-                const result =
-                    await bridge.execute({
-
-                        ...request(
-                            "bridge-001"
-                        ),
-
-                        governanceDecisionId:
-                            governanceDecisionId,
-
-                    });
-
-
-                expect(
-                    result.accepted
-                ).toBe(true);
-
-
-                expect(
-                    execute
-                ).toHaveBeenCalledTimes(1);
-
-            }
+                expect(result.accepted).toBe(false);
+                expect(result.status).toBe("BLOCKED");
+                expect(result.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
+                expect(execute).not.toHaveBeenCalled();
+            },
         );
-
 
         it(
             "does not bypass provider security enforcement",

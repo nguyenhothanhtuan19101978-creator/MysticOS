@@ -18,11 +18,6 @@ import {
 
 
 import {
-    securityGovernanceDecisionService,
-} from "../../../../security/governance/SecurityGovernanceDecisionService";
-
-
-import {
     ExecutionRuntimeCommandHandler,
 } from "../ExecutionRuntimeCommandHandler";
 
@@ -138,145 +133,40 @@ describe(
 
 
         it(
-            "allows EXECUTE_RUNTIME_ACTION only with MACHINE_INTERVENTION and approved Founder governance",
+            "blocks runtime execution when only a pending Founder review reference is supplied",
             async () => {
+                createContext(["MACHINE_INTERVENTION"]);
 
-                createContext([
-                    "MACHINE_INTERVENTION"
-                ]);
+                const { provider, handler } = createProvider();
+                const execute = vi.spyOn(handler, "execute");
 
+                const pending = await provider.execute({
+                    commandId: "command-001",
+                    type: "EXECUTE_RUNTIME_ACTION",
+                    source: "security-boundary-test",
+                    correlationId: "correlation-001",
+                });
 
-                const {
-                    provider,
-                    handler
-                } =
-                    createProvider();
+                expect(pending.accepted).toBe(false);
+                expect(pending.status).toBe("BLOCKED");
+                expect(pending.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
+                expect(pending.error?.governanceDecisionId).toBeDefined();
+                expect(execute).not.toHaveBeenCalled();
 
+                const result = await provider.execute({
+                    commandId: "command-001",
+                    type: "EXECUTE_RUNTIME_ACTION",
+                    source: "security-boundary-test",
+                    correlationId: "correlation-001",
+                    governanceDecisionId: pending.error?.governanceDecisionId,
+                });
 
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
-
-
-                /*
-                 * First attempt:
-                 *
-                 * Capability exists, but Founder governance
-                 * has not yet approved the intervention.
-                 */
-                const pending =
-                    await provider.execute({
-
-                        commandId:
-                            "command-001",
-
-                        type:
-                            "EXECUTE_RUNTIME_ACTION",
-
-                        source:
-                            "security-boundary-test",
-
-                        correlationId:
-                            "correlation-001",
-
-                    });
-
-
-                expect(
-                    pending.accepted
-                ).toBe(false);
-
-
-                expect(
-                    pending.status
-                ).toBe("BLOCKED");
-
-
-                expect(
-                    pending.error?.code
-                ).toBe(
-                    "SECURITY_ENFORCEMENT_DENIED"
-                );
-
-
-                expect(
-                    pending.error?.governanceDecisionId
-                ).toBeDefined();
-
-
-                expect(
-                    execute
-                ).not.toHaveBeenCalled();
-
-
-                /*
-                 * Founder governance approval.
-                 */
-                const governanceDecisionId =
-                    pending.error?.governanceDecisionId;
-
-
-                const approved =
-                    securityGovernanceDecisionService
-                        .approveDecision(
-                            governanceDecisionId!
-                        );
-
-
-                expect(
-                    approved
-                ).not.toBeNull();
-
-
-                expect(
-                    approved?.status
-                ).toBe(
-                    "APPROVED"
-                );
-
-
-                /*
-                 * Second attempt:
-                 *
-                 * The caller supplies only the governance
-                 * reference. SecurityEnforcementChain verifies
-                 * the actual decision.
-                 */
-                const result =
-                    await provider.execute({
-
-                        commandId:
-                            "command-001",
-
-                        type:
-                            "EXECUTE_RUNTIME_ACTION",
-
-                        source:
-                            "security-boundary-test",
-
-                        correlationId:
-                            "correlation-001",
-
-                        governanceDecisionId:
-                            governanceDecisionId,
-
-                    });
-
-
-                expect(
-                    result.accepted
-                ).toBe(true);
-
-
-                expect(
-                    execute
-                ).toHaveBeenCalledTimes(1);
-
-            }
+                expect(result.accepted).toBe(false);
+                expect(result.status).toBe("BLOCKED");
+                expect(result.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
+                expect(execute).not.toHaveBeenCalled();
+            },
         );
-
 
         it(
             "blocks EXECUTE_RUNTIME_ACTION without MACHINE_INTERVENTION",

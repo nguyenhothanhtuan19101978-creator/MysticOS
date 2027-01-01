@@ -274,222 +274,77 @@ describe(
 
 
         it(
-            "allows runtime restart only after Founder governance approval",
+            "does not restart a runtime when a caller resubmits its pending Founder review reference",
             async () => {
-
                 createAuthenticatedFounderContext();
 
-                const registry =
-                    new RuntimeRegistry();
+                const registry = new RuntimeRegistry();
+                const runtime = createRuntime("TEST-PENDING-GOVERNANCE-RUNTIME");
+                registry.register(runtime);
 
-                const runtime =
-                    createRuntime(
-                        "TEST-APPROVED-RUNTIME"
-                    );
+                const restartSpy = vi.spyOn(registry, "restart");
+                const engine = new RuntimeSelfHealingEngine(registry);
 
-                registry.register(
-                    runtime
+                const firstResult = await engine.heal([
+                    createErrorReport(runtime),
+                ]);
+                const governanceDecisionId = firstResult[0].governanceDecisionId;
+
+                expect(firstResult[0].status).toBe("SKIPPED");
+                expect(governanceDecisionId).toBeTruthy();
+                expect(restartSpy).not.toHaveBeenCalled();
+                expect(
+                    securityGovernanceDecisionService.getDecision(governanceDecisionId!)?.status,
+                ).toBe("DEFERRED");
+
+                const secondResult = await engine.heal(
+                    [createErrorReport(runtime)],
+                    governanceDecisionId,
                 );
 
-                const restartSpy =
-                    vi.spyOn(
-                        registry,
-                        "restart"
-                    )
-                    .mockImplementation(
-                        async (
-                            id: string
-                        ) => {
-                            const target =
-                                registry.get(
-                                    id
-                                );
-
-                            if (!target) {
-                                throw new Error(
-                                    `Runtime '${id}' not found.`
-                                );
-                            }
-
-                            target.descriptor.state =
-                                "RUNNING";
-                        }
-                    );
-
-                const engine =
-                    new RuntimeSelfHealingEngine(
-                        registry
-                    );
-
-                const firstResult =
-                    await engine.heal([
-                        createErrorReport(
-                            runtime
-                        ),
-                    ]);
-
+                expect(restartSpy).not.toHaveBeenCalled();
+                expect(secondResult[0].status).toBe("SKIPPED");
+                expect(secondResult[0].reason).toMatch(/Founder governance review/i);
                 expect(
-                    restartSpy
-                ).not.toHaveBeenCalled();
-
-                const governanceDecisionId =
-                    firstResult[0]
-                        .governanceDecisionId;
-
-                expect(
-                    governanceDecisionId
-                ).toBeTruthy();
-
-                const approved =
-                    securityGovernanceDecisionService
-                        .approveDecision(
-                            governanceDecisionId!
-                        );
-
-                expect(
-                    approved
-                ).not.toBeNull();
-
-                expect(
-                    approved!.status
-                ).toBe("APPROVED");
-
-                const secondResult =
-                    await engine.heal(
-                        [
-                            createErrorReport(
-                                runtime
-                            ),
-                        ],
-                        governanceDecisionId
-                    );
-
-                expect(
-                    restartSpy
-                ).toHaveBeenCalledTimes(1);
-
-                expect(
-                    secondResult[0].status
-                ).toBe("SUCCESS");
-
-                expect(
-                    secondResult[0].success
-                ).toBe(true);
-
-                expect(
-                    secondResult[0]
-                        .governanceDecisionId
-                ).toBe(
-                    governanceDecisionId
-                );
-            }
+                    securityGovernanceDecisionService.getDecision(governanceDecisionId!)?.status,
+                ).toBe("DEFERRED");
+            },
         );
 
     }
 );
 it(
-    "rejects a Founder approval when reused for another runtime",
+    "does not treat a pending review reference as approval for another runtime",
     async () => {
-
         createAuthenticatedFounderContext();
 
-        const registry =
-            new RuntimeRegistry();
-
-        const runtimeA =
-            createRuntime(
-                "TEST-GOVERNANCE-RUNTIME-A"
-            );
-
-        const runtimeB =
-            createRuntime(
-                "TEST-GOVERNANCE-RUNTIME-B"
-            );
-
+        const registry = new RuntimeRegistry();
+        const runtimeA = createRuntime("TEST-GOVERNANCE-RUNTIME-A");
+        const runtimeB = createRuntime("TEST-GOVERNANCE-RUNTIME-B");
         registry.register(runtimeA);
         registry.register(runtimeB);
 
-        const restartSpy =
-            vi.spyOn(
-                registry,
-                "restart"
-            )
-            .mockImplementation(
-                async (
-                    id: string
-                ) => {
+        const restartSpy = vi.spyOn(registry, "restart");
+        const engine = new RuntimeSelfHealingEngine(registry);
 
-                    const target =
-                        registry.get(id);
+        const firstResult = await engine.heal([createErrorReport(runtimeA)]);
+        const governanceDecisionId = firstResult[0].governanceDecisionId;
 
-                    if (!target) {
-                        throw new Error(
-                            `Runtime '${id}' not found.`
-                        );
-                    }
-
-                    target.descriptor.state =
-                        "RUNNING";
-                }
-            );
-
-        const engine =
-            new RuntimeSelfHealingEngine(
-                registry
-            );
-
-        const firstResult =
-            await engine.heal([
-                createErrorReport(
-                    runtimeA
-                ),
-            ]);
-
-        const governanceDecisionId =
-            firstResult[0]
-                .governanceDecisionId;
-
+        expect(governanceDecisionId).toBeTruthy();
         expect(
-            governanceDecisionId
-        ).toBeTruthy();
+            securityGovernanceDecisionService.getDecision(governanceDecisionId!)?.status,
+        ).toBe("DEFERRED");
 
-        const approved =
-            securityGovernanceDecisionService
-                .approveDecision(
-                    governanceDecisionId!
-                );
-
-        expect(
-            approved
-        ).not.toBeNull();
-
-        expect(
-            approved!.status
-        ).toBe("APPROVED");
-
-        const secondResult =
-            await engine.heal(
-                [
-                    createErrorReport(
-                        runtimeB
-                    ),
-                ],
-                governanceDecisionId
-            );
-
-        expect(
-            restartSpy
-        ).not.toHaveBeenCalled();
-
-        expect(
-            secondResult[0].status
-        ).toBe("SKIPPED");
-
-        expect(
-            secondResult[0].reason
-        ).toMatch(
-            /governance/i
+        const secondResult = await engine.heal(
+            [createErrorReport(runtimeB)],
+            governanceDecisionId,
         );
-    }
-);
 
+        expect(restartSpy).not.toHaveBeenCalled();
+        expect(secondResult[0].status).toBe("SKIPPED");
+        expect(secondResult[0].reason).toMatch(/governance/i);
+        expect(
+            securityGovernanceDecisionService.getDecision(governanceDecisionId!)?.status,
+        ).toBe("DEFERRED");
+    },
+);
