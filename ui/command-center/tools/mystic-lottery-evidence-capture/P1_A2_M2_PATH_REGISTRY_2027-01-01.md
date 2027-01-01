@@ -191,3 +191,17 @@ Source review found no repository implementation that provisions `L$MysticOSLott
 **Gate 5 — Supervisor deployment:** only after Gates 1–4 pass, deploy the signed Supervisor artifact, install/configure the service with the approved service identity/start policy, verify SCM configuration and service SID, then perform a separately approved service startup/Worker-token AccessCheck. USER32 Stage 2 remains a separate explicit approval because it resumes a child process.
 
 **Immediate blocker:** M2 has no Worker account, credential directory/file, Trust artifacts or Supervisor service. The LSA secret's presence is unknown. The source has no LSA secret provisioning writer. Therefore Gate 0 is the only next action; all subsequent gates remain blocked pending evidence and explicit approval. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+## 11. Gate 0 LSA Secret probe result — 2027-01-01
+
+M2 operator evidence:
+
+```text
+dotnet build: succeeded; 0 Warning(s); 0 Error(s)
+LSA_INTEROP_POLICY_OPEN_STATUS=0x00000000
+LSA_INTEROP_SECRET_OPEN_STATUS=0xC0000034; HANDLE_NONZERO=False
+GATE0_LSA_SECRET=BLOCKED; EXIT=1
+```
+
+`LsaOpenPolicy` succeeded. `LsaOpenSecret` returned `STATUS_OBJECT_NAME_NOT_FOUND` (`0xC0000034`) for `L$MysticOSLotteryCaptureWorkerCredential`; no secret handle was returned. Therefore the exact LSA secret required by `MigrateExistingLsaSecretToDpapi()` is absent on M2 at probe time. This is not an LSA policy-open permission failure.
+
+**Gate 0 outcome: BLOCKED.** Do not run DPAPI migration. Do not create the LSA secret, Worker account, credential directory/file, Trust artifacts, ACLs or service as an inferred continuation. The source contains no approved secret-provisioning writer, so credential bootstrap requires a separately designed and explicitly approved mechanism. No child process was created and no runtime AccessCheck was performed. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
