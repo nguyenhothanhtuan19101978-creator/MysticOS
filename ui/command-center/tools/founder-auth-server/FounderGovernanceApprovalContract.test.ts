@@ -82,7 +82,25 @@ describe("FounderGovernanceApproval contract", () => {
     }
   });
 
-  it("signs a deterministic payload containing the complete unsigned approval record", () => {
+  it("rejects accessor-backed and unexpected approval intent fields", () => {
+    const accessorIntent = Object.defineProperties({}, {
+      action: { enumerable: true, get: () => INTENT.action },
+      resource: { enumerable: true, value: INTENT.resource },
+      changeSet: { enumerable: true, value: INTENT.changeSet },
+    });
+    const extendedIntent = { ...INTENT, unreviewedField: "must not be ignored" };
+
+    expect(() => createFounderGovernanceApprovalDigest(
+      accessorIntent as FounderGovernanceApprovalIntent,
+      POLICY_REVISION,
+    )).toThrow();
+    expect(() => createFounderGovernanceApprovalDigest(
+      extendedIntent as unknown as FounderGovernanceApprovalIntent,
+      POLICY_REVISION,
+    )).toThrow();
+  });
+
+  it("builds a deterministic signing payload containing the complete unsigned approval record", () => {
     const record: FounderGovernanceApprovalUnsignedRecord = {
       schemaVersion: 1,
       approvalId: "00000000-0000-4000-8000-000000000001",
