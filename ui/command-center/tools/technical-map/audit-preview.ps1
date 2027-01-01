@@ -501,6 +501,11 @@ try {
     $GovernanceStatesValid = @($GovernanceEvidence | Where-Object { $_.State -notin @("UNKNOWN", "FOUND", "TRACEABLE", "VERIFIED") }).Count -eq 0
     Add-AuditCheck -Name "Governance evidence states" -Passed $GovernanceStatesValid -Detail "Only UNKNOWN/FOUND/TRACEABLE/VERIFIED states are accepted."
 
+    $GovernanceTestPath = Join-Path $ModuleRoot "governance-boundaries.tests.ps1"
+    & powershell.exe -NoProfile -File $GovernanceTestPath
+    $GovernanceTestsPassed = ($LASTEXITCODE -eq 0)
+    Add-AuditCheck -Name "Governance resolver tests" -Passed $GovernanceTestsPassed -Detail "Focused resolver state-transition tests completed."
+
     # ------------------------------------------------------------
     # CHECK 5: The real Technical Map must remain byte-for-byte
     # unchanged while the preview is generated.
