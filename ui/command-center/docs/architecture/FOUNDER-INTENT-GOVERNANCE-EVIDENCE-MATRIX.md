@@ -799,3 +799,57 @@ Consequently, the repository contains a server-backed Founder authentication/ses
 This establishes a real distinction between development identity simulation, server-backed Founder authentication, and local enforcement of a mutable context object. It does not establish a production Founder-to-governance approval channel or authenticated approval provenance.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. No runtime, authentication, session, capability, enforcement, route, identity, ACL, or production configuration was changed. The next bounded read-only step is to trace every production assignment of `SecurityCapability` values and determine whether any non-test path can grant `MACHINE_INTERVENTION` or another Founder-reserved capability without an independently authenticated, action-bound approval.
+
+### 8.11 RB-01 SecurityCapability grant inventory and MACHINE_INTERVENTION reachability
+
+Read-only inspection was performed against `main` after section 8.10. The bounded search covered the central `SecurityCapability` union, every source occurrence of `MACHINE_INTERVENTION`, context construction and mutation, `SecurityContextManager.setContext()` call sites, Founder authentication activation, runtime execution policy, runtime healing, and the separate Council Reality recovery-review capability.
+
+**Capability type and observed grant paths**
+
+| Source / path | Capability behavior | Classification |
+|---|---|---|
+| `SecurityContext.ts` | New contexts initialize `authorization.capabilities` to an empty array. | Default context construction grants nothing. |
+| `FounderAuthenticationActivation.activateFromAuthentication()` | After matching authenticated Founder assertion, verified local Founder identity, bridge, and active session, constructs a context with exactly `[\"EVIDENCE_READ\"]`. | Only observed Founder authentication activation grant; no `MACHINE_INTERVENTION`, `COMMAND_EXECUTE`, or recovery-review capability. |
+| `CouncilSecurityContext.ts` | Constructs the Council system context with exactly `[\"EVIDENCE_READ\"]`. | System Council context does not grant machine intervention. |
+| `SecurityContextBootstrap.ts` | Creates and stores a new Founder context; the created context retains its empty capability list. | Context bootstrap is not a capability grant. |
+| `SecurityContextManager.setContext()` | Stores the supplied mutable context object without validation or capability filtering. | Generic in-memory setter; callers can supply a pre-populated object, but this is not itself a trusted grant authority. |
+| `RevocationService.revoke()` | Clears the context capability array and revokes context/authentication/session state. | Revocation only; no grant path. |
+| `CouncilRealityInspectionRecoveryServerSessionRegistry.issueFromTrustedAuthentication()` | Issues a process-local opaque session only when the supplied context already contains `REALITY_OPERATION_RECOVERY_REVIEW`. | Validates an existing capability; does not grant it. The caller must already possess trusted server-authenticated context and the capability. |
+
+The repository search found no production assignment or append operation that grants `MACHINE_INTERVENTION`. Its observed positive assignments are test fixtures, notably `RuntimeSelfHealingEngine.security.test.ts`, where the test mutates a successfully authenticated context and explicitly appends `MACHINE_INTERVENTION` before calling the engine. Provider/bridge and enforcement tests likewise construct or mutate contexts with that capability. These tests prove enforcement behavior under an injected capability; they do not prove production provisioning.
+
+The same distinction applies to `REALITY_OPERATION_RECOVERY_REVIEW`: it is present in the central type and is required by a server-side session registry/authorizer, but no production issuer or grant path was found. The server session registry's own contract says its caller must already have verified the authentication assertion and that process restart invalidates all sessions. The ADR explicitly records that this recovery session endpoint is not mounted, no trusted production issuer is wired, and no recovery capability has been issued. It is therefore a better-shaped authorization boundary in source, but not an active production capability grant.
+
+**Production use sites for MACHINE_INTERVENTION**
+
+| Use site | Required capability / resource | Resulting boundary |
+|---|---|---|
+| `ExecutionRuntimeCommandSecurityPolicy.resolve(\"EXECUTE_RUNTIME_ACTION\")` | `MACHINE_INTERVENTION` / literal resource `runtime`. | The provider resolves context only from the process-global `SecurityContextManager`, then invokes `SecurityEnforcementChain` before its handler. A context without the capability is denied. |
+| `RuntimeSelfHealingEngine.recover()` | For RESTART, `MACHINE_INTERVENTION` / `failure.id`. | Calls the enforcement chain before `RuntimeRegistry.restart()`; if denied, returns `SKIPPED`. |
+| `SecurityEnforcementChain.enforce()` | Requires capability membership and, for this capability, a decision in `APPROVED` with exact capability and resource equality. | No grant is performed by the chain. An approved decision alone cannot replace the context capability. |
+
+No production source path was found that adds `MACHINE_INTERVENTION` to a context before either use site. The observed Founder activation path grants only `EVIDENCE_READ`; Council context also grants only `EVIDENCE_READ`. The test that adds machine intervention does so by direct mutation in test code. Consequently, based on the inspected repository paths, both the execution provider and runtime healing remain fail-closed for ordinary production contexts created through the observed authentication/bootstrap paths.
+
+This is a bounded repository-source conclusion, not proof that no external host, embedding application, dynamic module, or untracked deployment code can mutate the global context or construct a custom context. In particular, `SecurityContextManager.setContext()` is a public, unvalidated setter and the context object itself is mutable. If an in-process caller can write to this singleton, the current architecture does not cryptographically or structurally distinguish a trusted capability grant from a caller-supplied array. No such production caller granting `MACHINE_INTERVENTION` was found in the inspected source.
+
+**Decision scope mismatch across request creation and use**
+
+A further source-level mismatch is present:
+
+- `ThreatGovernanceBridgeService.createReviewRequest()` always sets scope to capability `MACHINE_INTERVENTION` and resource `signal.sourceEventId`.
+- `ExecutionRuntimeCommandSecurityPolicy` requests the same capability with resource `runtime`.
+- `RuntimeSelfHealingEngine` requests the same capability with resource `failure.id`.
+- `SecurityEnforcementChain` requires exact equality of both capability and resource.
+
+Therefore a decision created by the observed threat-review pipeline will not authorize either execution path unless its `signal.sourceEventId` happens to equal the exact resource requested by that path. No resource translation/binding or approval workflow bridging these distinct resource identifiers was found. This is a fail-closed interoperability gap, not a scope-check bypass.
+
+**Production reachability and disposition**
+
+- The normal Founder authentication activation grants only `EVIDENCE_READ`.
+- No production grant path for `MACHINE_INTERVENTION` was found; its positive context mutations are test-only in the inspected tree.
+- The runtime execution provider and self-healing restart path both require `MACHINE_INTERVENTION` and the additional approval check. The observed normal production context cannot satisfy the capability gate.
+- The separate `REALITY_OPERATION_RECOVERY_REVIEW` flow has an injected server-side session authorizer and an opaque credential boundary, but the registry is process-local, the handler is not mounted by default, and no trusted production capability issuer/deployment was established.
+- The public mutable context manager remains a trust-boundary weakness if an unreviewed in-process caller can set privileged capabilities. No such production grant caller was located.
+- The generic threat-review scope uses `signal.sourceEventId`, while the two execution consumers use `runtime` and `failure.id`; exact scope matching makes those approval references non-interchangeable.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. The source evidence supports a current fail-closed disposition for the observed Founder-authenticated production path, but it does not establish a production approval channel, an authenticated privileged-capability issuer, or the absence of external mutation paths. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. No capability, context, enforcement, authentication, session, route, runtime, ACL, or production configuration was changed. The next bounded step is to trace whether the public mutable `SecurityContextManager` and its context object are reachable from any production-exposed module/API boundary, and to inspect the exact startup/build composition that could import or inject privileged context state.
