@@ -4,7 +4,7 @@ import type {
   FounderAuthenticationSessionService,
 } from "./FounderAuthenticationSessionService.js";
 import {
-  createFounderGovernanceApprovalDigest,
+  createFounderGovernanceApprovalSnapshot,
   createFounderGovernanceApprovalSigningPayload,
   FOUNDER_GOVERNANCE_APPROVAL_CANONICALIZATION_VERSION,
   FOUNDER_GOVERNANCE_APPROVAL_DIGEST_ALGORITHM,
@@ -45,11 +45,12 @@ export class FounderGovernanceApprovalService {
   private readonly store: FounderGovernanceApprovalStore;
   private readonly signer: FounderGovernanceApprovalSigner;
   private readonly policyRevision: string;
+  private readonly signingKeyId: string;
   private readonly now: () => number;
 
   constructor(options: FounderGovernanceApprovalServiceOptions) {
     validateFounderGovernancePolicyRevision(options.policyRevision);
-    validateSignerKeyId(options.signer?.keyId);
+    this.signingKeyId = validateSignerKeyId(options.signer?.keyId);
 
     this.sessions = options.sessions;
     this.store = options.store;
@@ -78,9 +79,9 @@ export class FounderGovernanceApprovalService {
       return null;
     }
 
-    let requestDigest: string;
+    let approvalSnapshot: ReturnType<typeof createFounderGovernanceApprovalSnapshot>;
     try {
-      requestDigest = createFounderGovernanceApprovalDigest(intent, this.policyRevision);
+      approvalSnapshot = createFounderGovernanceApprovalSnapshot(intent, this.policyRevision);
     } catch {
       return null;
     }
@@ -93,9 +94,9 @@ export class FounderGovernanceApprovalService {
       approvalId: randomUUID(),
       founderId: session.founderId,
       founderSessionId: session.sessionId,
-      action: intent.action,
-      resource: intent.resource,
-      requestDigest,
+      action: approvalSnapshot.action,
+      resource: approvalSnapshot.resource,
+      requestDigest: approvalSnapshot.requestDigest,
       digestAlgorithm: FOUNDER_GOVERNANCE_APPROVAL_DIGEST_ALGORITHM,
       canonicalizationVersion: FOUNDER_GOVERNANCE_APPROVAL_CANONICALIZATION_VERSION,
       policyRevision: this.policyRevision,
@@ -103,7 +104,7 @@ export class FounderGovernanceApprovalService {
       expiresAt,
       nonce: randomBytes(32).toString("hex"),
       signatureAlgorithm: FOUNDER_GOVERNANCE_APPROVAL_SIGNATURE_ALGORITHM,
-      signingKeyId: this.signer.keyId,
+      signingKeyId: this.signingKeyId,
     });
 
     let signatureBytes: Uint8Array;
@@ -187,7 +188,7 @@ export class FounderGovernanceApprovalService {
   }
 }
 
-function validateSignerKeyId(value: unknown): asserts value is string {
+function validateSignerKeyId(value: unknown): string {
   if (
     typeof value !== "string" ||
     value.length === 0 ||
@@ -197,4 +198,5 @@ function validateSignerKeyId(value: unknown): asserts value is string {
   ) {
     throw new Error("Invalid Founder governance signing key ID");
   }
+  return value;
 }
