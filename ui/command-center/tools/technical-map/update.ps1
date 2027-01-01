@@ -30,6 +30,7 @@ try {
     . (Join-Path $ModuleRoot "intent.ps1")
     . (Join-Path $ModuleRoot "architecture.ps1")
     . (Join-Path $ModuleRoot "intelligence.ps1")
+    . (Join-Path $ModuleRoot "governance-boundaries.ps1")
     . (Join-Path $ModuleRoot "renderer.ps1")
 
     $Repository = Get-TechnicalMapRepositoryState `
@@ -47,6 +48,9 @@ try {
         -RepoRoot $Config.RepoRoot `
         -Verification $Verification
 
+    $GovernanceEvidence = Get-TechnicalMapGovernanceBoundaryEvidence -RepoRoot $Config.RepoRoot -CurrentCommit $Repository.FullHead -RegistryPath $Config.GovernanceEvidencePath
+    $GovernanceCoverageState = Get-TechnicalMapGovernanceCoverageState -Evidence $GovernanceEvidence
+
     $Intelligence = Get-TechnicalMapIntelligence `
         -Repository $Repository `
         -Verification $Verification `
@@ -60,6 +64,8 @@ try {
         Intent = $Intent
         Architecture = $Architecture
         Intelligence = $Intelligence
+        GovernanceEvidence = $GovernanceEvidence
+        GovernanceCoverageState = $GovernanceCoverageState
     }
 
     Write-TechnicalMap `
@@ -75,6 +81,7 @@ try {
     Write-Host ("Repository   : {0}" -f $Repository.WorkingTreeState)
     Write-Host ("Founder      : {0}" -f $Intent.State)
     Write-Host ("Intent Gap   : {0}" -f $Intelligence.IntentCoverageState)
+    Write-Host ("Governance   : {0}" -f $GovernanceCoverageState)
     Write-Host ("Verification : {0}" -f $Verification.State)
     Write-Host ("Architecture : {0}" -f $Architecture.State)
     Write-Host ("Intelligence : {0}" -f $Intelligence.MapIntelligenceState)
