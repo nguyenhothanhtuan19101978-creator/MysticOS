@@ -85,6 +85,8 @@ internal static class WindowsUserObjectStage2Diagnostic
             Console.WriteLine("USER32_STAGE2_PROBE_PATH_LOCK=RELEASED_AFTER_PROCESS_CREATION");
 
             Console.WriteLine("USER32_STAGE2_PROCESS_ID=" + process.ProcessId);
+            WriteStageDiagnostic(journalDirectory, "child-admitted",
+                $"jobSessionId={session.SessionId};generation={process.LaunchGeneration};pid={process.ProcessId};creationFileTime={process.CreationFileTime}");
             Console.WriteLine("USER32_STAGE2_THREAD_ID=" + process.ThreadId);
             Console.WriteLine("USER32_STAGE2_LAUNCH=PASS;CREATE_SUSPENDED=TRUE;RESUME_THREAD_CALLED_ONCE=TRUE");
 
@@ -112,6 +114,8 @@ internal static class WindowsUserObjectStage2Diagnostic
 
             var exitCode = session.WaitForProcessExitAndGetExitCode(process);
             Console.WriteLine($"USER32_STAGE2_CHILD_EXIT_CODE=0x{exitCode:X8}");
+            WriteStageDiagnostic(journalDirectory, "child-exited",
+                $"jobSessionId={session.SessionId};generation={process.LaunchGeneration};pid={process.ProcessId};exitCode=0x{exitCode:X8}");
             WriteProbeExitInterpretation(exitCode);
 
             var after = WindowsWindowStationDesktopSnapshot.CaptureCurrent();
@@ -132,6 +136,8 @@ internal static class WindowsUserObjectStage2Diagnostic
                 throw new InvalidDataException("USER32_STAGE2_TERMINATED_PROCESS_IDENTITY_MISMATCH");
             Console.WriteLine(
                 "USER32_STAGE2_JOB_FENCE=PASS;ACTIVE_PROCESSES=0;EXACT_PROCESS_HANDLE_SIGNALED=TRUE");
+            WriteStageDiagnostic(journalDirectory, "job-fenced",
+                $"jobSessionId={fence.JobSessionId};generation={process.LaunchGeneration};pid={process.ProcessId};creationFileTime={process.CreationFileTime}");
 
             if (!descriptorsInvariant)
                 throw new InvalidDataException("USER32_STAGE2_WINDOW_OBJECT_SECURITY_CHANGED");
@@ -149,6 +155,7 @@ internal static class WindowsUserObjectStage2Diagnostic
         }
         catch (Exception error)
         {
+            WriteStageDiagnostic(journalDirectory, "fail-closed", error.ToString());
             Console.Error.WriteLine(
                 $"USER32_STAGE2=FAIL_CLOSED:{error.GetType().Name}:{error.Message};" +
                 (error is Win32Exception win32
@@ -169,6 +176,7 @@ internal static class WindowsUserObjectStage2Diagnostic
                 }
                 catch (Exception cleanupError)
                 {
+                    WriteStageDiagnostic(journalDirectory, "finally-process-fence-unresolved", cleanupError.ToString());
                     Console.Error.WriteLine(
                         $"USER32_STAGE2_FINALLY_PROCESS_FENCE=UNRESOLVED:{cleanupError.GetType().Name}:" +
                         $"{cleanupError.Message};HRESULT=0x{cleanupError.HResult:X8}");
@@ -183,6 +191,8 @@ internal static class WindowsUserObjectStage2Diagnostic
                 {
                     if (!session.HasUnresolvedCleanup)
                         session.RetainForUnresolvedCleanup();
+                    WriteStageDiagnostic(journalDirectory, "cleanup-unresolved",
+                        $"jobSessionId={session.SessionId};generation={process?.LaunchGeneration};pid={process?.ProcessId};hasUnresolvedCleanup={session.HasUnresolvedCleanup}");
                     Console.Error.WriteLine(
                         "USER32_STAGE2_CLEANUP=UNRESOLVED;PROCESS_AND_JOB_HANDLES_RETAINED");
                 }
@@ -342,6 +352,24 @@ internal static class WindowsUserObjectStage2Diagnostic
         Console.WriteLine($"{prefix}_SECURITY_DESCRIPTOR_CONTROL=0x{snapshot.SecurityDescriptorControl:X4}");
         Console.WriteLine($"{prefix}_SECURITY_DESCRIPTOR_REVISION={snapshot.SecurityDescriptorRevision}");
         Console.WriteLine($"{prefix}_OWNER_GROUP_DACL_SDDL={snapshot.SecurityDescriptorSddl}");
+    }
+
+    private static void WriteStageDiagnostic(string journalDirectory, string stage, string details)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(journalDirectory) || !Directory.Exists(journalDirectory))
+                return;
+
+            var path = Path.Combine(Path.GetFullPath(journalDirectory), "startup-diagnostics.log");
+            var entry = $"[{DateTimeOffset.UtcNow:O}] stage=USER32_STAGE2:{stage}{Environment.NewLine}" +
+                $"{details}{Environment.NewLine}---{Environment.NewLine}";
+            File.AppendAllText(path, entry, new UTF8Encoding(false));
+        }
+        catch
+        {
+            // Diagnostic logging must never change fail-closed cleanup behavior.
+        }
     }
 
     private static void EnsureWindows()
