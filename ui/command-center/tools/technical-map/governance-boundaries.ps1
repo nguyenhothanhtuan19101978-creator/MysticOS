@@ -90,7 +90,10 @@ function Get-TechnicalMapGovernanceBoundaryEvidence {
         catch {
             throw "Governance evidence registry is invalid JSON: $RegistryPath"
         }
-        if ($Registry.SchemaVersion -ne 1 -or $null -eq $Registry.Records) {
+        if (
+            $Registry.SchemaVersion -ne 1 -or
+            "Records" -notin @($Registry.PSObject.Properties.Name)
+        ) {
             throw "Governance evidence registry has an unsupported schema: $RegistryPath"
         }
         $Records = @($Registry.Records)
