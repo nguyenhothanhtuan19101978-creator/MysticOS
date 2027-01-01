@@ -18,7 +18,15 @@ interface ZaloSession {
   } | null;
 }
 
-export function ZaloLoginControl() {
+export interface ZaloLoginControlProps {
+  onFounderAuthenticated?: () => void;
+  onFounderSessionEnded?: () => void;
+}
+
+export function ZaloLoginControl({
+  onFounderAuthenticated,
+  onFounderSessionEnded,
+}: ZaloLoginControlProps = {}) {
   const [session, setSession] = useState<ZaloSession | null>(null);
   const [available, setAvailable] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -120,6 +128,7 @@ export function ZaloLoginControl() {
       if (active && !valid) {
         setFounderSessionActive(false);
         setLinkStatus("Phiên Founder đã hết hạn hoặc bị thu hồi.");
+        onFounderSessionEnded?.();
       }
     };
     const interval = window.setInterval(() => void revalidate(), 30_000);
@@ -129,7 +138,7 @@ export function ZaloLoginControl() {
       window.clearInterval(interval);
       window.removeEventListener("focus", revalidate);
     };
-  }, [founderSessionActive]);
+  }, [founderSessionActive, onFounderSessionEnded]);
 
   if (!available) return null;
 
@@ -213,6 +222,7 @@ export function ZaloLoginControl() {
       if (existingSession.success) {
         setFounderSessionActive(true);
         setLinkStatus("Đã khôi phục phiên Founder hiện có.");
+        onFounderAuthenticated?.();
         return;
       }
       if (existingSession.reason !== "Trusted Founder authentication assertion unavailable") {
@@ -233,6 +243,7 @@ export function ZaloLoginControl() {
       }
       setFounderSessionActive(true);
       setLinkStatus("Đã đăng nhập Founder và kích hoạt SecurityContext.");
+      onFounderAuthenticated?.();
     } catch (error) {
       if (founderSessionIssued) {
         setFounderSessionActive(false);
@@ -306,6 +317,7 @@ export function ZaloLoginControl() {
       setLinkStatus("Chưa thể xác nhận đăng xuất Zalo. Phiên Founder cục bộ đã bị khóa; hãy thử lại.");
     } finally {
       setBusy(false);
+      onFounderSessionEnded?.();
     }
   };
 

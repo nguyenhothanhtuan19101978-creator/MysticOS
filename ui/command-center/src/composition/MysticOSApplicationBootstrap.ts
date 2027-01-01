@@ -87,8 +87,8 @@ import {
 import {
     registerCommands
 } from "../core/commands/registerCommands";
-import { FounderAuthenticationRuntime } from "../core/security/authentication/FounderAuthenticationRuntime";
-import { LocalFounderAuthenticationSource } from "../core/security/authentication/LocalFounderAuthenticationSource";
+import { securityContextManager } from "../core/security/context/SecurityContextManager";
+import { assertFounderApplicationBootstrapAllowed } from "./FounderApplicationBootstrapGate";
 
 let initialized = false;
 
@@ -130,6 +130,10 @@ export async function MysticOSApplicationBootstrap():
             "[MYSTICOS-BOOT] Application cannot bootstrap after shutdown has started",
         );
     }
+
+    assertFounderApplicationBootstrapAllowed(
+        securityContextManager.getContext(),
+    );
 
 
     /*
@@ -406,28 +410,6 @@ export async function MysticOSApplicationBootstrap():
         mode: import.meta.env.MODE,
     },
 );
-            if (import.meta.env.DEV) {
-    console.log("[MYSTICOS-BOOT] local founder authentication");
-
-    const localFounderAuthenticationRuntime =
-        new FounderAuthenticationRuntime(
-            new LocalFounderAuthenticationSource(),
-        );
-
-    const authentication =
-        await localFounderAuthenticationRuntime.activate();
-
-    console.log(
-        "[MYSTICOS-BOOT] founder authentication",
-        authentication,
-    );
-
-    if (!authentication.success) {
-        throw new Error(
-            `Founder authentication failed: ${authentication.reason}`,
-        );
-    }
-}
             console.log(
     "[MYSTICOS-BOOT] bootCommunication START",
     Date.now(),
