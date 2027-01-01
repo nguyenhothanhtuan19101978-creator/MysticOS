@@ -101,3 +101,29 @@ The following absolute paths are bound by the current Windows Supervisor source.
 6. Stage 2 USER32 runtime remains separately gated. The current M2 probe publish is not evidence of Worker DACL/MIC access or runtime success.
 
 **Current M2 Stage 2 disposition:** source sync and probe publish PASS; current artifact path/hash recorded; DACL/MIC metadata and restricted Worker-token effective AccessCheck pending; USER32 runtime NOT RUN; child process NOT CREATED. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+## 7. M2 Stage 2 DACL/MIC metadata — 2027-01-01
+
+**Operator evidence:** read-only metadata capture on the current published probe; P1A2_STAGE2_DACL_MIC_METADATA=PASS, P1A2_STAGE2_PROBE_HASH_STABLE=PASS, SE_SECURITY_PRIVILEGE=NOT_MODIFIED. Eight objects were inspected from the probe file through C:\\. The exact per-object SDDL and owner output is preserved in the operator transcript; material findings are recorded below.
+
+| Object | Owner | DACL finding | MIC output |
+|---|---|---|---|
+| Published probe EXE | BUILTIN\\Administrators | Full access ACEs for SYSTEM, Administrators and interactive SID ending -1001 | No label returned |
+| Probe publication directory | BUILTIN\\Administrators | Inheritable full access ACEs for the same three principals | No label returned |
+| M2 TEMP, Local, AppData, profile directories | BUSADMIN\\PC, except profile owner SYSTEM | DACL output contains SYSTEM, Administrators and interactive SID ...-1001; no Worker SID ACE is present | No label returned |
+| C:\\Users | SYSTEM | Includes BUILTIN\\Users read/traverse-related ACEs, alongside SYSTEM/Administrators and other platform ACEs | No label returned |
+| C:\\ | NT SERVICE\\TrustedInstaller | Root DACL plus mandatory label S:P(ML;OINPIO;NW;;;HI) | High integrity / No-Write-Up |
+
+The SID S-1-5-21-3057113196-2164262938-3280137893-1001 is the M2 interactive identity BUSADMIN\\PC, as recorded in the M2 handoff evidence. It is not the previously qualified temporary Worker SID ending -1029. Therefore the observed Full Access ACEs on the probe and TEMP chain are not evidence of Worker access. Do not conflate the interactive account SID with the production Worker SID.
+
+A blank MIC= in an individual row means this capture did not return a mandatory-label ACE for that object; it is not a positive Worker integrity/access result. The root's High mandatory label is recorded as observed. Effective access must be evaluated using the actual restricted Worker token, including MIC separately from DACL.
+
+### Updated bounded status
+
+- Probe SHA-256 remained stable during metadata capture: 640E24A5AB66FEE7E2EA8FFABA362D9D2470473CA32EF78383E715AA41096684.
+- SeSecurityPrivilege was not modified.
+- WORKER_TOKEN_ACCESSCHECK=NOT_RUN; USER32_RUNTIME=NOT_RUN; CHILD_CREATED=NO.
+- M2 MysticOSSupervisor remains NOT_INSTALLED per the latest recorded inventory. The existing source-controlled RunWorkerTokenAccessProbe() is dispatched through Supervisor service startup and first requires deployment-trust verification and restricted Worker-token acquisition. No direct CLI-only effective Worker AccessCheck mode is exposed by Program.cs.
+- Before proposing any token probe, perform read-only discovery of the M2 Worker account, Worker DPAPI credential file, deployment Trust artifacts, diagnostic directory, and service state using the exact source-bound paths in §6.1. Do not create these artifacts, install/start the service, change ACLs, or invoke the Stage 2 runtime as part of discovery.
+
+**Disposition:** DACL/MIC metadata PASS only. Worker effective access remains unqualified; USER32 runtime not run; no child created. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
