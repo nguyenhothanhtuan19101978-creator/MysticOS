@@ -16,7 +16,7 @@ import {
 } from "./FounderGovernanceApprovalVerifier.js";
 
 const SESSION_TOKEN_PATTERN = /^[a-f0-9]{64}$/u;
-const APPROVAL_ID_PATTERN = /^[0-9a-f-]{36}$/u;
+const APPROVAL_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const REQUEST_KEYS = ["sessionToken", "approvalId", "intent", "policyRevision"] as const;
 
 export interface FounderGovernanceApprovalConsumptionRequest {
@@ -113,13 +113,17 @@ export class FounderGovernanceApprovalConsumptionService {
   private async resolveSession(token: string): Promise<FounderAuthenticatedSession | null> {
     try {
       const session = await this.sessions.resolve(token);
-      if (!session || typeof session.founderId !== "string" ||
-          session.founderId.length === 0 || session.founderId.length > 128 ||
-          session.founderId.trim() !== session.founderId ||
-          typeof session.sessionId !== "string" || !/^[a-f0-9]{32}$/u.test(session.sessionId) ||
-          !Number.isSafeInteger(session.authenticatedAt) || session.authenticatedAt < 0 ||
-          !Number.isSafeInteger(session.lastActiveAt) || session.lastActiveAt < session.authenticatedAt) return null;
-      return session;
+      if (!session) return null;
+      const founderId = session.founderId;
+      const sessionId = session.sessionId;
+      const authenticatedAt = session.authenticatedAt;
+      const lastActiveAt = session.lastActiveAt;
+      if (typeof founderId !== "string" || founderId.length === 0 ||
+          founderId.length > 128 || founderId.trim() !== founderId ||
+          typeof sessionId !== "string" || !/^[a-f0-9]{32}$/u.test(sessionId) ||
+          !Number.isSafeInteger(authenticatedAt) || authenticatedAt < 0 ||
+          !Number.isSafeInteger(lastActiveAt) || lastActiveAt < authenticatedAt) return null;
+      return Object.freeze({ founderId, sessionId, authenticatedAt, lastActiveAt });
     } catch {
       return null;
     }
