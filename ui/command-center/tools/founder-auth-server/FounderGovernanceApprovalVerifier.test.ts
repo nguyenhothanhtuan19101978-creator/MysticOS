@@ -1,4 +1,4 @@
-import { generateKeyPairSync, sign as signBytes } from "node:crypto";
+import { generateKeyPairSync, sign as signBytes, type KeyObject } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   FOUNDER_GOVERNANCE_APPROVAL_CANONICALIZATION_VERSION,
@@ -11,7 +11,7 @@ import { FounderGovernanceApprovalVerifier } from "./FounderGovernanceApprovalVe
 
 const NOW = 1_800_000_000_000;
 
-function createSignedRecord(privateKey: ReturnType<typeof generateKeyPairSync<"ed25519">>["privateKey"]) {
+function createSignedRecord(privateKey: KeyObject) {
   const unsigned: FounderGovernanceApprovalUnsignedRecord = {
     schemaVersion: 1,
     approvalId: "00000000-0000-4000-8000-000000000001",
