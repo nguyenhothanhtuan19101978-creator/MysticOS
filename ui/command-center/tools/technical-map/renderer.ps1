@@ -398,7 +398,7 @@ function Write-TechnicalMap {
         "## GOVERNANCE BOUNDARY EVIDENCE"
         ""
         ("- Coverage: **{0}**" -f $State.GovernanceCoverageState)
-        "- Source registry: `docs/architecture/FOUNDER-INTENT-GOVERNANCE-EVIDENCE.json`"
+        "- Source registry: docs/architecture/FOUNDER-INTENT-GOVERNANCE-EVIDENCE.json"
         ""
         "| Boundary | State | Coverage |"
         "|---|---|---|"
