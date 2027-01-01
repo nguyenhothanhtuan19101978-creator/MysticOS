@@ -74,3 +74,21 @@ The approved qualification-only result-evidence ACL workflow was executed succes
 
 The execution did not run a separate live read-denial attempt under the opposite service or Worker identity. Their exclusion is evidenced by the role-specific protected directory/file DACLs, not by an impersonated negative-read runtime test. This qualification does not authorize or establish production ACLs, key provisioning, production broker installation, named-pipe operation, production signing, or deployment activation. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
+
+
+## 2027-01-01 sealed Results-v2 identity negative-read qualification
+
+After the Results-v2 result files were sealed and their SHA-256 manifest and protected file DACLs were independently verified, three separate identity-boundary read probes were completed:
+
+- Broker identity could not read the sealed Supervisor result; the probe reported `P1A2_BROKER_SEALED_EVIDENCE_NEGATIVE_READ=PASS`.
+- Supervisor identity could not read the sealed Broker result; the probe reported `P1A2_SUPERVISOR_SEALED_EVIDENCE_NEGATIVE_READ=PASS`.
+- A temporary local standard-user `MysticLotteryWorker` process could read neither sealed result. Its SID was `S-1-5-21-3057113196-2164262938-3280137893-1029`; BUILTIN\\Users membership was confirmed and Administrators membership was absent. The process was launched with a loaded user profile and reported:
+  - `P1A2_WORKER_BROKER_EVIDENCE_READ_DENIAL=PASS`
+  - `P1A2_WORKER_SUPERVISOR_EVIDENCE_READ_DENIAL=PASS`
+  - `P1A2_WORKER_SEALED_EVIDENCE_NEGATIVE_READ=PASS`
+
+The Worker wrapper reported `WORKER_TEMP_ACCOUNT_CLEANUP=PASS` and `P1A2_WORKER_PROBE_AND_CLEANUP=PASS`. The temporary account was removed. No sealed file, hash manifest, owner, DACL, Broker/Supervisor profile, or production ACL was modified by these probes.
+
+The Worker read-denial run used a credential-based interactive process token. It is separate from the Task Scheduler Password / Logon Type 4 Batch Logon qualification described earlier in this document. It does not qualify the production Worker token, assign `SeBatchLogonRight`, or establish the complete production privilege set.
+
+These results qualify only the exact temporary identities and sealed evidence tested. They do not authorize production identity provisioning, ACL changes, broker installation, named-pipe operation, signing, or deployment activation. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
