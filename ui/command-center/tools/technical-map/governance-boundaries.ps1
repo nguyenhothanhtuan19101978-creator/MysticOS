@@ -53,6 +53,10 @@ function Get-TechnicalMapGovernanceEvidenceState {
             $EvidencePaths = @($SourcePaths + $PositiveTests + $NegativeTests + $RuntimeEvidence)
             git -C $RepoRoot diff --quiet $Record.BaselineCommit $CurrentCommit -- $EvidencePaths 2>$null
             $BaselineMatches = ($LASTEXITCODE -eq 0)
+            if ($BaselineMatches) {
+                git -C $RepoRoot diff --quiet $CurrentCommit -- $EvidencePaths 2>$null
+                $BaselineMatches = ($LASTEXITCODE -eq 0)
+            }
         }
     }
     $ScopePresent = -not [string]::IsNullOrWhiteSpace([string]$Record.Scope)
