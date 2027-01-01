@@ -2599,3 +2599,16 @@ The LSA interop probe queries the secret in process memory, emits status only an
 Operator ran the read-only LSA interop probe after a successful Release build (0 warnings, 0 errors). `LsaOpenPolicy` returned `0x00000000`; `LsaOpenSecret` returned `0xC0000034` (`STATUS_OBJECT_NAME_NOT_FOUND`) with no handle for `L$MysticOSLotteryCaptureWorkerCredential`. The required LSA Secret is therefore absent on M2 at probe time. The probe exited 1 and stopped as designed.
 
 **Gate 0 = BLOCKED.** Do not run the existing LSA-to-DPAPI migration. Do not create the secret or proceed with Worker account, credential directory, Trust ACL/artifacts, service installation or runtime probes without a separately designed and explicitly approved credential bootstrap path. Repository source has no writer for this LSA secret. No child process was created; Worker AccessCheck and USER32 runtime remain NOT RUN. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+## M2 Worker credential bootstrap — decision confirmed — 2027-01-01
+
+Operator confirmed **Option B: direct DPAPI LocalMachine provisioning**, with no intermediate LSA Private Data secret. The existing M2 Gate 0 result (LSA Secret absent, `STATUS_OBJECT_NAME_NOT_FOUND`) therefore blocks only the old LSA migration route; it does not block the newly approved direct-DPAPI source design.
+
+Implementation boundary:
+- Bootstrap accepts the existing `MysticLotteryWorker` password through a secure interactive prompt only; no command-line, environment, plaintext-file, source, log or transcript secret transport.
+- The Worker account must already exist and authenticate through `LOGON32_LOGON_BATCH`; creating the account, setting its password, adding groups or changing user rights is a separate deployment gate.
+- The Supervisor credential directory must already exist with its exact source-required protected DACL. The bootstrap must not create/repair directories or ACLs and must refuse to overwrite an existing credential file.
+- Protect directly with DPAPI LocalMachine; publish ciphertext only; verify ACL and round-trip; zero temporary buffers; remove partial output on failure.
+- Keep the old LSA migration path for separately evidenced legacy hosts, but never invoke it as M2 bootstrap.
+
+This confirmation authorizes source implementation and deterministic non-production tests only. It does not authorize M2 account/credential/ACL/Trust/service provisioning or runtime/child-process execution. M2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
