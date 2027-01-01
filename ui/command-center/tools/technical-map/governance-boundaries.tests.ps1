@@ -62,7 +62,7 @@ try {
 
     $Record.VerificationPassed = $true
     $Record.RuntimeEvidencePaths = @("evidence/runtime.log")
-    $Verified = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $Root -CurrentCommit $Baseline -Record $Record -CandidatePaths @("src/authority.cs")
+    $Verified = Get-TechnicalMapGovernanceEvidenceState -RepoRoot $Root -CurrentCommit $Baseline -Record $Record -CandidatePaths @("src/authority.cs") -RequiredEvidenceKinds @("approval")
     Assert-TechnicalMapTest "Runtime evidence plus scoped verification is VERIFIED" ($Verified.State -eq "VERIFIED")
 
     [System.IO.File]::AppendAllText((Join-Path $Root "src/authority.cs"), "changed")
