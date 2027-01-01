@@ -2612,3 +2612,16 @@ Implementation boundary:
 - Keep the old LSA migration path for separately evidenced legacy hosts, but never invoke it as M2 bootstrap.
 
 This confirmation authorizes source implementation and deterministic non-production tests only. It does not authorize M2 account/credential/ACL/Trust/service provisioning or runtime/child-process execution. M2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## 2027-01-01 — M2 direct DPAPI credential bootstrap source checkpoint
+
+Decision B is confirmed: M2 credential bootstrap uses DPAPI LocalMachine directly and does not create an intermediate LSA Private Data secret.
+
+Source added on `main`:
+- `WindowsWorkerCredentialStore.BootstrapDpapiFromInteractivePrompt()`
+- CLI: `--windows-worker-credential-bootstrap-dpapi`
+
+The source requires an existing local `MysticLotteryWorker` account, existing protected credential directory, elevated Administrator context, and an interactive non-redirected console. It reads the password without echo, verifies `LOGON32_LOGON_BATCH`, protects the bytes with DPAPI LocalMachine, validates the existing directory/file ACL policy, refuses overwrite, publishes ciphertext atomically, and performs DPAPI readback/constant-time comparison. It does not create the account, change its password, grant user rights, create directories, mutate directory ACLs, install/start the service, or provision Trust.
+
+This is a source checkpoint only. Release build and targeted review remain pending. M2 still has no Worker account, credential directory/file, or installed Supervisor service. Do not run the bootstrap command until prerequisites are separately authorized and established. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
