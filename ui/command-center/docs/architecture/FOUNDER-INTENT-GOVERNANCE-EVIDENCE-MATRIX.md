@@ -917,3 +917,74 @@ This finding is a **production availability / composition blocker**, distinct fr
 RB-01 remains **FOUND — REVIEW_REQUIRED**. This investigation does not promote the boundary to TRACEABLE/VERIFIED and does not authorize a fix to startup order, context mutability, authentication, capability issuance, route policy, or production deployment. Do not populate the governance evidence registry. No runtime, authentication, capability, session, route, ACL, or production configuration was changed.
 
 The next bounded step is to record a Founder decision on the production bootstrap dependency and separately define the evidence required to verify the deployed static-only edge; do not implement a startup workaround or expose an API as part of this investigation.
+
+### 8.13 Founder decision brief: production authentication ordering and static-edge verification evidence
+
+This section converts the section 8.12 findings into decision options and an evidence checklist. It is a design/evidence record only. It does not select a production architecture on behalf of the Founder, approve any API route, enable authentication, alter startup order, or claim a live deployment state.
+
+**A. Authentication / Genesis sequencing options**
+
+The relevant source facts are:
+
+- The observed SPA entry awaits `MysticOSApplicationBootstrap()` before mounting `App`.
+- The production branch of that bootstrap does not invoke `FounderAuthenticationRuntime.activate()` before `GenesisActivation()`; the existing local authentication branch is DEV-only.
+- `GenesisActivation()` rejects a missing, unauthenticated, inactive, invalid, or non-`EVIDENCE_READ` context.
+- The React-mounted `ZaloLoginControl` is the current explicit UI path into `FounderAuthenticationRuntime.activate()`; the component is mounted only after application bootstrap has completed.
+- The existing post-boot E2E test uses a test-supplied `FounderAuthenticationSource` returning a synthetic successful assertion. It demonstrates the order `activate() → bootstrap() → GenesisActivation()`, not production authentication availability.
+- The Zalo account-linking design still states **PRODUCTION AUTHENTICATION NOT ENABLED**. Its production prerequisites include a configured server-side Founder authentication authority, verified Founder identity-registry resolution, deployed link/audit/session operations, and staging verification. The production route inventory currently denies Founder Auth and Zalo browser routes at the edge.
+
+| Option | Proposed sequence | Advantages | Blocking issues / risks | Disposition |
+|---|---|---|---|---|
+| A — Authenticate before the existing bootstrap | Attempt to resolve an existing Founder session before calling the existing application bootstrap; only proceed to Genesis if the resulting context is valid. | Small conceptual change to the order; preserves the existing Genesis gate. | A first-time or logged-out user has no mounted UI to complete the explicit Zalo/Founder flow. Session restoration cannot replace the missing-login path. The existing production Founder/Zalo authority and browser routes are not enabled. | Incomplete on its own; cannot be adopted as the complete flow. |
+| B — Authentication-only shell, then protected application bootstrap | Mount a minimal authentication-only shell first. Allow explicit login or a separately reviewed existing-session restore. On successful server-backed Founder authentication, publish the existing least-privilege context, then run the protected application/Genesis stage. Keep operational surfaces unavailable until Genesis succeeds. | Resolves the ordering dependency without weakening the existing Genesis gate; retains explicit Founder interaction and the current `EVIDENCE_READ` least-privilege activation. | Requires an approved staged-bootstrap contract, safe separation of shell from operational surfaces, duplicate/single-flight and shutdown handling, and production Founder/Zalo authority, routes, and staging verification. | Preferred candidate for Founder review; not approved or implemented. |
+| C — Add an independent standalone authentication endpoint/page before SPA bootstrap | Authenticate outside the main SPA, then redirect to the SPA with a server-issued session. | Separates authentication presentation from operational app startup. | Introduces or changes browser routes, origin/cookie/CSRF behavior, edge routing, redirect validation, and deployment dependencies. Production API routes are currently denied. | Separate route/security design and explicit approval required; not selected. |
+| D — Start Genesis without a valid Founder context or synthesize a default `EVIDENCE_READ` context | Permit Council/Genesis startup while Founder authentication is absent, or create a context to satisfy the gate. | Avoids the visible startup failure. | Bypasses the existing authentication prerequisite, turns a missing identity/session into apparent authority, and conflicts with the fail-closed boundary and RB-01. | Rejected as an unsafe workaround; must not be implemented. |
+
+**Candidate sequence for Founder consideration — Option B**
+
+This is a proposed ordering, not an approved decision:
+
+1. Load a minimal authentication-only shell with no operational command, Council, runtime-healing, evidence-recovery, or privileged execution surface.
+2. Attempt session restoration only through a configured trusted server-side Founder session source. Do not read or expose the HttpOnly cookie in browser code and do not infer Founder identity/capability from Zalo profile data.
+3. If restoration is unavailable, show explicit login/link actions in the shell. Do not call Genesis and do not silently create an authenticated context.
+4. On successful Founder authentication, require the existing exact verified-identity match and existing `EVIDENCE_READ`-only activation. Reject stale, missing, mismatched, expired, or revoked assertions.
+5. Only after a valid active context is installed, execute the protected application bootstrap and `GenesisActivation()`. Preserve single-flight behavior and shutdown/rollback handling if either stage fails.
+6. Mount operational application surfaces only after the protected stage reports success. Failed authentication or failed Genesis leaves the shell in a non-operational state.
+7. Keep production enablement blocked until Founder Auth/Zalo authority wiring, server data stores, routes, edge policy, staging evidence, and a separate explicit production approval are complete.
+
+No change to the current SPA bootstrap, `FounderAuthenticationRuntime`, `ZaloLoginControl`, Genesis lifecycle, or route inventory is authorized by recording this candidate.
+
+**B. Minimum evidence package for actual static-only edge verification**
+
+The tracked source documents establish policy, not deployed state. In particular:
+
+- `config/windows-services.manifest.json` is `staging-inventory-not-installable`; production activation and installation are explicitly unauthorized. Caddy's activation is blocked pending artifact/config review; executable entry point, package lifecycle, listener, dependencies, and health probe are not established in the manifest.
+- The Caddy edge audit reads tracked manifest/design/route documents only. It explicitly does not inspect the ignored local Caddyfile, installed binary, certificate/private key, process, service, or listener.
+- `docs/PRODUCTION_API_ROUTE_INVENTORY.md` denies all mapped API routes at the production edge and keeps internal service routes off browser/public ingress. This is not proof of the loaded Caddy configuration.
+- `docs/STATIC_SPA_RELEASE_CONTRACT.md` requires a source revision, build record, complete `dist/` file inventory and hashes, static-only contents, reviewed release path, read-only serving ACL, and rollback preservation. It states that the tracked contract does not inspect a local build artifact.
+- `docs/WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md` is target architecture only; the canonical hostname and direct-edge versus managed-tunnel topology remain unresolved.
+
+The following read-only evidence is required before describing a deployed edge as static-only:
+
+| Evidence group | Required observation | What it establishes | What it does not establish alone |
+|---|---|---|---|
+| Host / deployment identity | Host identifier, OS/build, UTC timestamp, active deployment root, canonical hostname and selected ingress topology. Redact account names/identifiers not required for the review. | Which machine and deployment snapshot the evidence describes. | That this deployment matches the reviewed source. |
+| Release provenance | Source commit; build command and toolchain versions; release metadata; complete relative-path inventory of the served static directory; SHA-256 and byte length for every file. Confirm no server bundle, environment file, secret, evidence/data directory, or unreviewed file is published. | Artifact provenance and exact static payload. | That the edge serves this directory or that its ACL is safe. |
+| Release filesystem boundary | Canonical release path, volume, owner and effective DACL/read-write access for the Caddy serving identity; prior release/rollback path retained. | Whether the served content is confined and read-only to the serving identity. | That Caddy is actually configured to use this path. |
+| Caddy executable and service | Actual executable path, file version, SHA-256/signature result, service name/state/start mode, configured service account, and process image/command line/PID. Do not collect credentials or private-key contents. | Which executable and process/service are active and under which identity. | That the loaded routing configuration is static-only. |
+| Loaded and on-disk configuration | Exact configuration path and SHA-256; syntax validation result; read-only export of the active Caddy Admin API configuration when enabled; compare active configuration to reviewed file. Redact certificate/key material, environment secrets, and tokens before retaining evidence. | What configuration is present on disk and what Caddy actually loaded. | Public reachability, correct DNS, or end-to-end behavior. |
+| Route / upstream policy | Active host/site matchers, document root and SPA fallback; all file-server, rewrite, handle, route, reverse-proxy, forward-auth, and upstream directives. Verify no Vite dev/preview upstream, Node listener, catch-all proxy, API upstream, or management endpoint is exposed by the intended static-only site. | Whether the active edge configuration serves only the reviewed static SPA and has no unintended backend route. | Firewall, DNS, tunnel, or external network state. |
+| Listener / ingress topology | Actual listening addresses and ports, owning PIDs, Windows Firewall effective rules for ingress, DNS resolution for the chosen hostname, and the selected direct-edge or managed-tunnel path. Confirm application Node services are loopback-only and no backend port is exposed externally. | Actual host-level network binding and intended ingress path. | Application correctness or route-level authorization. |
+| Safe HTTP behavior | Through the selected hostname, retrieve only the SPA document and allowlisted static assets and compare content hashes. Exercise a unique inert unknown path and non-mutating checks for reserved prefixes; never send state-changing POSTs to an unapproved production API merely to test denial. Record status, headers, and response hashes without cookies or credentials. | The observed external response for the tested static and negative paths. | Complete route coverage unless reconciled with the active configuration and route inventory. |
+| Health and logs | Caddy service health evidence, startup/runtime logs around the same timestamp, and error evidence with secrets/cookies redacted. The current manifest marks Caddy health unsupported, so a supported health contract must be separately defined before treating this group as PASS. | Operational state during the evidence window. | A persistent guarantee outside that observation window. |
+
+Evidence must be collected from the actual target host and tied to the same deployment timestamp/release identity. A successful source audit, a local Vite/Caddy development profile, a pinned Caddy download, a design diagram, or a policy document cannot substitute for the active process/configuration/listener/artifact evidence above. No production API route should be probed with a mutating method while its edge disposition remains DENY.
+
+**C. Decision and approval boundaries**
+
+- Founder decision required: select or reject Option B; approve the staged authentication/bootstrap contract; and decide whether a separately reviewed pre-auth shell may be presented before Genesis.
+- Separate Founder decision required: enable/configure production Founder Auth and optional Zalo authority/routes, including the exact ingress and session architecture. The local source implementation and synthetic E2E fixture are insufficient.
+- Separate deployment approval required: select canonical hostname and ingress topology, approve the exact static release path/ACL, approve Caddy executable/service identity and active config, and verify the live evidence package.
+- No source change, route exposure, service installation, credential provisioning, identity/capability mutation, Caddy configuration, firewall/DNS/tunnel change, or production activation is implied or authorized by this record.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. The evidence now identifies a candidate non-bypass sequencing design and a concrete production-edge proof package, but no Founder decision or live deployment evidence has been supplied. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. This section is documentation-only; no runtime, authentication, capability, route, ACL, service, network, or production configuration was changed.
