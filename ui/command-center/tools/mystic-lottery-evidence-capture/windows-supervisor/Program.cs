@@ -117,6 +117,9 @@ if (args.Length == 1 && args[0] == "--windows-worker-environment-smoke")
 if (args.Length == 1 && args[0] == "--windows-user32-stage2-environment-smoke")
     return WindowsWorkerEnvironmentBlock.RunUser32Stage2DiagnosticSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-user32-stage2-output-capture-child-smoke")
+    return WindowsDiagnosticOutputCapture.RunChildSmoke();
+
 if (args.Length == 1 && args[0] == "--windows-user32-stage2-output-capture-smoke")
     return WindowsDiagnosticOutputCapture.RunSmoke();
 
