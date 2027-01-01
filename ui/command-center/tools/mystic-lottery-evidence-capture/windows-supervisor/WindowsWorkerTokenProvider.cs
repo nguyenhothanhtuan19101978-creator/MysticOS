@@ -1084,9 +1084,29 @@ internal static class WindowsWorkerTokenProvider
 
             var sddl = Marshal.PtrToStringUni(sddlPointer, checked((int)length))
                 ?? throw new InvalidDataException("WORKER_PROBE_MIC_SDDL_EMPTY:" + path);
+            var requiresReadUp = StringComparer.Ordinal.Equals(operation, "FILE_READ");
+            var requiresExecuteUp = operation is "DIRECTORY_TRAVERSE" or "IMAGE_EXECUTE";
+            if (!requiresReadUp && !requiresExecuteUp)
+                throw new InvalidDataException("WORKER_PROBE_MIC_OPERATION_UNSUPPORTED:" + operation);
+
             var marker = sddl.IndexOf("(ML;", StringComparison.Ordinal);
-            if (marker < 0 || sddl.IndexOf("(ML;", marker + 1, StringComparison.Ordinal) >= 0)
-                throw new InvalidDataException("WORKER_PROBE_MIC_LABEL_MISSING_OR_AMBIGUOUS:" + path);
+            if (marker < 0)
+            {
+                // Windows treats an object without an explicit integrity label as
+                // Medium integrity with the default No-Write-Up policy.
+                // These diagnostic operations are read/traverse/execute, so that
+                // implicit policy does not deny them for the Medium Worker token.
+                if (sddl.Contains('('))
+                    throw new InvalidDataException("WORKER_PROBE_MIC_SDDL_UNEXPECTED_ACE:" + path);
+                Console.WriteLine(
+                    "USER32_STAGE2_WORKER_MIC_ACCESS=PASS;OP=" + operation +
+                    ";OBJECT_IL=" + workerIntegrityRid +
+                    ";WORKER_IL=" + workerIntegrityRid +
+                    ";POLICY=0x00000001;LABEL=IMPLICIT_MEDIUM");
+                return;
+            }
+            if (sddl.IndexOf("(ML;", marker + 1, StringComparison.Ordinal) >= 0)
+                throw new InvalidDataException("WORKER_PROBE_MIC_LABEL_AMBIGUOUS:" + path);
             var end = sddl.IndexOf(')', marker);
             if (end < 0)
                 throw new InvalidDataException("WORKER_PROBE_MIC_LABEL_MALFORMED:" + path);
@@ -1098,10 +1118,6 @@ internal static class WindowsWorkerTokenProvider
             var policy = ParseMandatoryLabelPolicy(fields[2], path);
             var integrityRid = ParseMandatoryIntegrityRid(fields[5], path);
             var higherIntegrity = integrityRid > workerIntegrityRid;
-            var requiresReadUp = StringComparer.Ordinal.Equals(operation, "FILE_READ");
-            var requiresExecuteUp = operation is "DIRECTORY_TRAVERSE" or "IMAGE_EXECUTE";
-            if (!requiresReadUp && !requiresExecuteUp)
-                throw new InvalidDataException("WORKER_PROBE_MIC_OPERATION_UNSUPPORTED:" + operation);
             var deniedByMic = higherIntegrity &&
                 ((requiresReadUp && (policy & noReadUp) != 0) ||
                  (requiresExecuteUp && (policy & noExecuteUp) != 0));
