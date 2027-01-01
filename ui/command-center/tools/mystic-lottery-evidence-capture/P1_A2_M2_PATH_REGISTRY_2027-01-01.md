@@ -14,6 +14,7 @@
 | Standalone USER32 probe project directory | `T:\MysticOS\ui\command-center\tools\mystic-lottery-evidence-capture\windows-user32-init-probe` | **SOURCE-VERIFIED on main**. |
 | USER32 probe project file | `T:\MysticOS\ui\command-center\tools\mystic-lottery-evidence-capture\windows-user32-init-probe\WindowsUser32InitProbe.csproj` | **SOURCE-VERIFIED on main**. |
 | P1A2 signing qualification project directory | `T:\MysticOS\ui\command-center\tools\mystic-lottery-evidence-capture\qualification\P1A2.SigningQualification` | **OBSERVED in prior M2 qualification command/path evidence**. |
+| P1-A2 account-rights read probe project | `T:\MysticOS\ui\command-center\tools\mystic-lottery-evidence-capture\qualification\P1A2.AccountRightsReadProbe` | **SOURCE-VERIFIED on main; read-only LSA SID rights inspection; build/run evidence pending on M2**. |
 | P1A2 signing qualification Release executable | `T:\MysticOS\ui\command-center\tools\mystic-lottery-evidence-capture\qualification\P1A2.SigningQualification\bin\Release\net8.0-windows\P1A2.SigningQualification.exe` | **OBSERVED as the executable used by the M2 identity-boundary qualification wrapper**. Recheck file/hash before reuse. |
 | Windows Supervisor source directory | `T:\MysticOS\ui\command-center\tools\mystic-lottery-evidence-capture\windows-supervisor` | **SOURCE-VERIFIED on main**. This is source, not an installed service image. |
 
