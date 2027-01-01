@@ -246,3 +246,18 @@ This decision authorizes source implementation and deterministic non-production 
 **M2 runtime state remains unchanged:** Worker account is still absent; credential directory/file and Supervisor service are not provisioned. Do not invoke the new command on M2 until the account and directory prerequisites have been separately approved and established. Do not invoke the old LSA migration command for the M2 bootstrap path.
 
 **Verification pending:** Release build and source-level targeted review on M2. No production bootstrap/runtime test has been run. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+## 2027-01-01 — Direct DPAPI bootstrap Release build and source review
+
+**M2 user-reported build evidence:** `dotnet build MysticOS.WindowsSupervisor.csproj -c Release` succeeded with 0 warnings and 0 errors (4.03 seconds). Markers: `P1A2_DIRECT_DPAPI_BOOTSTRAP_RELEASE_BUILD=PASS`; production bootstrap, Worker account creation, and service install/start were all NOT RUN.
+
+**Targeted source review (GitHub main):**
+- Bootstrap command dispatch is explicit and separate from the legacy LSA migration command.
+- The helper requires Windows, elevated Administrator, existing exact-ACL credential directory, existing local `MysticLotteryWorker` identity, and a non-redirected interactive console.
+- Password entry uses `Console.ReadKey(intercept: true)`; managed char/byte buffers and unmanaged password buffers are cleared. Password is not accepted through command-line arguments, environment variables, redirected stdin, or files.
+- The supplied password is validated with `LogonUserW` using logon type 4 (Batch); the returned token is closed and no child process is created.
+- DPAPI LocalMachine protect, exact credential file DACL, no-overwrite `File.Move`, readback, and constant-time round-trip comparison are present.
+- Failure cleanup removes only the unique temporary file or the final path published by this invocation.
+- The repository tree contains no dedicated C# test project for `windows-supervisor`; the successful Release build is not a runtime test and does not prove the Windows ACL/DPAPI/Batch Logon path.
+
+**Remaining qualification:** no M2 bootstrap was run. Worker account, credential directory/file, and Supervisor service remain unprovisioned per the latest inventory. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED. Before any bootstrap, separately approve and establish the local Worker account, its password, and required Batch Logon right; then revalidate the pre-existing credential directory ACL. No service install/start or Trust provisioning is implied.
