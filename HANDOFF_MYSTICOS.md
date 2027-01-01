@@ -2539,20 +2539,20 @@ No event was created or signaled. The service was not started. No process was la
 
 ### Current M2 locations captured
 
-- P1-A2 repository root used by the latest publish command: `T:\\MysticOS`.
-- Command-center root: `T:\\MysticOS\\ui\\command-center`.
-- USER32 probe project: `T:\\MysticOS\\ui\\command-center\\tools\\mystic-lottery-evidence-capture\\windows-user32-init-probe\\WindowsUser32InitProbe.csproj`.
-- M2 interactive profile: `C:\\Users\\PC`; LocalAppData: `C:\\Users\\PC\\AppData\\Local`; TEMP: `C:\\Users\\PC\\AppData\\Local\\Temp`.
-- Current published probe: `C:\\Users\\PC\\AppData\\Local\\Temp\\MysticOS-Stage2-ReadOnlyMetadata-6ed050ec28fe4e7a90ff45b1f5aaa418\\WindowsUser32InitProbe.exe`.
+- P1-A2 repository root used by the latest publish command: `T:\MysticOS`.
+- Command-center root: `T:\MysticOS\ui\command-center`.
+- USER32 probe project: `T:\MysticOS\ui\command-center\tools\mystic-lottery-evidence-capture\windows-user32-init-probe\WindowsUser32InitProbe.csproj`.
+- M2 interactive profile: `C:\Users\PC`; LocalAppData: `C:\Users\PC\AppData\Local`; TEMP: `C:\Users\PC\AppData\Local\Temp`.
+- Current published probe: `C:\Users\PC\AppData\Local\Temp\MysticOS-Stage2-ReadOnlyMetadata-6ed050ec28fe4e7a90ff45b1f5aaa418\WindowsUser32InitProbe.exe`.
 - Published probe SHA-256: `640E24A5AB66FEE7E2EA8FFABA362D9D2470473CA32EF78383E715AA41096684`.
-- Retained qualification root: `C:\\ProgramData\\P1A2-DpapiQualification`; retained identity-boundary and Results-v2 paths are enumerated in the path registry.
-- Approved M2 production custody path: `T:\\MysticOS-KeyCustody\\Private\\m2-deployment-ed25519.dpapi` (approved path only; not proof the production directory or file exists).
-- Source-bound Trust keyring path: `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\ed25519-keyring.json` (existence not established by this checkpoint).
+- Retained qualification root: `C:\ProgramData\P1A2-DpapiQualification`; retained identity-boundary and Results-v2 paths are enumerated in the path registry.
+- Approved M2 production custody path: `T:\MysticOS-KeyCustody\Private\m2-deployment-ed25519.dpapi` (approved path only; not proof the production directory or file exists).
+- Source-bound Trust keyring path: `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust\ed25519-keyring.json` (existence not established by this checkpoint).
 
 ### Critical distinctions
 
-- Historical M2 XSMB workspace `T:\\MysticOs Máy 2\\ui\\command-center` is not the latest P1-A2 checkout path.
-- `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data` is documented as the M1 Data Root; M2's official Data Root is not established.
+- Historical M2 XSMB workspace `T:\MysticOs Máy 2\ui\command-center` is not the latest P1-A2 checkout path.
+- `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Data` is documented as the M1 Data Root; M2's official Data Root is not established.
 - M2 read-only SCM inventory reported `MysticOSSupervisor` NOT_INSTALLED; no M2 installed service image path is recorded.
 - The old M1 TEMP probe path must not be reused on M2.
 
