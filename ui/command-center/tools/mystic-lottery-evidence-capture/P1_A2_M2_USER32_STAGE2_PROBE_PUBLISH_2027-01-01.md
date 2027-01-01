@@ -135,3 +135,12 @@ No account, directory, credential, Trust artifact, service, ACL, or process was 
 **Next action:** inspect the repository's source-controlled deployment/bootstrap contract and key-custody dependencies only; derive a minimal ordered provisioning plan for explicit approval. Do not provision or install anything yet.
 
 **Disposition:** Worker AccessCheck BLOCKED by missing prerequisites; USER32 NOT RUN; no child created; P1-A2 OPEN / NOT PASS / PRODUCTION BLOCKED.
+## Source-only review of M2 Worker deployment prerequisites — 2027-01-01
+
+Current `main` source review confirms the Worker DPAPI migration switch is `--windows-worker-credential-migrate-lsa-to-dpapi`. It requires elevated local Administrator context, an already-existing Supervisor credential directory with the exact protected DACL, and the pre-existing LSA Secret `L$MysticOSLotteryCaptureWorkerCredential`; it refuses to overwrite an existing DPAPI credential and does not create the Worker account or parent directory. The secret is protected with DPAPI LocalMachine and only ciphertext is written. M2 presence of that LSA Secret has not been checked.
+
+The deployment Trust loader separately requires the deployment manifest, detached Ed25519 attestation and public keyring, verifies strict schema/artifact hashes/signature, reparse-point absence and exact protected DACL policy. Supervisor ServiceMain runs this trust verification before Worker-token acquisition and before SERVICE_RUNNING. The Worker AccessCheck remains service-startup diagnostic dispatch, not a direct CLI mode.
+
+M2's current inventory lacks the Worker account, credential directory/file, Trust directory/artifacts and installed Supervisor. No M2 production key, signed manifest, attestation, keyring or deployment signing ceremony is evidenced. The approved M2 DPAPI CurrentUser key-custody path remains design-only and is separate from the Worker credential's DPAPI LocalMachine storage.
+
+**Next:** prepare an ordered M2 provisioning plan with explicit independent approval gates for Worker identity/logon policy, protected Worker credential storage and migration (only if the M2 LSA secret exists), host-specific deployment signing/key custody and Trust artifacts, exact Trust ACL creation/readback, and Supervisor deployment. Do not provision, migrate, sign, install/start or launch anything during this source review. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
