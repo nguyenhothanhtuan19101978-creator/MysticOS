@@ -788,7 +788,7 @@ internal static class WindowsWorkerTokenProvider
             {
                 var sddl = Marshal.PtrToStringUni(sddlPointer, checked((int)sddlLength))
                     ?? string.Empty;
-                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};SDDL={sddl.TrimEnd('\\0')}");
+                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};SDDL={sddl.TrimEnd('\0')}");
             }
             else
             {
@@ -854,7 +854,7 @@ internal static class WindowsWorkerTokenProvider
                 }
 
                 rightsResults.Add(
-                    $"{right.Name}={(rightAllowed && rightGranted == right.Mask ? "GRANTED" : "DENIED")}");
+                    $"{right.Name}={(rightAllowed && (rightGranted & right.Mask) == right.Mask ? "GRANTED" : "DENIED")}");
             }
 
             Console.WriteLine(
