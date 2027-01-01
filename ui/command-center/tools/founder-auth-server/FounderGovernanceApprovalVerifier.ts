@@ -51,7 +51,7 @@ export class FounderGovernanceApprovalVerifier implements FounderGovernanceAppro
     }
   }
 
-  async verifyRecord(input: unknown): Promise<input is FounderGovernanceApprovalRecord> {
+  async verifyRecord(input: unknown): Promise<boolean> {
     const record = snapshotRecord(input);
     if (!record) return false;
     try {
