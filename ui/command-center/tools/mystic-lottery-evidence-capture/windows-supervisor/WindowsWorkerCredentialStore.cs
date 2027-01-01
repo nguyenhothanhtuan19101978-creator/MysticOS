@@ -52,7 +52,7 @@ internal static class WindowsWorkerCredentialStore
             if (File.Exists(CredentialPath))
                 throw new IOException("WORKER_CREDENTIAL_FILE_ALREADY_EXISTS");
 
-            _ = new NTAccount($@"{Environment.MachineName}\\{WorkerAccount}")
+            _ = new NTAccount($@"{Environment.MachineName}\{WorkerAccount}")
                 .Translate(typeof(SecurityIdentifier));
 
             passwordBytes = ReadPasswordBytesFromConsole();
@@ -155,7 +155,7 @@ internal static class WindowsWorkerCredentialStore
                 if (key.Key == ConsoleKey.Backspace)
                 {
                     if (count > 0)
-                        characters[--count] = '\\0';
+                        characters[--count] = '\0';
                     continue;
                 }
                 if (char.IsControl(key.KeyChar) || count >= characters.Length)
