@@ -2569,3 +2569,10 @@ Operator-supplied M2 read-only capture completed with P1A2_STAGE2_DACL_MIC_METAD
 **Current bounded state:** DACL/MIC metadata PASS; WORKER_TOKEN_ACCESSCHECK=NOT_RUN; USER32_RUNTIME=NOT_RUN; CHILD_CREATED=NO; SE_SECURITY_PRIVILEGE=NOT_MODIFIED. M2 Supervisor remains NOT_INSTALLED. The existing Worker AccessCheck diagnostic is service-startup-dispatched, not a direct CLI mode, and requires deployment Trust plus Worker credential/token acquisition.
 
 **Next action:** read-only discovery of the Worker local account, source-bound Worker DPAPI credential, deployment Trust artifacts and Supervisor diagnostic directory at the exact paths in P1_A2_M2_PATH_REGISTRY_2027-01-01.md §6.1. Do not provision, install/start service, modify ACLs, or launch a child. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+## M2 Worker-token prerequisite inventory — 2027-01-01
+
+Operator-supplied read-only discovery found the Worker local account ABSENT; `C:\ProgramData\MysticOS\Supervisor` and `worker-credential.dpapi` ABSENT; `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust` and the deployment manifest, attestation and Ed25519 keyring ABSENT; and `MysticOSSupervisor` NOT_INSTALLED. Exact execution boundary: `WORKER_TOKEN_ACCESSCHECK=NOT_RUN`; `USER32_RUNTIME=NOT_RUN`; `CHILD_CREATED=NO`.
+
+This establishes that the M2 deployment prerequisites are not provisioned at the source-bound paths. It does not prove there are no copies elsewhere. This is a prerequisite block, not a failed Worker AccessCheck. No account, directory, credential, Trust artifact, service, ACL or process was created or modified.
+
+**Next action:** source-only review of the deployment/bootstrap provisioning contract and key-custody dependencies; prepare a minimal ordered provisioning plan for explicit approval. Do not provision, install the service, change ACLs or launch a child. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
