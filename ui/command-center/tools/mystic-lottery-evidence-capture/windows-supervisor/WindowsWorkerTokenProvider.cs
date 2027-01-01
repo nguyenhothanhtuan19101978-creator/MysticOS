@@ -717,10 +717,11 @@ internal static class WindowsWorkerTokenProvider
                     impersonationToken, station, "WINDOW_STATION",
                     new GenericMapping
                     {
-                        GenericRead = 0x00020103,
-                        GenericWrite = 0x0002000C,
+                        // Interactive WinSta0 mapping from the documented WINSTA rights.
+                        GenericRead = 0x00020303,
+                        GenericWrite = 0x0002001C,
                         GenericExecute = 0x00020060,
-                        GenericAll = 0x000F016F
+                        GenericAll = 0x000F037F
                     }))
                     failures++;
 
@@ -787,29 +788,77 @@ internal static class WindowsWorkerTokenProvider
             {
                 var sddl = Marshal.PtrToStringUni(sddlPointer, checked((int)sddlLength))
                     ?? string.Empty;
-                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};SDDL={sddl.TrimEnd('\0')}");
+                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};SDDL={sddl.TrimEnd('\\0')}");
             }
             else
             {
                 Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};SDDL_FORMAT_ERROR={Marshal.GetLastWin32Error()}");
             }
 
-            const uint maximumAllowed = 0x02000000;
-            var privilegeSetLength = 4096;
-            privilegeSet = Marshal.AllocHGlobal(privilegeSetLength);
-            var apiSuccess = Native.AccessCheck(
-                descriptor, impersonationToken, maximumAllowed,
-                ref mapping, privilegeSet, ref privilegeSetLength,
-                out var grantedAccess, out var accessStatus);
-            if (!apiSuccess)
+            privilegeSet = Marshal.AllocHGlobal(4096);
+            if (!TryUserObjectAccessCheck(
+                descriptor, impersonationToken, 0x02000000, ref mapping,
+                privilegeSet, out var grantedAccess, out var accessStatus, out var accessError))
             {
-                var error = Marshal.GetLastWin32Error();
-                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};RESULT=INDETERMINATE;ACCESSCHECK_ERROR={error};PRIVILEGE_SET_LENGTH={privilegeSetLength}");
+                Console.WriteLine($"USER32_OBJECT={objectType};NAME={objectName};RESULT=INDETERMINATE;ACCESSCHECK_ERROR={accessError}");
                 return false;
             }
 
             Console.WriteLine(
                 $"USER32_OBJECT={objectType};NAME={objectName};RESULT={(accessStatus ? "GRANTED" : "DENIED")};GRANTED=0x{grantedAccess:X8};REQUESTED=MAXIMUM_ALLOWED");
+
+            (string Name, uint Mask)[] rights = objectType == "WINDOW_STATION"
+                ?
+                [
+                    ("WINSTA_ENUMDESKTOPS", 0x00000001),
+                    ("WINSTA_READATTRIBUTES", 0x00000002),
+                    ("WINSTA_ACCESSCLIPBOARD", 0x00000004),
+                    ("WINSTA_CREATEDESKTOP", 0x00000008),
+                    ("WINSTA_WRITEATTRIBUTES", 0x00000010),
+                    ("WINSTA_ACCESSGLOBALATOMS", 0x00000020),
+                    ("WINSTA_EXITWINDOWS", 0x00000040),
+                    ("WINSTA_ENUMERATE", 0x00000100),
+                    ("WINSTA_READSCREEN", 0x00000200),
+                    ("DELETE", 0x00010000),
+                    ("READ_CONTROL", 0x00020000),
+                    ("WRITE_DAC", 0x00040000),
+                    ("WRITE_OWNER", 0x00080000)
+                ]
+                :
+                [
+                    ("DESKTOP_READOBJECTS", 0x00000001),
+                    ("DESKTOP_CREATEWINDOW", 0x00000002),
+                    ("DESKTOP_CREATEMENU", 0x00000004),
+                    ("DESKTOP_HOOKCONTROL", 0x00000008),
+                    ("DESKTOP_JOURNALRECORD", 0x00000010),
+                    ("DESKTOP_JOURNALPLAYBACK", 0x00000020),
+                    ("DESKTOP_ENUMERATE", 0x00000040),
+                    ("DESKTOP_WRITEOBJECTS", 0x00000080),
+                    ("DESKTOP_SWITCHDESKTOP", 0x00000100),
+                    ("DELETE", 0x00010000),
+                    ("READ_CONTROL", 0x00020000),
+                    ("WRITE_DAC", 0x00040000),
+                    ("WRITE_OWNER", 0x00080000)
+                ];
+
+            var rightsResults = new List<string>(rights.Length);
+            foreach (var right in rights)
+            {
+                if (!TryUserObjectAccessCheck(
+                    descriptor, impersonationToken, right.Mask, ref mapping,
+                    privilegeSet, out var rightGranted, out var rightAllowed, out var rightError))
+                {
+                    Console.WriteLine(
+                        $"USER32_OBJECT={objectType};NAME={objectName};RIGHT={right.Name};RESULT=INDETERMINATE;ACCESSCHECK_ERROR={rightError}");
+                    return false;
+                }
+
+                rightsResults.Add(
+                    $"{right.Name}={(rightAllowed && rightGranted == right.Mask ? "GRANTED" : "DENIED")}");
+            }
+
+            Console.WriteLine(
+                $"USER32_OBJECT={objectType};NAME={objectName};INDIVIDUAL_RIGHTS={string.Join(",", rightsResults)}");
             return true;
         }
         finally
@@ -820,6 +869,19 @@ internal static class WindowsWorkerTokenProvider
                 Native.LocalFree(sddlPointer);
             Marshal.FreeHGlobal(descriptor);
         }
+    }
+
+    private static bool TryUserObjectAccessCheck(
+        IntPtr descriptor, SafeKernelHandle impersonationToken, uint desiredAccess,
+        ref GenericMapping mapping, IntPtr privilegeSet,
+        out uint grantedAccess, out bool accessStatus, out int error)
+    {
+        var privilegeSetLength = 4096;
+        var succeeded = Native.AccessCheck(
+            descriptor, impersonationToken, desiredAccess, ref mapping,
+            privilegeSet, ref privilegeSetLength, out grantedAccess, out accessStatus);
+        error = succeeded ? 0 : Marshal.GetLastWin32Error();
+        return succeeded;
     }
 
     private static string ReadUserObjectName(IntPtr userObject)
