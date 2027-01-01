@@ -906,3 +906,35 @@ The canonical P1-A2 M2 path inventory is [P1_A2_M2_PATH_REGISTRY_2027-01-01.md](
 **Handoff rule:** read the registry before proposing commands or asking for path details. Do not ask the operator to repeat a path already captured. Keep observed paths separate from approved design-only paths and historical locations. The old `T:\MysticOs Máy 2\ui\command-center` workspace is historical for the 2026-12-28 XSMB task; the 2027-01-01 P1-A2 publish command used `T:\MysticOS`. M1 paths must never be assumed to exist on M2. M2's official production Data Root remains unconfirmed and must be discovered read-only rather than inferred from the M1 Data Root.
 
 The registry does not authorize creating directories, changing ACLs, provisioning production keys, installing/starting services, or invoking Stage 2 runtime. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+## 24. USER32 Stage 2 mandatory integrity and probe artifact pinning — source committed; build pending
+
+**Date:** 2027-01-01
+
+Following the prior source review, Stage 2 preflight was extended in two bounded areas. These changes are source-only at this checkpoint; no local build result or runtime result is claimed.
+
+### Worker-token Mandatory Integrity Control (MIC)
+
+- After the existing Worker-token DACL AccessCheck operations, the preflight now requests the Mandatory Label SACL for each probe parent directory and for the probe file.
+- It parses the mandatory-label ACE and accepts only a single unambiguous label with a supported integrity SID and supported policy bits.
+- The Worker token's integrity level is the already-verified Medium level (RID 8192). For a higher-integrity object, the preflight rejects NO_EXECUTE_UP for directory traversal/image execution and NO_READ_UP for probe-file read.
+- Missing/unreadable SACL, absent or ambiguous mandatory-label ACE, unsupported integrity SID/policy, or malformed SDDL fails closed. The code does not enable privileges, change SACLs, or modify ACLs.
+- This is an explicit policy evaluation, not a claim that AccessCheck itself evaluates MIC. The existing DACL check and the separate mandatory-label check remain distinct.
+
+### Probe artifact pinning across hash verification and process creation
+
+- The probe path's directory chain is opened from root to leaf using handles that allow read sharing only. Each opened directory handle is checked for directory type and rejected if it is a reparse point.
+- The probe file is opened by handle with read access and read sharing only, and its file attributes are checked through that handle to reject directories and reparse points.
+- SHA-256 is calculated from that same open file handle. The file and all parent-directory handles remain open through the suspended process creation call and are released immediately after the call returns.
+- The restrictive share modes are intended to block write/delete/rename replacement of the file and mutation/rename of its parent path during the verification-to-creation interval. If a conflicting handle prevents acquiring these locks, the operation fails closed before process creation.
+- This reduces the path-based hash-to-launch replacement window; it is not a runtime proof that Windows loader behavior or Worker access will succeed. That requires the separately approved Stage 2 runtime, which remains uninvoked.
+
+### Current evidence boundary
+
+- Source changes are committed on main; M1/M2 build verification is pending.
+- DACL and MIC preflight code has not yet executed against an actual Worker token.
+- No child process was created or resumed by these source changes. USER32 initialization remains untested.
+- No ACL, SACL, owner, service configuration, credential, or user-right assignment was changed. The service was not started and the installed service binary was not replaced by these GitHub source updates.
+
+**Current Stage 2 disposition:** DACL + MIC preflight implemented in source; artifact and parent-path handles pinned through process creation in source; build NOT YET VERIFIED; preflight NOT EXECUTED; runtime NOT RUN. Stage 1 remains CLOSED. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
