@@ -69,7 +69,7 @@ function Get-TechnicalMapGovernanceEvidenceState {
         )
         $BaselineIsAncestor = ($LASTEXITCODE -eq 0)
         if ($BaselineIsAncestor) {
-            $EvidencePaths = @($SourcePaths + $PositiveTests + $NegativeTests + $RuntimeEvidence)
+            $EvidencePaths = @($SourcePaths + $PositiveTests + $NegativeTests + $RuntimeEvidence + "tools/technical-map/governance-boundaries.ps1" + "tools/technical-map/governance-boundaries.tests.ps1")
             git -C $RepoRoot diff --quiet $Record.BaselineCommit $CurrentCommit -- $EvidencePaths 2>$null
             $BaselineMatches = ($LASTEXITCODE -eq 0)
             if ($BaselineMatches) {
