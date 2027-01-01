@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Observational resolver implemented; local governance audit PASS; RB-01 application startup, plugin and service-container reachability traced; review remains open**
+- Status: **Observational resolver implemented; local governance audit PASS; RB-01 Founder decision producers and remaining UI contracts cross-checked; review remains open**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -549,4 +549,43 @@ This pass inspected the current SPA composition and application bootstrap at the
 The current application bootstrap establishes concrete startup for the active SPA, generic RuntimeCommandBus registration, and authenticated Council activation. It does not establish a producer that supplies a Founder decision to the returned command binding, a plugin activation path, or use of the separate service-provider container. The security context required for Council activation must not be reclassified as explicit approval for Founder-reserved governance actions.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No approval artifact bound to a specific action and scope has been evidenced, and no end-to-end production Founder-approval gate with negative cases for missing, invalid, expired, replayed, or scope-mismatched approval has been traced. The evidence registry remains intentionally empty. Dynamic or external module entrypoints outside the inspected SPA source remain UNKNOWN.
+
+### 8.6 RB-01 Founder decision producer and UI contract cross-check
+
+Read-only inspection was performed against `main` at baseline `a0836f79f06b30197c31c0af6647647473a4f71a`. This pass distinguishes values and UI contracts that resemble Founder decisions from the exact `FounderCommandDecision` type consumed by the Founder runtime integration.
+
+**Exact FounderCommandDecision producer chain**
+
+| Source | Observed behavior | RB-01 classification |
+|---|---|---|
+| `src/core/founder/kernel/FounderSovereigntyCommandKernel.ts` | `execute(request)` sets `accepted = request.founderAuthorized` and returns `FounderCommandDecision` with literal `authority: "FOUNDER"`. | This is the only inspected production source implementation that creates the exact decision type. Its acceptance is a direct copy of a caller-supplied boolean; no identity/session check, approval record, action scope, expiry, or replay check occurs here. |
+| `src/core/founder/integration/__tests__/FounderRuntimeCommandBusIntegration.test.ts` | Calls the kernel with `founderAuthorized: true`, passes the resulting decision to `FounderRuntimeCommandIntegration.process`, and asserts command registry presence. | Executable Vitest test path; it supplies the authorization boolean in the test itself. It is not a production decision producer. |
+| `src/core/founder/tests/FounderSovereigntyCommandKernelFullLifecycleTest.ts` | A manual `.run()` harness supplies `founderIdentityConfirmed: true` and `sovereigntyTokenValid: true` to a validator, then forwards `validation.valid` to `founderAuthorized`. | Manual lifecycle harness; the inspected validation path is also boolean-driven. It does not establish an authenticated approval artifact. |
+| `src/core/founder/runtime/FounderRuntimeIntentTranslator.ts` | Rejects when `decision.accepted` is false; when true, translates the decision into a runtime intent with source `FOUNDER` and authority `ABSOLUTE`. | Downstream consumer, not an approval producer. It does not independently verify the origin or provenance of `accepted: true`. |
+| `src/core/founder/experience/runtime/FounderExperienceCommandBinding.ts` | Accepts a `FounderCommandDecision` through `bind(decision)` and forwards it to `FounderRuntimeCommandIntegration.process`. | Binding contract only. No production call to `bind` was located; the SPA bootstrap constructs the binding and discards its returned instance. |
+
+The repository source search for the exact decision type and `founderAuthorized` producer input returned the kernel definition, its runtime consumers, and the two test/harness producers above. Within this bounded inspection, no production caller constructs a `FounderCommandRequest`, supplies a production `founderAuthorized` value, and forwards the resulting decision to the runtime integration. This is a bounded source-search conclusion, not proof that external or unindexed callers cannot exist.
+
+**Similar Founder UI and gateway contracts are not the same decision path**
+
+| Source | Observed behavior | Classification / limitation |
+|---|---|---|
+| `src/components/founder-command/FounderCommandPanel.tsx` | Builds a `FounderCommandIntent` and invokes optional `onCommandPrepared`. | Produces UI intent, not `FounderCommandDecision`. The corresponding `src/components/founder-command/FounderCommandSurface.tsx` renders `<FounderCommandPanel />` without supplying the callback, so the prepared intent is not forwarded by that parent. |
+| `src/experience/founder-command-surface/command-intent/FounderCommandIntentBinding.ts` | Maps a `FounderCommandIntent` to a runtime-neutral `BoundFounderCommand`. | Intent normalization only; its inspected framework test checks mapping fields, not Founder approval or runtime dispatch. |
+| `src/experience/founder-command-surface/decision-control/FounderDecisionControl.ts` | Creates a `FounderDecisionCommand`; `confirm()`, `forwardToDomain()`, and `complete()` update local status fields. | This is a distinct decision-control type and in-memory lifecycle. Its inspected Vitest test exercises state transitions; no production integration with `FounderCommandDecision` or the runtime command bus was located. |
+| `src/ui/founder/gateway/FounderCommandGateway.ts` and `FounderCommandGatewayContract.ts` | Returns `accepted: true` when caller-provided `enabled` and `constitutionValidated` are true; otherwise returns false. | A separate boolean-flag gateway result, not `FounderCommandDecision`; it does not authenticate Founder approval or bind approval to command scope. |
+| `src/ui/founder/state/FounderCommandGatewayState.ts` | Initializes the gateway with `enabled: true` and `constitutionValidated: false`. | The default instance is not accepted by the gateway condition. The flags remain ordinary state fields, not approval provenance. |
+| `src/ui/founder/adapter/FounderCommandExecutionAdapter.ts` | Wraps the gateway function as `executeFounderOperation`. | No production callsite of the adapter function was located in the bounded source search. |
+| `src/core/governance-intelligence/founder-command/FounderCommandGateway.ts` | Creates a `FounderCommand` and sets `requiresApproval` from `priority >= 8`. | Produces a command data object and an approval-required marker; it does not gather or validate approval. No callsite of the exported `founderCommandGateway.create` was located. |
+| `src/founder/FounderCommandPanel.tsx` | Directly dispatches four named commands to the generic `RuntimeCommandBus`. | Legacy direct-dispatch UI; it is contained by `FounderChamber`, for which no current SPA caller was located in this inspection. It is not the typed `FounderCommandDecision` pipeline. |
+
+**Current UI interpretation**
+
+- The active SPA composition still mounts `MysticCommandSurface`; its visible `CommandActionPanel` action named “Activate” submits `RUNTIME_HEALTH_CHECK` through `CommandRuntimeBridge`. It is not Founder Intent activation or a Founder governance decision.
+- The continuity-oriented `src/ui/command-center/reality/surfaces/FounderCommandSurface.tsx` creates a Founder command model from continuity/experience projections and passes it to a presentation surface. The inspected model composition does not create `FounderCommandDecision` or submit a command to the Founder runtime integration.
+- The older `CommandCenterLazySurface` / `FounderCommandSurface` chain remains without an identified current SPA caller; the component candidate must not be equated with an active production command producer.
+
+**Disposition:** the exact decision type is downstream-consumed by a runtime integration, but its positive producers observed in this pass are test/harness-only. The active SPA bootstrap creates and discards the integration binding, and the inspected Founder UI contracts either prepare non-equivalent data types, update local presentation state, or use distinct boolean gateways without authenticated approval evidence.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No production Founder decision producer with explicit authenticated, action-bound approval was established; no complete production producer-to-gate-to-dispatch path was traced. Do not promote the boundary or populate the evidence registry from these UI/test contracts. External embedding, unindexed imports, and runtime injection remain outside the bounded search.
 
