@@ -2530,3 +2530,34 @@ A separate USER32 initialization test remains a later stage and requires explici
 No event was created or signaled. The service was not started. No process was launched. No source, ACL, account, group, privilege, credential, service configuration, or Data Root was changed. No M1 runtime evidence was generated in this review.
 
 **Next action:** design and review a separate suspended-only stage-1 probe API and deterministic tests on source; do not invoke it on M1 until the exact process-creation test is separately approved.
+
+
+## P1-A2 M2 path registry and Stage 2 probe publish — 2027-01-01
+
+**Purpose:** remove path-recall dependency from the M2 continuation.  
+**Canonical path inventory:** `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_M2_PATH_REGISTRY_2027-01-01.md`. Read this before preparing any further M2 PowerShell command.
+
+### Current M2 locations captured
+
+- P1-A2 repository root used by the latest publish command: `T:\\MysticOS`.
+- Command-center root: `T:\\MysticOS\\ui\\command-center`.
+- USER32 probe project: `T:\\MysticOS\\ui\\command-center\\tools\\mystic-lottery-evidence-capture\\windows-user32-init-probe\\WindowsUser32InitProbe.csproj`.
+- M2 interactive profile: `C:\\Users\\PC`; LocalAppData: `C:\\Users\\PC\\AppData\\Local`; TEMP: `C:\\Users\\PC\\AppData\\Local\\Temp`.
+- Current published probe: `C:\\Users\\PC\\AppData\\Local\\Temp\\MysticOS-Stage2-ReadOnlyMetadata-6ed050ec28fe4e7a90ff45b1f5aaa418\\WindowsUser32InitProbe.exe`.
+- Published probe SHA-256: `640E24A5AB66FEE7E2EA8FFABA362D9D2470473CA32EF78383E715AA41096684`.
+- Retained qualification root: `C:\\ProgramData\\P1A2-DpapiQualification`; retained identity-boundary and Results-v2 paths are enumerated in the path registry.
+- Approved M2 production custody path: `T:\\MysticOS-KeyCustody\\Private\\m2-deployment-ed25519.dpapi` (approved path only; not proof the production directory or file exists).
+- Source-bound Trust keyring path: `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\ed25519-keyring.json` (existence not established by this checkpoint).
+
+### Critical distinctions
+
+- Historical M2 XSMB workspace `T:\\MysticOs Máy 2\\ui\\command-center` is not the latest P1-A2 checkout path.
+- `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data` is documented as the M1 Data Root; M2's official Data Root is not established.
+- M2 read-only SCM inventory reported `MysticOSSupervisor` NOT_INSTALLED; no M2 installed service image path is recorded.
+- The old M1 TEMP probe path must not be reused on M2.
+
+### Resume state
+
+Source sync and USER32 probe publish PASS. The artifact is temporary and must be rechecked by existence and SHA-256 before use. DACL/MIC metadata and restricted Worker-token effective AccessCheck remain pending. USER32 runtime NOT RUN; child NOT CREATED. No service install/start or ACL mutation was authorized. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+**Operating rule:** do not ask the operator to recall a previously recorded path. Read the M2 path registry first; discover only unknown state using read-only checks and update the registry before proceeding.
