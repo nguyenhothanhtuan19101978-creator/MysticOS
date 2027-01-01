@@ -15,8 +15,13 @@ function Test-TechnicalMapGovernancePaths {
     $Existing = @()
     foreach ($RelativePath in @($Paths)) {
         if ([string]::IsNullOrWhiteSpace([string]$RelativePath)) { continue }
-        $Candidate = Join-Path $RepoRoot ([string]$RelativePath)
-        if (Test-Path -LiteralPath $Candidate -PathType Leaf) {
+        if ([System.IO.Path]::IsPathRooted([string]$RelativePath)) { continue }
+        $RootFull = [System.IO.Path]::GetFullPath($RepoRoot).TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+        $Candidate = [System.IO.Path]::GetFullPath((Join-Path $RepoRoot ([string]$RelativePath)))
+        if (
+            $Candidate.StartsWith($RootFull, [System.StringComparison]::OrdinalIgnoreCase) -and
+            (Test-Path -LiteralPath $Candidate -PathType Leaf)
+        ) {
             $Existing += ([string]$RelativePath -replace "\\", "/")
         }
     }
@@ -105,7 +110,7 @@ function Get-TechnicalMapGovernanceBoundaryEvidence {
             throw "Governance evidence registry contains an incomplete record."
         }
         foreach ($Field in @("SourcePaths", "PositiveTestPaths", "NegativeTestPaths", "RuntimeEvidencePaths")) {
-            if ($null -eq $RecordItem.$Field) {
+            if ($Field -notin @($RecordItem.PSObject.Properties.Name)) {
                 throw "Governance evidence registry record is missing a path collection."
             }
         }
