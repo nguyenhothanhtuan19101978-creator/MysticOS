@@ -90,6 +90,11 @@ export function MysticOSApplicationHost() {
     sessionEnding.current = true;
     setPhase("SESSION_ENDING");
 
+    if (!bootstrapPromise.current) {
+      sessionShutdownPromise.current = Promise.resolve();
+      return sessionShutdownPromise.current;
+    }
+
     const shutdown = (async () => {
       try {
         const lifecycle = await import("./MysticOSApplicationBootstrap");

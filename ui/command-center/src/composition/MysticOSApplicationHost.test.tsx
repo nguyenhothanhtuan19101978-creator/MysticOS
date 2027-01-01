@@ -96,6 +96,24 @@ describe("MysticOSApplicationHost", () => {
   });
 
 
+
+  it("does not load protected shutdown code when the user ends a session in the authentication-only shell", async () => {
+    render(<MysticOSApplicationHost />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Begin Founder session end" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Complete Founder session end" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Phiên Founder đã kết thúc" }),
+    ).toBeTruthy();
+    expect(lifecycleMocks.shutdown).not.toHaveBeenCalled();
+    expect(lifecycleMocks.bootstrap).not.toHaveBeenCalled();
+  });
+
   it("hides the protected application as soon as the Founder session starts ending", async () => {
     render(<MysticOSApplicationHost />);
 
