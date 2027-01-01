@@ -75,13 +75,13 @@ The following absolute paths are bound by the current Windows Supervisor source.
 
 | Item | Source-fixed path | State |
 |---|---|---|
-| Supervisor credential directory | `C:\\ProgramData\\MysticOS\\Supervisor` | **SOURCE-DERIVED; M2 EXISTENCE UNVERIFIED**. |
-| Worker DPAPI credential ciphertext | `C:\\ProgramData\\MysticOS\\Supervisor\\worker-credential.dpapi` | **SOURCE-BOUND by `WindowsWorkerCredentialStore.cs`; M2 EXISTENCE/ACL UNVERIFIED**. ReadPasswordBytes validates its directory, reparse status, protected DACL, owner and exact ACEs before DPAPI Unprotect. |
-| Supervisor startup diagnostic log | `C:\\ProgramData\\MysticOS\\Supervisor\\startup-diagnostics.log` | **SOURCE-DERIVED from `WindowsSupervisorServiceHost.cs`; M2 existence unverified**. |
-| Deployment Trust directory | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust` | **SOURCE-BOUND by `WindowsDeploymentTrustLoader.cs`; M2 existence and ACL unverified**. |
-| Deployment manifest | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\deployment-manifest.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
-| Deployment attestation | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\deployment-attestation.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
-| Deployment keyring | `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\ed25519-keyring.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
+| Supervisor credential directory | `C:\ProgramData\MysticOS\Supervisor` | **SOURCE-DERIVED; M2 EXISTENCE UNVERIFIED**. |
+| Worker DPAPI credential ciphertext | `C:\ProgramData\MysticOS\Supervisor\worker-credential.dpapi` | **SOURCE-BOUND by `WindowsWorkerCredentialStore.cs`; M2 EXISTENCE/ACL UNVERIFIED**. ReadPasswordBytes validates its directory, reparse status, protected DACL, owner and exact ACEs before DPAPI Unprotect. |
+| Supervisor startup diagnostic log | `C:\ProgramData\MysticOS\Supervisor\startup-diagnostics.log` | **SOURCE-DERIVED from `WindowsSupervisorServiceHost.cs`; M2 existence unverified**. |
+| Deployment Trust directory | `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust` | **SOURCE-BOUND by `WindowsDeploymentTrustLoader.cs`; M2 existence and ACL unverified**. |
+| Deployment manifest | `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust\deployment-manifest.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
+| Deployment attestation | `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust\deployment-attestation.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
+| Deployment keyring | `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust\ed25519-keyring.json` | **SOURCE-BOUND; M2 existence/hash/signature unverified**. |
 
 ### Why these paths matter to the next access-check gate
 
