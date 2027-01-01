@@ -361,7 +361,16 @@ export function ZaloLoginControl({
           ) : null}
           <span>{session.user.name}</span>
           {session.founderLinked ? (
-            <><span role="status">Zalo đã liên kết Founder</span><button type="button" disabled={busy} onClick={() => void loginFounder()}>Đăng nhập Founder</button></>
+            <>
+              <span role="status">Zalo đã liên kết Founder</span>
+              {founderSessionActive ? (
+                <span role="status">Founder đang hoạt động</span>
+              ) : (
+                <button type="button" disabled={busy} onClick={() => void loginFounder()}>
+                  Đăng nhập Founder
+                </button>
+              )}
+            </>
           ) : (
             <form
               onSubmit={(event) => {

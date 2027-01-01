@@ -141,6 +141,8 @@ describe("ZaloLoginControl Founder session restoration", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập Founder" }));
 
     expect(await screen.findByText("Đã khôi phục phiên Founder hiện có.")).toBeTruthy();
+    expect(await screen.findByText("Founder đang hoạt động")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Đăng nhập Founder" })).toBeNull();
     expect(runtimeMock.activate).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
@@ -164,6 +166,8 @@ describe("ZaloLoginControl Founder session restoration", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập Founder" }));
 
     expect(await screen.findByText("Đã đăng nhập Founder và kích hoạt SecurityContext.")).toBeTruthy();
+    expect(await screen.findByText("Founder đang hoạt động")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Đăng nhập Founder" })).toBeNull();
     expect(runtimeMock.activate).toHaveBeenCalledTimes(2);
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,

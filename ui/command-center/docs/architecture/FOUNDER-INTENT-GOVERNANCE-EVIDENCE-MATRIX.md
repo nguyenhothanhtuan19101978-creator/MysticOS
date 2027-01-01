@@ -1018,6 +1018,9 @@ The Founder-approved Option B application-composition change is committed direct
 | `151afad85c1d882d27222ce7eebbad847b4a8f43` | Introduce the authentication-first application host, protected-bootstrap preflight, and focused tests. |
 | `a1ac029561933578f928d8bec64b038db8d097fb` | Hide the protected UI immediately when the Founder session begins ending; stop the protected application before reloading. |
 | `f25fa1f905c7d5bcb2173e8d6bf0c5352ef2208d` | Add regression coverage for immediate protected-UI locking on session end. |
+| `0a6d1d6252368aa770dc343725f179650354f349` | Preserve logout outcome on the locked shell instead of immediately reloading the page. |
+| `f687b3da5dcbe48a83d79dcebe3d42f8a3b6c346` | Complete session-end state typing and connect the pre-authentication session callbacks. |
+| `d54ddea93dd6eee432b77027b62e41f8d23ee17c` | Keep a Zalo-only pre-authentication session end from loading protected shutdown modules; add regression coverage. |
 
 **Implemented composition**
 
@@ -1027,7 +1030,7 @@ The Founder-approved Option B application-composition change is committed direct
 - Successful existing-session restoration or successful linked Founder login signals the host to begin the protected bootstrap. Repeated callbacks share one bootstrap promise.
 - `FounderApplicationBootstrapGate` rejects missing, invalid, unauthenticated, unverified/non-Founder, inactive-session, empty-session-ID, invalid-authentication-timestamp, or non-`EVIDENCE_READ` contexts before application registration begins.
 - The existing `MysticOSApplicationBootstrap` registration sequence and `GenesisActivation()` gate remain in place and run only after the new preflight succeeds. Genesis conditions were not weakened.
-- `ZaloLoginControl` retains its existing server-backed authentication source and route calls. It now notifies the host after successful Founder authentication, at the beginning of session termination, and after termination completes. Session loss/logout immediately removes the protected application surface. The host shuts down an already-started protected application, preserves the server logout result on the locked shell, and offers a reload to begin a new page lifecycle. Ending a Zalo-only session before protected bootstrap does not import protected shutdown code.
+- `ZaloLoginControl` retains its existing server-backed authentication source and route calls. It now notifies the host after successful Founder authentication, at the beginning of session termination, and after termination completes. Session loss/logout immediately removes the protected application surface. The host shuts down an already-started protected application, preserves the server logout result on the locked shell, and offers a reload to begin a new page lifecycle. Ending a Zalo-only session before protected bootstrap does not import protected shutdown code. While a Founder session is active, the UI no longer offers a second login action that would unnecessarily deactivate and reactivate the current context.
 - `App.tsx` now contains only the protected spatial composition root; the authentication control is owned by the application host and remains mounted across the locked/ready transition.
 
 **Changed source and regression files**
