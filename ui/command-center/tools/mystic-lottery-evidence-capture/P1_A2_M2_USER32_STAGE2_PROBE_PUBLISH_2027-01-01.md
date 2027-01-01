@@ -112,3 +112,26 @@ The existing source-controlled RunWorkerTokenAccessProbe() is reached through th
 Next action is read-only existence/state discovery only for the source-bound M2 paths in the Path Registry §6.1: Worker local account, worker-credential.dpapi, Trust manifest/attestation/keyring, Supervisor diagnostic directory, and SCM service state. Do not provision missing items, install/start the service, alter ACLs, or run USER32. Only after those prerequisites are evidenced should a narrowly scoped Worker-token AccessCheck path be selected and separately authorized.
 
 **Disposition:** metadata PASS; Worker effective AccessCheck pending; USER32 runtime NOT RUN; child NOT CREATED; P1-A2 OPEN / NOT PASS / PRODUCTION BLOCKED.
+## M2 Worker-token prerequisite discovery — 2027-01-01
+
+Operator-supplied read-only inventory:
+
+    WORKER_ACCOUNT=ABSENT
+    C:\ProgramData\MysticOS\Supervisor=ABSENT
+    worker-credential.dpapi=ABSENT
+    C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust=ABSENT
+    deployment-manifest.json=ABSENT
+    deployment-attestation.json=ABSENT
+    ed25519-keyring.json=ABSENT
+    SERVICE=NOT_INSTALLED
+    WORKER_TOKEN_ACCESSCHECK=NOT_RUN
+    USER32_RUNTIME=NOT_RUN
+    CHILD_CREATED=NO
+
+All checked source-bound paths are absent. Since the parent Supervisor and Trust directories are absent, their child files are necessarily absent at those exact locations; the inventory does not prove that no similarly named artifacts exist elsewhere. No Worker account/token, deployment trust chain, or Supervisor service is currently provisioned on M2 at the expected locations.
+
+No account, directory, credential, Trust artifact, service, ACL, or process was created or modified by this inventory. This is a deployment-prerequisite block, not a failed AccessCheck.
+
+**Next action:** inspect the repository's source-controlled deployment/bootstrap contract and key-custody dependencies only; derive a minimal ordered provisioning plan for explicit approval. Do not provision or install anything yet.
+
+**Disposition:** Worker AccessCheck BLOCKED by missing prerequisites; USER32 NOT RUN; no child created; P1-A2 OPEN / NOT PASS / PRODUCTION BLOCKED.
