@@ -334,14 +334,38 @@ try {
 
     $PreviewLines = @(Get-Content -LiteralPath $PreviewPath)
 
-    $GovernanceHeadingFound = @(
-        $PreviewLines | Where-Object { $_.Trim() -eq "## GOVERNANCE BOUNDARY EVIDENCE" }
-    ).Count -eq 1
-    $GovernanceRenderedRows = @(
-        $PreviewLines | Where-Object { $_ -match "^\| RB-\d{2} " }
-    ).Count
-    Add-AuditCheck -Name "Governance section rendering" -Passed $GovernanceHeadingFound -Detail "Dedicated governance section is present."
-    Add-AuditCheck -Name "Governance boundary rendering" -Passed ($GovernanceRenderedRows -eq 7) -Detail "Rendered RB rows: $GovernanceRenderedRows; expected: 7."
+    $GovernanceHeadingIndexes = @(
+        for ($i = 0; $i -lt $PreviewLines.Count; $i++) {
+            if ($PreviewLines[$i].Trim() -eq "## GOVERNANCE BOUNDARY EVIDENCE") {
+                $i
+            }
+        }
+    )
+    $GovernanceHeadingFound = ($GovernanceHeadingIndexes.Count -eq 1)
+    $GovernanceRenderedRows = 0
+
+    if ($GovernanceHeadingFound) {
+        $GovernanceSectionStart = $GovernanceHeadingIndexes[0] + 1
+        $GovernanceSectionEnd = $PreviewLines.Count
+
+        for ($i = $GovernanceSectionStart; $i -lt $PreviewLines.Count; $i++) {
+            if ($PreviewLines[$i] -match '^\s*#{1,6}\s+') {
+                $GovernanceSectionEnd = $i
+                break
+            }
+        }
+
+        $GovernanceRenderedRows = @(
+            for ($i = $GovernanceSectionStart; $i -lt $GovernanceSectionEnd; $i++) {
+                if ($PreviewLines[$i] -match '^\| RB-\d{2} ') {
+                    $PreviewLines[$i]
+                }
+            }
+        ).Count
+    }
+
+    Add-AuditCheck -Name "Governance section rendering" -Passed $GovernanceHeadingFound -Detail "Dedicated governance section is present exactly once."
+    Add-AuditCheck -Name "Governance boundary rendering" -Passed ($GovernanceRenderedRows -eq 7) -Detail "Rendered RB rows in dedicated section: $GovernanceRenderedRows; expected: 7."
 
     # ------------------------------------------------------------
     # CHECK 1: Founder Intent remains DEFINED.
