@@ -1098,9 +1098,13 @@ internal static class WindowsWorkerTokenProvider
             var policy = ParseMandatoryLabelPolicy(fields[2], path);
             var integrityRid = ParseMandatoryIntegrityRid(fields[5], path);
             var higherIntegrity = integrityRid > workerIntegrityRid;
+            var requiresReadUp = StringComparer.Ordinal.Equals(operation, "FILE_READ");
+            var requiresExecuteUp = operation is "DIRECTORY_TRAVERSE" or "IMAGE_EXECUTE";
+            if (!requiresReadUp && !requiresExecuteUp)
+                throw new InvalidDataException("WORKER_PROBE_MIC_OPERATION_UNSUPPORTED:" + operation);
             var deniedByMic = higherIntegrity &&
-                (((desiredAccess & 0x00120089) != 0 && (policy & noReadUp) != 0) ||
-                 ((desiredAccess & 0x001200A0) != 0 && (policy & noExecuteUp) != 0));
+                ((requiresReadUp && (policy & noReadUp) != 0) ||
+                 (requiresExecuteUp && (policy & noExecuteUp) != 0));
             if (deniedByMic)
                 throw new UnauthorizedAccessException(
                     "WORKER_PROBE_MIC_ACCESS_DENIED:" + operation +
