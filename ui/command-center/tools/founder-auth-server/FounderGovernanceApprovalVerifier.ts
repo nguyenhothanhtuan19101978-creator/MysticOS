@@ -19,7 +19,7 @@ const RECORD_KEYS = [
   "policyRevision", "approvedAt", "expiresAt", "nonce", "signatureAlgorithm",
   "signingKeyId", "signature",
 ] as const;
-const ID_PATTERN = /^[0-9a-f-]{36}$/u;
+const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const SESSION_PATTERN = /^[0-9a-f]{32}$/u;
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/u;
 const DIGEST_PATTERN = /^[0-9a-f]{64}$/u;
@@ -43,6 +43,9 @@ export class FounderGovernanceApprovalVerifier implements FounderGovernanceAppro
     try {
       const resolved = await this.keys.resolve(keyId);
       if (!resolved) return false;
+      if (resolved instanceof KeyObject && resolved.type !== "public") return false;
+      if (typeof resolved === "string" && resolved.includes("PRIVATE KEY-----")) return false;
+      if (Buffer.isBuffer(resolved) && resolved.toString("utf8").includes("PRIVATE KEY-----")) return false;
       const key = createPublicKey(resolved);
       if (key.asymmetricKeyType !== "ed25519") return false;
       return verifySignature(null, Buffer.from(payload), key, Buffer.from(signature));
