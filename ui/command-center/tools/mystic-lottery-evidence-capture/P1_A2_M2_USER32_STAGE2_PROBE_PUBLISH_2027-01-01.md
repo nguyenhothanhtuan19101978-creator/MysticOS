@@ -74,3 +74,10 @@ No service was installed or started, no child process was created, no USER32 run
 4. Keep Stage 2 runtime separately gated. Do not invoke `--windows-userobject-stage2-user32-probe`, start the Supervisor, or resume a child without separate explicit approval.
 
 **Disposition:** M2 probe publish PASS only. DACL/MIC and Worker effective-access checks are pending. USER32 runtime NOT RUN. Overall P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## M2 absolute path registry — required before resuming
+
+The durable M2 path inventory is maintained in [P1_A2_M2_PATH_REGISTRY_2027-01-01.md](./P1_A2_M2_PATH_REGISTRY_2027-01-01.md). Read it before preparing any further PowerShell command. It records the current repository root `T:\\MysticOS`, command-center and probe project paths, the exact temporary USER32 probe path and SHA-256, M2 profile/TEMP roots, retained qualification evidence paths, approved-but-unprovisioned production Trust/custody paths, historical paths that must not be reused, and the M1/M2 path boundary.
+
+Do not ask the operator to recall a path already recorded there. Recheck ephemeral TEMP artifacts by existence and hash before use. Unknown paths must be discovered read-only and recorded before proposing a write. The registry explicitly marks the M2 Data Root as not yet established; do not reuse M1's `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data` as an M2 path.
