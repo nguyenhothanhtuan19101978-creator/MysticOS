@@ -81,18 +81,19 @@ export class FounderGovernanceApprovalConsumptionService {
       return null;
     }
 
-    const now = this.readClock();
-    if (now === null || record.approvedAt > now || record.expiresAt <= now) return null;
-
-    // Re-resolve after asynchronous signature verification and immediately
-    // before consumption. Revocation can still race after this check; there is
-    // no cross-store transaction between session state and the approval ledger.
+    // Re-resolve after asynchronous signature verification. The clock is
+    // sampled after this lookup so expiry is checked immediately before consume.
     const currentSession = await this.resolveSession(safeRequest.sessionToken);
     if (!currentSession ||
         currentSession.founderId !== firstSession.founderId ||
         currentSession.sessionId !== firstSession.sessionId ||
         currentSession.authenticatedAt !== firstSession.authenticatedAt) return null;
 
+    const now = this.readClock();
+    if (now === null || record.approvedAt > now || record.expiresAt <= now) return null;
+
+    // Revocation can still race after this check; there is no cross-store
+    // transaction between session state and the approval ledger.
     let consumed: unknown;
     try {
       consumed = this.ledger.consumeOnce(record.approvalId, record.nonce, now);
