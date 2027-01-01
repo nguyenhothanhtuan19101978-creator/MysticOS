@@ -589,3 +589,48 @@ The repository source search for the exact decision type and `founderAuthorized`
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No production Founder decision producer with explicit authenticated, action-bound approval was established; no complete production producer-to-gate-to-dispatch path was traced. Do not promote the boundary or populate the evidence registry from these UI/test contracts. External embedding, unindexed imports, and runtime injection remain outside the bounded search.
 
+### 8.7 RB-01 Founder decision-to-handler dispatch and concrete effects
+
+Read-only inspection was performed against `main` at baseline `10884946bf654f49da38a202ff2415ee1953ad18`. This pass follows the exact Founder integration into the generic runtime command registry and distinguishes registered handler effects from the separate command-executor audit lookup.
+
+**Founder decision-to-bus path**
+
+`FounderSovereigntyCommandKernel.execute(request)` copies the caller's `founderAuthorized` boolean into `decision.accepted`. For an accepted decision, the inspected chain is:
+
+`FounderRuntimeCommandIntegration.process(decision)`
+→ `FounderSovereignRuntimeBridge.dispatch(decision)`
+→ `FounderRuntimeIntentTranslator.translate(decision)`
+→ `FounderCommandExecutionRouter.execute(intent)`
+→ `FounderRuntimeCommandAdapter.adapt(execution)`
+→ `FounderRuntimeCommandBusBridge.dispatch(packet)`
+→ `runtimeCommandBus.dispatch(command)`.
+
+The translator only rejects `accepted: false`; it maps an accepted decision to source `FOUNDER` and authority `ABSOLUTE`. The router returns `executed: true` without invoking a domain executor. The adapter carries the command string into `packet.command`; the bus bridge maps that string to `RuntimeCommand.type` and calls the generic bus. The packet's domain and authority are payload metadata; the generic bus does not validate them.
+
+**Concrete generic registry effects**
+
+| Source | Observed behavior | RB-01 implication |
+|---|---|---|
+| `core/commands/registerCommands.ts` | Imports `RuntimeCommandHandlers` and `RuntimeHealingCommandHandlers` for registration side effects, then registers `RuntimeCommandService`; application bootstrap calls `registerCommands()`. | These handlers are registered on the observed SPA bootstrap path. |
+| `RuntimeCommandHandlers.ts` | `REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, and `ACTIVATE_COMPANION` only call `logRuntimeActivity` with “requested” messages. | These names do not perform the advertised mutations in the inspected handlers. |
+| `RuntimeHealingCommandHandlers.ts` | `RUNTIME_HEALING_STATUS` reads status; `RUNTIME_HEALING_ANALYZE` calls `service.command.analyze()`; `RUNTIME_HEALING_EXECUTE` calls `service.command.execute()`. | These are concrete service calls, including an execution operation. The generic registry dispatch does not inspect Founder approval, packet domain, or packet authority. |
+| `RuntimeCommandService.ts` | Registers a bus handler that logs `Executed <command.type>`. | This is activity logging, not a second authorization gate. |
+
+Because the Founder kernel accepts an arbitrary command string, an accepted decision whose `command` equals a registered runtime command type is routed to that handler by `RuntimeCommandBus.dispatch`. In particular, the registered `RUNTIME_HEALING_EXECUTE` handler invokes the runtime-healing service's `execute()` method. This is a **conditional source-level capability**, not evidence that a production Founder producer currently submits that command: no production producer/caller for the Founder decision path was established in section 8.6.
+
+**Separate CommandExecutor behavior and ordering**
+
+`RuntimeCommandBus.dispatch` invokes `runtimeCommandRegistry.execute(command.type, command.payload)` first, then iterates bus handlers. Its constructor-installed handler calls `commandExecutor.execute({ commandId: command.id, actorId: "FOUNDER-001" })`. The Founder bridge creates a fresh random UUID for `command.id`; `CommandExecutor` looks up that value in the separate `CommandRegistry` and records `access_denied` when no matching command ID exists. This lookup occurs after registry execution and does not roll back or suppress the registry handler already invoked. The hard-coded actor label is not an authenticated Founder identity or approval artifact.
+
+The generic bus does not await or propagate the return value from `runtimeCommandRegistry.execute`; it also does not gate registered handler execution on the `CommandExecutor` result. Therefore the separate command-ID audit result must not be represented as an authorization barrier for the preceding registry dispatch.
+
+**Reachability and disposition**
+
+- `registerCommands()` is called from the observed application bootstrap, so the generic command registry handlers are registered in that SPA path.
+- The Founder binding is constructed by bootstrap but its returned instance is discarded; no production caller of `FounderExperienceCommandBinding.bind(decision)` or production producer of `FounderCommandDecision` was located in the bounded source inspection.
+- The end-to-end Founder integration is demonstrated by tests that supply `founderAuthorized: true`; these are test evidence for wiring, not production approval provenance.
+- The legacy Founder UI direct-dispatch path remains a separate candidate and is not needed to establish the conditional generic registry behavior above.
+
+**Disposition:** the downstream dispatch path is now traced to concrete registered handlers. The generic registry has side-effecting runtime-healing operations and no local Founder-approval check; however, production reachability from a genuine Founder decision remains unproven because the decision producer/binding caller is still missing. This is stronger evidence of a potential authorization boundary gap, but it is not sufficient to claim a currently exploitable production bypass.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. No runtime code, security controls, command handlers, ACLs, or registry entries were changed.
