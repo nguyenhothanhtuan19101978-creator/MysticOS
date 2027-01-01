@@ -207,6 +207,33 @@ internal static class WindowsP1A2SigningBrokerProtocol
         CryptographicOperations.ZeroMemory(parsed.ManifestBytes);
         Console.WriteLine("P1A2_PROTOCOL_REQUEST_POSITIVE=PASS");
 
+        using (var framed = new MemoryStream())
+        {
+            var header = new byte[sizeof(uint)];
+            BinaryPrimitives.WriteUInt32LittleEndian(header, checked((uint)requestJson.Length));
+            framed.Write(header);
+            framed.Write(requestJson);
+            framed.Position = 0;
+            var framedRequest = ReadRequestFrameAsync(framed, CancellationToken.None).GetAwaiter().GetResult();
+            if (framedRequest.RequestId != requestId || !framedRequest.ManifestBytes.SequenceEqual(manifest))
+                throw new InvalidOperationException("P1A2_PROTOCOL_FRAME_ROUNDTRIP_FAILED");
+            CryptographicOperations.ZeroMemory(framedRequest.ManifestBytes);
+        }
+        Console.WriteLine("P1A2_PROTOCOL_LITTLE_ENDIAN_FRAME=PASS");
+
+        using (var truncated = new MemoryStream(new byte[] { 4, 0, 0, 0, 0x7b }))
+        {
+            try
+            {
+                _ = ReadRequestFrameAsync(truncated, CancellationToken.None).GetAwaiter().GetResult();
+                throw new InvalidOperationException("P1A2_PROTOCOL_TRUNCATED_FRAME_ACCEPTED");
+            }
+            catch (ProtocolException error) when (error.Code == "REQUEST_FRAME_TRUNCATED")
+            {
+                Console.WriteLine("P1A2_PROTOCOL_TRUNCATED_FRAME_REJECTION=PASS");
+            }
+        }
+
         ExpectRejected(requestJson.Concat(Encoding.UTF8.GetBytes("x")).ToArray(), "REQUEST_JSON_INVALID");
         var duplicate = Encoding.UTF8.GetBytes(
             "{\"schemaVersion\":1,\"requestId\":\"b3d6b23e-15e4-4f16-8e6c-0cbf2c93a071\",\"requestId\":\"b3d6b23e-15e4-4f16-8e6c-0cbf2c93a071\",\"operation\":\"sign-p1-a2-deployment-manifest-v2\",\"manifestBase64\":\"e30=\"}");
