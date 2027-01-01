@@ -166,6 +166,7 @@ function Write-TechnicalMap {
         "CHECKPOINT: A.1_CLOSED"
         ("FOUNDER_INTENT: {0}" -f $State.Intent.State)
         ("INTENT_COVERAGE: {0}" -f $State.Intelligence.IntentCoverageState)
+        ("GOVERNANCE_COVERAGE: {0}" -f $State.GovernanceCoverageState)
         ("VERIFICATION: {0}" -f $State.Verification.State)
         ("ARCHITECTURE: {0}" -f $State.Architecture.State)
         ("INTELLIGENCE: {0}" -f $State.Intelligence.MapIntelligenceState)
@@ -188,6 +189,7 @@ function Write-TechnicalMap {
         ("- Verification scope: **{0}**" -f $State.Verification.Scope)
         ("- Founder Intent: **{0}**" -f $State.Intent.State)
         ("- Intent coverage: **{0}**" -f $State.Intelligence.IntentCoverageState)
+        ("- Governance boundary coverage: **{0}**" -f $State.GovernanceCoverageState)
         ("- Active milestone: **{0}**" -f $State.Config.ActiveMilestoneName)
         ("- Architecture state: **{0}**" -f $State.Architecture.State)
         ("- Intelligence state: **{0}**" -f $State.Intelligence.MapIntelligenceState)
@@ -386,6 +388,47 @@ function Write-TechnicalMap {
     Add-TechnicalMapLine `
         $Lines `
         "> Intent alignment is observational. The Map does not modify Founder Intent."
+
+    # ========================================================
+    # GOVERNANCE BOUNDARY EVIDENCE — INDEPENDENT FROM A.2
+    # ========================================================
+
+    Add-TechnicalMapLines $Lines @(
+        ""
+        "## GOVERNANCE BOUNDARY EVIDENCE"
+        ""
+        ("- Coverage: **{0}**" -f $State.GovernanceCoverageState)
+        "- Source registry: `docs/architecture/FOUNDER-INTENT-GOVERNANCE-EVIDENCE.json`"
+        ""
+        "| Boundary | State | Coverage |"
+        "|---|---|---|"
+    )
+
+    foreach ($Boundary in $State.GovernanceEvidence) {
+        Add-TechnicalMapLine $Lines (
+            "| {0} {1} | {2} | {3} |" -f
+                $Boundary.BoundaryId,
+                $Boundary.BoundaryName,
+                $Boundary.State,
+                $Boundary.Coverage
+        )
+        Add-TechnicalMapLine $Lines ("  - Evidence: {0}" -f (
+            if ($Boundary.Evidence.Count -gt 0) {
+                ($Boundary.Evidence -join ", ")
+            }
+            else {
+                "NONE"
+            }
+        ))
+        Add-TechnicalMapLine $Lines ("  - Assessment: {0}" -f $Boundary.Reason)
+    }
+
+    Add-TechnicalMapLines $Lines @(
+        ""
+        "> Governance evidence is independent from A.2 Architecture Evidence. Candidate files do not establish enforcement."
+        "> VERIFIED requires a current scoped registry record, positive and negative tests, and runtime evidence."
+        "> This section is observational and does not activate Founder Intent or grant authority."
+    )
 
     # ========================================================
     # CHECKPOINT
