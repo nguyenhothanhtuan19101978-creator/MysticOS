@@ -28,6 +28,7 @@ function Get-TechnicalMapConfig {
         RepoRoot            = $RepoRoot
         MapPath             = $ResolvedMapPath
         FounderIntentPath   = $FounderIntentPath
+        GovernanceEvidencePath = Join-Path $RepoRoot "docs/architecture/FOUNDER-INTENT-GOVERNANCE-EVIDENCE.json"
 
         VerifiedCommit      = "c33d2a62"
         VerifiedTestFiles   = "518 / 518 PASS"
