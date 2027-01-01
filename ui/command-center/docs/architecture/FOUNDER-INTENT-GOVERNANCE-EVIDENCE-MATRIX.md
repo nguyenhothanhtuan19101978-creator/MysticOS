@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Observational resolver implemented; local governance audit PASS; RB-01 source tracing in progress**
+- Status: **Observational resolver implemented; local governance audit PASS; RB-01 caller/test-path expansion in progress**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -97,6 +97,36 @@ The inspected integration harnesses `FounderCommandFullIntegrationTest.ts` and `
 The expansion also identified separate command, awareness, constitutional, emergency, and executor surfaces. Their inspected guards validate IDs, non-empty issuer fields, literal authority labels, strategy allowlists, or boolean context flags. These are adjacent candidates, not proof that each is reachable from a production entry point. GitHub code search and the inspected source-map artifacts are discovery aids, not a complete call graph. No conclusion is made that all callers or bypasses have been found.
 
 The two inspected integration harnesses use positive acceptance paths. They are not, by themselves, evidence of a negative authorization test suite. Do not populate the registry or promote RB-01 on the basis of this inspection alone.
+
+#### RB-01 caller and test-path expansion (read-only; baseline 00cb4de8c)
+
+Direct caller references found in source and harness files:
+
+| Entry / caller | Observed path | Evidence classification |
+|---|---|---|
+| `FounderRuntimeCommandGateway.execute` | Calls `FounderCommandExecutionGate.check` -> `FounderCommandAuthorization.authorize` -> `AuthorityGuard.verify`; on allow, adapts the command and calls the runtime dispatcher. | Concrete in-repository command-to-dispatch path. Authorization remains verified-identity + non-empty permission + issuer-ID equality; no action-bound approval record is passed. |
+| `FounderCommandFullIntegrationTest.run` | Instantiates `FounderCommandAuthorizationEngine` and `FounderCommandExecutionGateway`; submits a command whose authority is the literal `FOUNDER`; records a positive execution result. | Manually invokable integration harness; positive path only. It is not evidence of production entry-point reachability or negative enforcement. |
+| `FounderEvolutionFullIntegrationTest.run` | Generates a direction from an intent carrying `authority: FOUNDER`, then evaluates it through `FounderEvolutionGovernanceGate`. | Manually invokable positive harness; no approval artifact or negative approval cases. |
+| `FounderConstitutionalRuntimeIntegrationTest.run` and `FounderConstitutionalRuntimeGovernanceFullLifecycleTest.run` | Supply `founderAuthority: true` and `constitutionValidated: true` directly to the runtime boundary; append a positive ledger event. | Positive harnesses using caller-supplied booleans; no authenticated approval evidence or negative approval cases. |
+| `FounderAwarenessFullIntegrationTest.run` | Builds decision context from awareness output and passes it to `FounderAwarenessGovernanceBoundary.validate`. | Positive harness; authority originates as a generated literal, not an approval record. |
+| `FounderEmergencyProtectionIntegrationTest.run` | Supplies `authority: FOUNDER` to `FounderEmergencyAuthorityKernel.validate`, then passes generated strategy to `FounderEmergencyGovernanceBoundary.evaluate`. | Positive harness; kernel accepts the literal authority label. It does not call `EmergencyAuthorityGuard.verify`. |
+| `FounderCommandExecutionLifecycleAdapter` | Imports `FounderCommandExecutionGateway` only as a result type and records a completion receipt. | Post-execution lifecycle adapter, not an authorization caller. |
+
+Search and source inspection did **not** identify a direct source caller for `FounderCommandExecutionAuthorizationGate.authorize`, `EmergencyAuthorityGuard.verify`, or `FounderRuntimeCommandGateway.execute` beyond their definitions / adjacent code references. Search results are not a whole-program call graph, so absence from these results is **unresolved**, not proof of dead code or unreachable entry points.
+
+Test-quality finding:
+- The inspected `*FullIntegrationTest` / `*IntegrationTest` classes expose a `run()` method and perform inline checks; the inspected files do not import a test framework or declare framework test cases.
+- The located command, evolution, constitutional, awareness, and emergency harnesses demonstrate positive acceptance only.
+- No negative cases were found in the inspected harnesses for absent / invalid / expired / replayed / scope-mismatched approvals, forged authority labels, or bypass attempts.
+- The emergency path has an additional inconsistency: the integration harness exercises `FounderEmergencyAuthorityKernel`, which trusts `request.authority === "FOUNDER"`; the separate `EmergencyAuthorityGuard` checks only non-empty `issuedBy` and was not observed on that harness path.
+
+Path inventory status:
+- **Concrete path observed:** `FounderRuntimeCommandGateway -> FounderCommandExecutionGate -> FounderCommandAuthorization -> AuthorityGuard -> runtime adapter/contract/dispatcher`.
+- **Harness-only paths observed:** command engine/gateway, evolution gate, constitutional runtime boundary, awareness boundary, emergency kernel/governance boundary.
+- **Unresolved:** production callers for the standalone authorization gate, emergency issuer guard, emergency governance routes, direct gateway entry points, Founder Intent activation, administrative/recovery routes, and all indirect/dynamic imports or dependency-injection registrations.
+- **Approval semantics absent from inspected paths:** no approval artifact bound to action + scope/change set + Founder identity + policy revision + expiry + replay state was observed.
+
+Disposition remains **FOUND — REVIEW_REQUIRED**. This expansion improves path visibility but does not establish complete call-graph coverage, test coverage, or enforcement. Do not promote RB-01 to TRACEABLE until unresolved entry points and executable negative-test coverage are closed.
 
 **Next read-only investigation:**
 1. Trace every caller of the inspected gates and gateways, including activation, evolution, command execution, and any administrative or recovery entry point.
