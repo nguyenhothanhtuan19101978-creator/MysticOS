@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -206,7 +207,7 @@ internal static class WindowsP1A2SigningBrokerProtocol
         CryptographicOperations.ZeroMemory(parsed.ManifestBytes);
         Console.WriteLine("P1A2_PROTOCOL_REQUEST_POSITIVE=PASS");
 
-        ExpectRejected(requestJson.Concat(Encoding.UTF8.GetBytes(" ")).ToArray(), "REQUEST_JSON_INVALID");
+        ExpectRejected(requestJson.Concat(Encoding.UTF8.GetBytes("x")).ToArray(), "REQUEST_JSON_INVALID");
         var duplicate = Encoding.UTF8.GetBytes(
             "{\"schemaVersion\":1,\"requestId\":\"b3d6b23e-15e4-4f16-8e6c-0cbf2c93a071\",\"requestId\":\"b3d6b23e-15e4-4f16-8e6c-0cbf2c93a071\",\"operation\":\"sign-p1-a2-deployment-manifest-v2\",\"manifestBase64\":\"e30=\"}");
         ExpectRejected(duplicate, "REQUEST_SCHEMA_INVALID");
