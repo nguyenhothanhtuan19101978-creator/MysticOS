@@ -1,5 +1,15 @@
 # Mystic Lottery Evidence Capture Worker
 
+## Current P1-A2 architecture decision — 2027-01-01
+
+**Approved direction; not yet implemented or qualified:** the `MysticOSSupervisor` service is to run as `BUSADMIN\pc`, and its Node child is to inherit that service process's account security context. The prior dedicated `MysticLotteryWorker` / restricted-token launch design is superseded as the target architecture. This does not authorize deletion of any existing Worker account or credential artifacts.
+
+The Worker command protocol is to use bounded JSON-lines over redirected standard handles: parent requests on child `stdin`, protocol-only frames on child `stdout`, and a distinct `stderr` diagnostic channel. The native launcher must restrict inheritance to the exact child standard handles and preserve suspended launch, Job Object admission, process-incarnation journaling, readiness validation, EOF/drain and fencing. The separate Object Publication Pipe remains required; there is no filesystem-write fallback.
+
+Using `BUSADMIN\pc` removes the Supervisor/Worker token privilege boundary. Job Object containment does not restore that isolation. Effective access to journal, Trust, signing custody, Data Root, object store, control resources and publication IPC must be reviewed without silently widening ACLs. A service logon token for this account is not necessarily the same interactive-session token or desktop, and the prior USER32 issue is not thereby resolved.
+
+At this decision checkpoint, current native source still asserts `NT SERVICE\MysticOSSupervisor`, acquires a restricted Worker token, and uses WorkerCommand named-pipe JSONL. No source, service configuration, ACL, credential, service state or Worker runtime was changed by this documentation update. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. The older sections below retain historical evidence and are superseded only where they conflict with this amendment.
+
 This directory contains the first server-side orchestration layer for controlled evidence capture.
 
 ## Current boundary
