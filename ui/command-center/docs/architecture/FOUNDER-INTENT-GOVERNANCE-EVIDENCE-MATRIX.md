@@ -1064,4 +1064,10 @@ The Founder-approved Option B application-composition change is committed direct
 - No GitHub Actions workflow was run or used as a substitute for local verification.
 - Option B is **DONE for the approved bounded application-composition scope**. This is local source/gate evidence, not production authentication or deployment evidence.
 
+**Workstream status — TEMPORARILY PAUSED (2027-01-01)**
+
+- Option B bounded application-composition implementation is complete; no outstanding local gate or push action remains in this checkpoint.
+- Resume only from a new, explicitly approved task. Any production Founder Auth/Zalo enablement, API route exposure, credentials/identity/key/database provisioning, capability change, ACL/service/account change, Caddy/static-edge deployment, DNS/firewall/tunnel change, or production activation remains separately gated and is not authorized by this checkpoint.
+- Preserve the authentication-only pre-auth shell, fail-closed protected bootstrap/Genesis sequence, and existing `EVIDENCE_READ`-only boundary while paused.
+
 RB-01 remains **FOUND — REVIEW_REQUIRED**. This implementation checkpoint does not approve production Founder Auth/Zalo enablement, API exposure, privileged capability issuance, or production-edge deployment. Do not promote RB-01 to TRACEABLE/VERIFIED and do not populate the governance evidence registry.
