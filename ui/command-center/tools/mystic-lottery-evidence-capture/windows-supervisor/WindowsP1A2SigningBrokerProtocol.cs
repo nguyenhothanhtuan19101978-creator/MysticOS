@@ -219,7 +219,7 @@ internal static class WindowsP1A2SigningBrokerProtocol
         Console.WriteLine("P1A2_PROTOCOL_UNKNOWN_FIELD_REJECTION=PASS");
 
         var invalidBase64 = Encoding.UTF8.GetBytes(
-            "{\"schemaVersion\":1,\"requestId\":\"b3d6b23e-15e4-4f16-8e6c-0cbf2c93a071\",\"operation\":\"sign-p1-a2-deployment-manifest-v2\",\"manifestBase64\":\"e3 0=\"}");
+            "{\"schemaVersion\":1,\"requestId\":\"b3d6b23e-15e4-4f16-8e6c-0cbf2c93a071\",\"operation\":\"sign-p1-a2-deployment-manifest-v2\",\"manifestBase64\":\"@@@@\"}");
         ExpectRejected(invalidBase64, "REQUEST_MANIFEST_BASE64_INVALID");
         Console.WriteLine("P1A2_PROTOCOL_BASE64_REJECTION=PASS");
 
