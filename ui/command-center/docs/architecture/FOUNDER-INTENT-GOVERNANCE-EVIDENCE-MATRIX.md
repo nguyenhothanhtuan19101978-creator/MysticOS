@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Observational resolver implemented; local governance audit PASS; RB-01 SPA composition-root and runtime-caller tracing in progress**
+- Status: **Observational resolver implemented; local governance audit PASS; RB-01 command-producer and alternate-dispatch tracing in progress**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -205,11 +205,48 @@ The SPA root therefore proves that the binding factory is called, but not that a
 
 **Updated disposition:** RB-01 remains **FOUND — REVIEW_REQUIRED**. This pass identifies concrete SPA startup and test-bus wiring, plus a gap between binding construction and invocation. It does not establish complete production reachability or action-bound Founder approval. No registry record is added, and no source behavior is changed.
 
+#### RB-01 command producer, mounted UI, and alternate dispatch trace (read-only; baseline fad2dd2d)
+
+This pass traced the `FounderCommandDecision` producer and compared the SPA-mounted command surface with other Founder UI candidates.
+
+| Source | Observed behavior / path | Evidence classification |
+|---|---|---|
+| `src/core/founder/kernel/FounderSovereigntyCommandKernel.ts` | `execute` sets `accepted` directly from `request.founderAuthorized`. It does not authenticate Founder identity, validate an approval artifact, or bind approval to command/scope. | Decision producer is boolean-driven; the method itself is not a proof of Founder approval. |
+| `src/core/founder/integration/__tests__/FounderRuntimeCommandBusIntegration.test.ts` | Instantiates the kernel with `founderAuthorized: true`, then passes the result to `FounderRuntimeCommandIntegration.process` and checks registry presence. | The identified concrete producer-to-command-bus path is a Vitest path that supplies the authorization boolean directly. |
+| `src/core/founder/tests/FounderSovereigntyCommandKernelFullLifecycleTest.ts` | Creates the kernel after a validation engine receives `founderIdentityConfirmed: true` and `sovereigntyTokenValid: true`; passes `validation.valid` as `founderAuthorized`. | Manual lifecycle harness. The inspected validator also trusts caller-supplied booleans; no authenticated approval artifact is demonstrated. |
+| Repository references to `FounderCommandDecision` / `FounderSovereigntyCommandKernel` | Search results resolve to the kernel definition, runtime translator/bridge/integration/binding, integration tests, and evidence records. No independent application producer or UI caller was found in this source search. | Production producer remains unresolved; test construction must not be promoted to production reachability. |
+| `src/core/founder/runtime/FounderRuntimeIntentTranslator.ts` | Rejects `accepted: false`, but maps any accepted decision to an intent with `authority: "ABSOLUTE"`. | Downstream rejection exists; the accepted decision provenance is not independently revalidated here. |
+| `src/core/founder/runtime/FounderCommandExecutionRouter.ts` | Returns `executed: true` for the supplied runtime intent. | Downstream router does not independently authorize the action in the inspected implementation. |
+| `src/core/founder/integration/FounderRuntimeCommandBusBridge.ts` | Converts the packet to a generic `RuntimeCommand` and calls `runtimeCommandBus.dispatch`. | Dispatch bridge; it does not authenticate a Founder approval. |
+| `src/core/commands/handlers/RuntimeCommandHandlers.ts` | Registers `REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, and `ACTIVATE_COMPANION`; handlers call `logRuntimeActivity` with a requested-action message. | The inspected handlers record activity messages; they do not implement the named runtime mutations in this file. |
+| `src/core/commands/RuntimeCommandBus.ts` and `CommandExecutor.ts` | Bus dispatch first invokes `runtimeCommandRegistry.execute(command.type, payload)`, then registered handlers. A constructor handler also calls `commandExecutor.execute` with the command instance ID as `commandId` and hard-coded actor ID `FOUNDER-001`. | Distinct generic command-bus path. The generic command registry dispatch is not gated by the Founder governance classes inspected above. The executor's separate command-ID lookup can record access denied for unknown IDs; this does not roll back or suppress the earlier registry dispatch. |
+| `src/founder/FounderCommandPanel.tsx` | Button actions call `runtimeCommandBus.dispatch` directly for the four command types above, without routing through `FounderSovereigntyCommandKernel`, `FounderCommandAuthorization`, or the Founder approval model. | A source-level alternate dispatch candidate. Its parent `FounderChamber` has no application caller in the code search performed; production mounting is not established. |
+| `src/components/founder-command/FounderCommandPanel.tsx` and `FounderCommandSurface.tsx` | Panel prepares a `FounderCommandIntent` and invokes optional `onCommandPrepared`; its parent renders `<FounderCommandPanel />` without providing that callback. | The inspected component path captures/prepares UI data but does not create a `FounderCommandDecision` or dispatch a command. The parent surface itself was not found in the SPA composition path. |
+| `src/ui/command-center/reality/mount/CommandCenterLiveSurfaceMount.tsx` | Mounts `MysticCommandCenterReality`, whose Founder surface is a continuity/decision display. | A separately named live mount exists, but no caller from the current SPA composition root was located. Do not assume it is mounted merely from its name. |
+
+**Current SPA-mounted command UI is a different path:**
+- `src/App.tsx` renders `MysticOSSpatialCompositionRoot`.
+- `MysticOSSpatialCompositionRoot` injects `SpatialTempleShellSurface` into `MysticOSWorldComposition` when the Temple placement is visible.
+- `SpatialTempleShellSurface` mounts `MysticCommandSurface`.
+- `MysticCommandSurface` mounts `CommandActionPanel`. Its button is labelled “Activate”, but the source passes action `RUNTIME_HEALTH_CHECK` to `CommandRuntimeBridge.execute`; it does not call the Founder Intent or Founder Sovereignty command kernel.
+- `CommandRuntimeBridge` evaluates this request with `RuntimeProtocolConstitutionGuard`. The inspected guard currently returns `status: "ALLOWED"` for the request and emits constitutional evidence. Its own contract documentation says it does not perform governance authorization. This is a separate command-health-check path and must not be treated as Founder approval or Founder Intent activation.
+- The legacy `src/founder/FounderChamber.tsx` contains the direct-bus `FounderCommandPanel`, but the source search found no importer/caller for `FounderChamber`. `registerScenes` registers `FounderSanctumScene`, whose current component only renders a heading and description; it does not mount `FounderChamber`.
+- `CommandCenterLiveSurfaceMount` mounts another Founder surface, but the current `MysticOSSpatialCompositionRoot` mounts `SpatialTempleShellSurface` instead. No caller of `CommandCenterLiveSurfaceMount` was found in the search performed.
+
+**Reachability conclusions (bounded to inspected source and repository code search):**
+- **Test-only path established:** kernel receives `founderAuthorized: true` in the Vitest bus integration test, creates an accepted decision, and dispatches it into `runtimeCommandBus`.
+- **No application producer established:** no source producer of `FounderCommandDecision` or caller of `FounderExperienceCommandBinding.bind` was located outside the tests and factory/binding definitions.
+- **Legacy alternate path candidate:** `FounderCommandPanel -> runtimeCommandBus.dispatch` bypasses the inspected Founder kernel/gates at source level, but its `FounderChamber` parent was not found mounted by the current SPA root.
+- **Current mounted command path:** `App -> MysticOSSpatialCompositionRoot -> SpatialTempleShellSurface -> MysticCommandSurface -> CommandActionPanel -> CommandRuntimeBridge -> RuntimeProtocolConstitutionGuard`; this performs a runtime-health-check request, not Founder governance approval.
+- **Unresolved:** indirect/dynamic import, route-driven lazy mounting, plugin composition, and external callers not visible in the source references/search results. No global absence claim is made.
+
+**Updated RB-01 assessment:** remains **FOUND — REVIEW_REQUIRED**. A concrete test-only producer path and a distinct generic bus dispatch candidate are now documented. No active application path from authenticated Founder approval to `FounderCommandDecision` has been demonstrated. The generic UI health-check guard is not a substitute for a Founder approval gate. No registry record is added and no code behavior is changed.
+
 **Next read-only investigation:**
-1. Trace the upstream producer of `FounderCommandDecision` and the actual consumer of `FounderExperienceCommandBinding.bind`, or establish with a broader module-boundary inventory that the current composition return is not connected.
-2. Trace the registered runtime command handlers for the accepted test command back to any live UI/application command source; keep test-only reachability separate from application reachability.
-3. Identify any runtime, service, administrative, recovery, or emergency entry points outside the current SPA composition tree; report uninspected/dynamic paths as UNKNOWN.
-4. Determine whether any approval artifact is authenticated and bound to Founder identity, exact action/scope/change set, policy revision, expiry, and replay state. The test inputs currently inspected do not demonstrate these properties.
+1. Trace any route/lazy/plugin composition paths that could mount the legacy FounderChamber or CommandCenterLiveSurfaceMount, or retain their reachability as UNKNOWN where no source caller exists.
+2. Trace the other callers of `runtimeCommandBus.dispatch` (autonomy and security enforcement) to their own authorization boundaries; keep them separate from RB-01 Founder approval unless they can exercise Founder-reserved actions.
+3. Inventory all actual Founder-reserved operation entry points and determine which are mounted, test-only, unreferenced, or externally invoked.
+4. Determine whether an authenticated approval artifact exists and is bound to Founder identity, exact action/scope/change set, policy revision, expiry, and replay state. No current tested path demonstrates these properties.
 5. Any new approval contract or enforcement implementation requires a separate Founder-approved scope; this document does not authorize such a change.
 
 ### RB-02 — Security
