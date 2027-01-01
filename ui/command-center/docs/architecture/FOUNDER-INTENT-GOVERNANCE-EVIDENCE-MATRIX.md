@@ -1,6 +1,6 @@
 # Founder Intent Governance Boundary Evidence Matrix
 
-- Status: **Observational resolver implemented; local governance audit PASS; RB-01 caller/test-path expansion in progress**
+- Status: **Observational resolver implemented; local governance audit PASS; RB-01 activation/governance/recovery path tracing in progress**
 - Owner: Founder
 - Source of intent: `FOUNDER-INTENT.md`
 - Scope: RB-01 through RB-07
@@ -128,11 +128,50 @@ Path inventory status:
 
 Disposition remains **FOUND — REVIEW_REQUIRED**. This expansion improves path visibility but does not establish complete call-graph coverage, test coverage, or enforcement. Do not promote RB-01 to TRACEABLE until unresolved entry points and executable negative-test coverage are closed.
 
+#### RB-01 activation, governance, emergency and recovery expansion (read-only; baseline a33ab80d)
+
+This pass inspected adjacent state-transition, emergency, UI-intent, and recovery contracts. The following distinctions are material:
+
+| Source | Observed behavior | RB-01 implication / reachability |
+|---|---|---|
+| `src/core/founder/governance/FounderGovernanceStateMachine.ts` | `transition` sets `allowed` directly from caller-supplied `request.founderApproved`; no approval artifact, identity binding, action scope, or expiry is evaluated. | Boolean approval input is not proof of explicit authenticated Founder approval. No direct production caller was located in the inspected/search results. |
+| `src/core/founder/governance/FounderGovernanceTransitionValidationEngine.ts` | Requires `founderApproved` plus a transition rule; emergency context permits a transition to `EMERGENCY`, otherwise any distinct state is accepted. | A caller-controlled boolean is the approval signal. No action-bound approval or policy revision is checked. No direct caller or dedicated framework test was located. |
+| `src/core/founder/emergency/FounderEmergencyProtectionGateway.ts` | Returns allowed when `request.authority === "FOUNDER"` and `request.emergencyApproved` are true. | Both values are request fields, not authenticated evidence. |
+| `src/core/founder/emergency/FounderEmergencyProtectionFullLifecycleTest.ts` | Supplies `emergencyApproved: true` and `authority: "FOUNDER"`, then forwards the gateway result and further true/literal context into enforcement. | Positive harness demonstrates the caller-supplied acceptance path; it does not prove that a Founder actually approved the operation. |
+| `src/core/founder/emergency/FounderEmergencyAuthorityKernel.ts` | Sets `approved` from `request.authority === "FOUNDER"`. | Authority-label equality is treated as approval. The inspected emergency integration harness supplies that label directly. |
+| `src/core/founder/emergency/FounderEmergencyProtectionKernel.ts` | Has `private readonly founderAuthority = true`; `activate` therefore passes its authority availability check and returns an approved protection mode for every request reaching it. | Hard-coded authority availability is not Founder authentication or approval. No direct caller of this kernel was located; do not infer production reachability. |
+| `src/core/founder/emergency/FounderEmergencyProtectionTrigger.ts` and `MysticOSEmergencyProtectionStateManager.ts` | Trigger accepts only a reason and creates a `PROTECTION_ACTIVE` context with literal `FOUNDER`; state manager copies the supplied state and also writes `activatedBy: "FOUNDER"`. | The pair contains no approval validation at these methods. No direct trigger-to-manager caller was located in the inspected source/search results. |
+| `src/core/founder/master/FounderMasterControlPlaneCoordinator.ts` | Sets governance status to `STABLE` when caller input `founderConfirmed` is true; its lifecycle harness supplies true. | Confirmation boolean is not linked to a Founder decision record. Harness-only path identified. |
+| `src/core/founder/runtime/FounderRuntimeAuthorityGateway.ts` | Grants `allowed` directly from `context.founderAuthorityActive`; runtime lifecycle harness supplies true and literal Founder context. | Caller-supplied runtime authority flag is not itself authenticated approval. |
+| `src/core/founder/kernel/FounderSovereigntyAuthorityValidationEngine.ts` and `FounderSovereigntyCommandKernel.ts` | Validation trusts `founderIdentityConfirmed && sovereigntyTokenValid`; command kernel trusts `founderAuthorized`. The lifecycle harness supplies the two booleans and passes the result onward. | The chain is boolean propagation, not cryptographic/token verification in the inspected classes. Harness-only evidence. |
+| `src/core/founder/shell/FounderIntentBridge.ts` | Converts an intent string into a command with `type: "REQUEST"`, issuer ID and `authorityLevel: "STRATEGIC"`. | Intent-to-command translation is not an approval or activation decision. No direct caller was located. |
+
+**UI intent is a separate concept from governance activation:**
+- `src/ui/founder/intent/FounderIntentContract.ts` defines `OBSERVE`, `GUIDE`, `ACTIVATE`, and `PROTECT` as UI intent types.
+- The initialized `MYSTICOS_FOUNDER_INTENT` is `OBSERVE` with `enabled: true`; `FounderIntentAdapter.createFounderIntent` creates `GUIDE`. These flags describe UI intent state, not the governance Founder Intent status recorded in `FOUNDER-INTENT.md`.
+- `FounderIntentInteractionLayer` maps `OPEN_FOUNDER` to a Temple interaction command `OPEN`. Its Vitest test asserts the interaction surface reaches state `ACTIVE`. This is UI interaction activation, not Founder Intent governance approval or activation.
+- `FounderActivationSurface` only invokes an optional UI callback on click. No approval gate is implemented in this surface.
+- No dedicated governance activation entry point, authenticated approval artifact, or direct source caller of the governance transition classes was established in this pass. This is an unresolved search boundary, not proof that no such path exists elsewhere.
+
+**Administrative / recovery boundary:**
+- `src/core/founder/governance/FounderPrivilegeRecoveryContract.ts` explicitly describes a declarative contract with no privilege mutation and no authorization execution. It defines request/decision data only.
+- `src/core/governance/founder/sovereign/FounderRecovery.ts` is a data interface (`recoveryId`, `backupReference`, `createdAt`, `active`), not a recovery workflow.
+- No concrete administrative or privilege-restoration execution path, or direct caller that applies a recovery decision, was located in this source/search pass. Recovery entry points remain unresolved.
+
+**Test execution evidence:**
+- `package.json` defines `"test": "vitest run"`; `vitest.config.ts` supplies the test configuration without a custom include list.
+- The current `src/core/founder/tests` directory listing contains 19 files, with names such as `FounderCommandFullIntegrationTest.ts` and `FounderEmergencyProtectionFullLifecycleTest.ts`; no `*.test.ts` or `*.spec.ts` file is present in that directory.
+- The inspected core lifecycle/integration classes expose `run()` methods and inline checks, not Vitest `describe/it` cases. They do not match Vitest's default test filename convention and no test-file importer was identified in the search performed.
+- The separately located `src/ui/founder/interaction/intent/tests/FounderIntentInteractionLayer.test.ts` is a framework test using Vitest `describe/it/expect`, but it tests the UI interaction state described above, not governance authorization.
+- Therefore, these core lifecycle classes are recorded as manually invokable harnesses, not verified automated negative-test coverage. This classification does not exclude an external/manual invocation mechanism not found here.
+
+**Updated disposition:** RB-01 remains **FOUND — REVIEW_REQUIRED**. The new candidates expose additional boolean/literal authority acceptance patterns, but direct production reachability is unresolved for most of them. No positive harness, caller-provided boolean, UI ACTIVE state, or audit ledger entry is accepted as proof of explicit Founder approval.
+
 **Next read-only investigation:**
-1. Trace every caller of the inspected gates and gateways, including activation, evolution, command execution, and any administrative or recovery entry point.
-2. Locate actual positive and negative tests; distinguish executable tests from manually invokable integration harnesses.
-3. Record whether any approval artifact exists, how it is authenticated, and whether it is bound to action, scope, expiry, replay protection, and policy revision.
-4. Produce an explicit path inventory and unresolved-path list before proposing a design.
+1. Resolve indirect/dynamic callers and application composition roots for the concrete runtime command path and the emergency/master/runtime control candidates.
+2. Search for external/manual invokers of the `run()` lifecycle harnesses and identify any actual negative test suites outside `src/core/founder/tests`.
+3. Trace any administrative, recovery, and Founder Intent activation entry points to their real source callers; keep UI interaction activation separate.
+4. Establish whether any authenticated approval artifact exists and whether it binds Founder identity, exact action/scope/change set, policy revision, expiry, and replay state.
 5. Any new approval contract or enforcement implementation requires a separate Founder-approved scope; this document does not authorize such a change.
 
 ### RB-02 — Security
