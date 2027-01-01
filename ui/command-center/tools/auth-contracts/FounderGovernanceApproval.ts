@@ -76,28 +76,74 @@ export function validateFounderGovernancePolicyRevision(
   assertBoundedText(value, "policy revision", 128);
 }
 
-export function createFounderGovernanceApprovalDigest(
+export interface FounderGovernanceApprovalSnapshot {
+  readonly action: string;
+  readonly resource: string;
+  readonly requestDigest: string;
+}
+
+export function createFounderGovernanceApprovalSnapshot(
   intent: FounderGovernanceApprovalIntent,
   policyRevision: string,
-): string {
+): FounderGovernanceApprovalSnapshot {
   validateFounderGovernancePolicyRevision(policyRevision);
-  assertBoundedText(intent?.action, "action", 128);
-  assertBoundedText(intent?.resource, "resource", 256);
+  if (
+    typeof intent !== "object" ||
+    intent === null ||
+    Array.isArray(intent) ||
+    (Object.getPrototypeOf(intent) !== Object.prototype &&
+      Object.getPrototypeOf(intent) !== null)
+  ) {
+    throw new Error("Invalid Founder governance approval intent");
+  }
+
+  const keys = Reflect.ownKeys(intent);
+  if (
+    keys.length !== 3 ||
+    keys.some(key => typeof key !== "string" ||
+      !["action", "resource", "changeSet"].includes(key))
+  ) {
+    throw new Error("Founder governance approval intent has unexpected fields");
+  }
+
+  const actionDescriptor = Object.getOwnPropertyDescriptor(intent, "action");
+  const resourceDescriptor = Object.getOwnPropertyDescriptor(intent, "resource");
+  const changeSetDescriptor = Object.getOwnPropertyDescriptor(intent, "changeSet");
+  if (
+    !actionDescriptor || actionDescriptor.enumerable !== true || !("value" in actionDescriptor) ||
+    !resourceDescriptor || resourceDescriptor.enumerable !== true || !("value" in resourceDescriptor) ||
+    !changeSetDescriptor || changeSetDescriptor.enumerable !== true || !("value" in changeSetDescriptor)
+  ) {
+    throw new Error("Founder governance approval intent must contain data properties only");
+  }
+
+  const action: unknown = actionDescriptor.value;
+  const resource: unknown = resourceDescriptor.value;
+  assertBoundedText(action, "action", 128);
+  assertBoundedText(resource, "resource", 256);
 
   const canonicalEnvelope = canonicalizeFounderGovernanceJson({
     schemaVersion: FOUNDER_GOVERNANCE_APPROVAL_SCHEMA_VERSION,
     canonicalizationVersion: FOUNDER_GOVERNANCE_APPROVAL_CANONICALIZATION_VERSION,
     policyRevision,
-    action: intent.action,
-    resource: intent.resource,
-    changeSet: intent.changeSet,
+    action,
+    resource,
+    changeSet: changeSetDescriptor.value,
   });
-
-  return createHash("sha256")
+  const requestDigest = createHash("sha256")
     .update(APPROVAL_DOMAIN, "utf8")
     .update("\0", "utf8")
     .update(canonicalEnvelope, "utf8")
     .digest("hex");
+
+  return Object.freeze({ action, resource, requestDigest });
+}
+
+export function createFounderGovernanceApprovalDigest(
+  intent: FounderGovernanceApprovalIntent,
+  policyRevision: string,
+): string {
+  return createFounderGovernanceApprovalSnapshot(intent, policyRevision).requestDigest;
 }
 
 /** Produces the exact bytes that the Ed25519 signer and verifier must use. */
@@ -152,14 +198,15 @@ function serialize(
   }
 
   if (value === null) return "null";
-  if (typeof value === "string" || typeof value === "boolean") {
-    return JSON.stringify(value);
-  }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) {
+  if (typeof value === "string" || typeof value === "boolean" || typeof value === "number") {
+    if (typeof value === "number" && !Number.isFinite(value)) {
       throw new Error("Founder governance change set contains a non-finite number");
     }
-    return JSON.stringify(value);
+    const encoded = JSON.stringify(value);
+    if (typeof encoded !== "string") {
+      throw new Error("Founder governance change set contains an unsupported primitive");
+    }
+    return encoded;
   }
   if (typeof value !== "object") {
     throw new Error("Founder governance change set contains a non-JSON value");
