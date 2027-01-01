@@ -91,6 +91,26 @@ function Get-TechnicalMapGovernanceBoundaryEvidence {
         $Records = @($Registry.Records)
     }
 
+    $KnownIds = @($Catalog | ForEach-Object { $_.ID })
+    foreach ($RecordItem in $Records) {
+        if ([string]$RecordItem.BoundaryId -notin $KnownIds) {
+            throw "Governance evidence registry contains an unknown BoundaryId."
+        }
+        if (
+            $RecordItem.TraceabilityConfirmed -isnot [bool] -or
+            $RecordItem.VerificationPassed -isnot [bool] -or
+            [string]::IsNullOrWhiteSpace([string]$RecordItem.BaselineCommit) -or
+            [string]::IsNullOrWhiteSpace([string]$RecordItem.Scope)
+        ) {
+            throw "Governance evidence registry contains an incomplete record."
+        }
+        foreach ($Field in @("SourcePaths", "PositiveTestPaths", "NegativeTestPaths", "RuntimeEvidencePaths")) {
+            if ($null -eq $RecordItem.$Field) {
+                throw "Governance evidence registry record is missing a path collection."
+            }
+        }
+    }
+
     $DuplicateIds = @($Records | Group-Object -Property BoundaryId | Where-Object { $_.Count -gt 1 })
     if ($DuplicateIds.Count -gt 0) { throw "Governance evidence registry contains duplicate BoundaryId records." }
 
