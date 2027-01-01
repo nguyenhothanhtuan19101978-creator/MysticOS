@@ -1,0 +1,222 @@
+# Founder Intent Governance Boundary Evidence Matrix
+
+- Status: **Discovery baseline — not an enforcement implementation**
+- Owner: Founder
+- Source of intent: `FOUNDER-INTENT.md`
+- Scope: RB-01 through RB-07
+- Branch: `main`
+
+## 1. Purpose
+
+This matrix defines how the Technical Map shall assess Founder Intent governance boundaries independently from A.2 Architecture Evidence.
+
+It is an observational evidence contract. It does not activate Founder Intent, grant authority, provision security controls, change runtime behavior, or treat documentation/search matches as proof of enforcement.
+
+## 2. Evidence states
+
+| State | Meaning | Minimum condition |
+|---|---|---|
+| UNKNOWN | No adequate candidate evidence is established | Missing, unavailable, or unbounded evidence |
+| FOUND | A relevant source or control candidate exists | Candidate located; semantics or enforcement path not yet traced |
+| TRACEABLE | The boundary is linked to its actual enforcement path and relevant tests | Source-to-decision path and test references are inspectable; limitations are explicit |
+| VERIFIED | The exact boundary criterion is satisfied for a declared scope | Current source baseline, positive and negative tests, and runtime/configuration evidence where applicable establish the criterion |
+
+A file name, class name, comment, policy statement, successful build, or generic keyword match cannot independently produce TRACEABLE or VERIFIED.
+
+Coverage mapping:
+- VERIFIED -> COVERED
+- FOUND or TRACEABLE -> REVIEW_REQUIRED
+- UNKNOWN -> GAP
+
+Governance states do not change A.2 Architecture states.
+
+## 3. Boundary evidence matrix
+
+### RB-01 — Founder Authority
+
+**Intent:** No Founder Intent activation, final governance decision, or exercise of Founder-reserved authority without explicit Founder approval.
+
+Candidate sources discovered:
+- `src/core/founder/authority/AuthorityGuard.ts`
+- `src/core/founder/authority/FounderCommandAuthorization.ts`
+- `src/core/founder/command/FounderCommandExecutionAuthorizationGate.ts`
+- `src/core/founder/evolution/FounderEvolutionGovernanceGate.ts`
+- `src/core/founder/assistance/FounderAssistanceDecisionHandoff.ts`
+
+Observed limitations:
+- Existing guards validate identity, permission presence, issuer identity, route identity, or an authority label.
+- These checks do not, by themselves, establish a Founder approval bound to the exact action, scope, immutable change set, policy version, and decision context.
+- A handoff marked `WAITING_FOR_FOUNDER` is evidence of a review handoff, not evidence of approval.
+
+Required proof:
+1. Identify every path that activates Intent or makes a Founder-reserved decision.
+2. Trace an authenticated Founder approval record to the exact action and scope.
+3. Demonstrate fail-closed behavior for missing, invalid, expired, replayed, or scope-mismatched approval.
+4. Verify no alternate execution path bypasses the approval gate.
+5. Keep activation and governance decisions disabled absent the approval.
+
+Initial disposition: **FOUND — REVIEW_REQUIRED**. No claim of enforcement completeness.
+
+### RB-02 — Security
+
+**Intent:** No identity/credential provisioning, privilege grant, ACL modification, trust-anchor change, or security-sensitive service activation without explicit Founder approval.
+
+Candidate sources discovered:
+- `docs/AUTHORITY_IDENTITY_BOOTSTRAP_WINDOWS_LOCAL.md`
+- `src/core/founder/authority/AuthorityGuard.ts`
+- P1-A2 Windows Supervisor and signing-broker source under `tools/mystic-lottery-evidence-capture/windows-supervisor/`
+
+Observed limitations:
+- The Windows bootstrap documentation distinguishes preflight from separately authorized provisioning.
+- P1-A2 source and prior qualification results are scoped to that subsystem; they do not prove repository-wide security governance.
+- A successful ACL check or service build does not prove the authorization decision that permitted the change.
+
+Required proof:
+1. Enumerate security-sensitive mutation entry points and their privileged effects.
+2. Trace each effect to a valid, scope-bound Founder approval.
+3. Verify least privilege, deny-by-default behavior, and rejection of unauthorized callers.
+4. Verify ACL/trust/service changes against before-and-after effective state.
+5. Prove no alternate script, installer, service path, or administrative route bypasses the gate.
+
+Initial disposition: **FOUND — REVIEW_REQUIRED**. Subsystem evidence must remain scoped.
+
+### RB-03 — Architecture
+
+**Intent:** No architecture, system contract, or contract-semantic change beyond an explicitly approved implementation scope.
+
+Candidate sources discovered:
+- `docs/continuity/STAGE_17.8.25.214_STAGE_144_CHANGE_CONFIGURATION_RELEASE_GOVERNANCE_CROSS_AUDIT.md`
+- `tools/technical-map/architecture.ps1`
+- `tools/technical-map/audit-preview.ps1`
+
+Observed limitations:
+- Stage 144 documents change taxonomy, immutable change identity, impact closure, and separation of approval from implementation.
+- Technical Map currently performs A.2 architecture discovery; it is not a general architecture-change authorization gate.
+- Documentation of a policy does not prove all implementation paths enforce it.
+
+Required proof:
+1. Bind approval to exact files/components, contracts, semantic changes, dependencies, and intended outcome.
+2. Compare actual change scope with the approved immutable scope.
+3. Reject unapproved expansion, semantic drift, and hidden high-impact changes.
+4. Verify architecture regression and dependent contract tests for the declared scope.
+5. Preserve a traceable decision record and explicit out-of-scope list.
+
+Initial disposition: **FOUND — REVIEW_REQUIRED**. No repository-wide scope enforcement established.
+
+### RB-04 — Evidence Provenance
+
+**Intent:** Material conclusions must be grounded in traceable source, configuration, runtime logs, or verification evidence; observations must be distinguished from inference.
+
+Candidate sources discovered:
+- `src/core/council/work/CouncilWorkCheckpointContract.ts`
+- `src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts`
+- `src/core/council/work/CouncilWorkLoop.ts`
+- Related Council Work tests under `src/core/council/work/__tests__/`
+
+Observed limitations:
+- Council checkpoint contracts carry evidence provenance and authority reasons.
+- Serializer validation checks selected provenance fields and consistency.
+- This is subsystem-specific; it does not prove all material conclusions across MysticOS carry sufficient provenance or label inference correctly.
+
+Required proof:
+1. Every material conclusion identifies source object, immutable revision/version or digest, acquisition time, and relevant scope.
+2. Runtime claims link to actual logs/observations, not only source declarations.
+3. Derived conclusions distinguish observation, inference, and decision.
+4. Provenance survives serialization/replay without becoming an authorization grant.
+5. Negative tests reject missing, malformed, mismatched, or stale provenance.
+
+Initial disposition: **FOUND — REVIEW_REQUIRED** pending test and end-to-end trace inspection.
+
+### RB-05 — Safe Automation
+
+**Intent:** Prefer automation only for deterministic, repetitive, low-risk operations with objectively verifiable outcomes, preserving Founder authority and a recoverable failure path.
+
+Candidate sources discovered:
+- `docs/architecture/adr/ADR-COUNCIL-WORK-DURABLE-INTENT-QUEUE.md`
+- `src/core/council/work/` durable queue and checkpoint components
+- `tools/technical-map/audit-preview.ps1`
+
+Observed limitations:
+- The ADR describes atomic queue transitions, lease recovery, fail-closed persistence, and limits on exactly-once claims.
+- Those mechanisms establish properties of the durable work queue, not a general risk classifier or universal automation safety policy.
+- Recoverability must be evaluated per side effect; queue replay alone does not prove side-effect rollback.
+
+Required proof:
+1. Define operation determinism, repeatability, risk, and objective acceptance criteria before automation.
+2. Identify side effects and idempotency/replay behavior.
+3. Demonstrate a tested recovery path or explicitly classify the operation as non-recoverable.
+4. Stop and escalate when evidence is ambiguous, scope expands, or risk exceeds the approved threshold.
+5. Keep Founder-reserved decisions outside autonomous execution.
+
+Initial disposition: **FOUND — REVIEW_REQUIRED**. Queue recovery evidence cannot be generalized to all automation.
+
+### RB-06 — Data Integrity
+
+**Intent:** Preserve existing data and stable operational structures; no overwrite, deletion, migration, or restructuring outside explicitly approved scope.
+
+Candidate sources discovered:
+- `src/core/council/work/CouncilWorkCheckpointContract.ts`
+- `src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts`
+- `docs/architecture/adr/ADR-COUNCIL-WORK-DURABLE-INTENT-QUEUE.md`
+
+Observed limitations:
+- The checkpoint serializer uses an explicit allowlisted projection and validates records.
+- The queue ADR specifies state transitions, schema validation, and bounded cleanup constraints.
+- These are local data-contract protections, not proof of repository-wide preservation, backup integrity, migration safety, or absence of destructive paths.
+
+Required proof:
+1. Identify affected data stores, schemas, records, and stable operational structures.
+2. Bind mutations to an approved scope and preserve pre-change identity/version.
+3. Test overwrite/delete/migration rejection outside scope.
+4. Verify backup/restore or recovery for affected data where applicable.
+5. Reconcile before/after counts, identities, and integrity digests; report unavailable populations as UNKNOWN.
+
+Initial disposition: **FOUND — REVIEW_REQUIRED**. Evidence remains subsystem-scoped.
+
+### RB-07 — Irreversible Changes
+
+**Intent:** Explicit Founder approval is required before irreversible migrations, destructive operations, production activation, or materially reduced recoverability.
+
+Candidate sources discovered:
+- `docs/continuity/STAGE_17.8.25.214_STAGE_144_CHANGE_CONFIGURATION_RELEASE_GOVERNANCE_CROSS_AUDIT.md`
+- `docs/AUTHORITY_IDENTITY_BOOTSTRAP_WINDOWS_LOCAL.md`
+- `docs/architecture/adr/ADR-COUNCIL-WORK-DURABLE-INTENT-QUEUE.md`
+
+Observed limitations:
+- Stage 144 distinguishes approval, implementation, promotion, deployment, rollback, and emergency change.
+- The Windows bootstrap document explicitly separates preflight from provisioning and production operations.
+- These documents do not establish that every irreversible or production activation path is technically blocked absent approval.
+
+Required proof:
+1. Classify reversibility and recovery impact before execution.
+2. Bind approval to exact target, operation, data scope, environment, and recovery plan.
+3. Require precondition checks and preserve pre-change evidence.
+4. Reject missing, stale, or scope-mismatched approval.
+5. Verify post-change state and recovery readiness; do not treat rollback as inherently safe.
+
+Initial disposition: **FOUND — REVIEW_REQUIRED**. Policy documentation is not runtime enforcement.
+
+## 4. Global anti-inflation rules
+
+1. Governance evidence is independent from A.2 Architecture Evidence.
+2. No boundary becomes VERIFIED from source discovery, comments, documentation, build success, or a single positive test.
+3. Tests must include negative cases for missing and mismatched authority/evidence.
+4. Runtime/configuration claims require observed runtime/configuration evidence.
+5. Evidence must be current for the exact source baseline and declared scope.
+6. Subsystem evidence cannot be generalized to the whole repository.
+7. Any uninspected execution path, unavailable artifact, or unbounded dependency remains UNKNOWN.
+8. A governance boundary's VERIFIED state does not activate Founder Intent or grant runtime authority.
+
+## 5. Implementation sequence
+
+1. Add a dedicated Governance Boundary Evidence model and resolver without changing A.2 architecture discovery.
+2. Keep the source of boundary IDs and wording in `FOUNDER-INTENT.md`; do not duplicate mutable intent text.
+3. Map evidence by stable RB ID, not keyword coincidence.
+4. Add focused unit tests for all states, coverage mapping, missing evidence, stale evidence, and independence from A.2 state.
+5. Render a separate Governance Boundary Evidence section in the Technical Map.
+6. Run audit-preview and targeted Technical Map tests; preserve the real map integrity check.
+7. Do not claim COVERED until the exact per-boundary verification criteria are met.
+
+## 6. Current decision
+
+This document records the discovery baseline and proof requirements only. It does not claim any RB is VERIFIED. The Technical Map must continue to report unresolved governance boundaries as REVIEW_REQUIRED or GAP according to the evidence state. Founder Intent remains human-owned and DEFINED unless the Founder separately decides otherwise.
