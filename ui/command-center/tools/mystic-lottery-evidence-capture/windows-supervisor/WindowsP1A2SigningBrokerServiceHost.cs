@@ -167,6 +167,10 @@ internal static class WindowsP1A2SigningBrokerServiceHost
                 pipe, cancellationToken).ConfigureAwait(false);
             requestId = request.RequestId;
             manifestBytes = request.ManifestBytes;
+            if (!Native.PeekNamedPipe(
+                    pipe.SafePipeHandle, IntPtr.Zero, 0,
+                    out _, out var trailingBytes, out _) || trailingBytes != 0)
+                throw new WindowsP1A2SigningBrokerProtocol.ProtocolException("REQUEST_TRAILING_BYTES");
             var attestation = SignManifest(manifestBytes);
             response = WindowsP1A2SigningBrokerProtocol.SerializeSuccess(requestId, attestation);
         }
