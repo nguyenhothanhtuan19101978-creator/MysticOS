@@ -127,3 +127,28 @@ A blank MIC= in an individual row means this capture did not return a mandatory-
 - Before proposing any token probe, perform read-only discovery of the M2 Worker account, Worker DPAPI credential file, deployment Trust artifacts, diagnostic directory, and service state using the exact source-bound paths in §6.1. Do not create these artifacts, install/start the service, change ACLs, or invoke the Stage 2 runtime as part of discovery.
 
 **Disposition:** DACL/MIC metadata PASS only. Worker effective access remains unqualified; USER32 runtime not run; no child created. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+## 8. M2 Worker-token prerequisites inventory — 2027-01-01
+
+Operator-supplied read-only discovery returned:
+
+    WORKER_ACCOUNT=ABSENT
+    C:\ProgramData\MysticOS\Supervisor=ABSENT
+    C:\ProgramData\MysticOS\Supervisor\worker-credential.dpapi=ABSENT
+    C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust=ABSENT
+    deployment-manifest.json=ABSENT
+    deployment-attestation.json=ABSENT
+    ed25519-keyring.json=ABSENT
+    MysticOSSupervisor service=NOT_INSTALLED
+    WORKER_TOKEN_ACCESSCHECK=NOT_RUN
+    USER32_RUNTIME=NOT_RUN
+    CHILD_CREATED=NO
+
+### Interpretation
+
+M2 currently has no provisioned Worker local account, Supervisor diagnostic/credential directory, deployment Trust directory/artifacts, or installed Supervisor service at the checked source-bound paths. Because the parent Supervisor and Trust directories are absent, the credential and Trust child paths are also absent; this does not establish that no copies exist elsewhere on disk. No production Worker token can be acquired through the currently configured source path, and the service-dispatched Worker AccessCheck cannot be run in this state.
+
+### Boundary and next action
+
+This is a deployment-prerequisite inventory result, not an identity-boundary failure and not permission to provision. Do not create the Worker account, DPAPI credential, Trust files, directories, service, or ACLs as an exploratory step. The next engineering action is source-only review of the exact deployment/bootstrap provisioning contract and its trust/key-custody dependencies, then present the minimal ordered deployment plan for explicit approval before any M2 mutation.
+
+**Disposition:** M2 Worker-token AccessCheck BLOCKED by absent deployment prerequisites; USER32 runtime NOT RUN; child NOT CREATED; P1-A2 OPEN / NOT PASS / PRODUCTION BLOCKED.
