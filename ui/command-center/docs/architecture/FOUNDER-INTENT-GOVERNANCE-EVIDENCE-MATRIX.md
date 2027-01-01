@@ -980,6 +980,24 @@ The following read-only evidence is required before describing a deployed edge a
 
 Evidence must be collected from the actual target host and tied to the same deployment timestamp/release identity. A successful source audit, a local Vite/Caddy development profile, a pinned Caddy download, a design diagram, or a policy document cannot substitute for the active process/configuration/listener/artifact evidence above. No production API route should be probed with a mutating method while its edge disposition remains DENY.
 
+
+**Founder decision record — 2027-01-01**
+
+**Decision: APPROVED — OPTION B.** The Founder explicitly selected the authentication-only shell followed by successful Founder authentication, protected application bootstrap, and only then Genesis activation.
+
+The approval covers the staged bootstrap architecture and the pre-authentication shell presentation described above. It authorizes implementation of that sequencing contract within the existing authentication and least-privilege boundaries, subject to all of the following constraints:
+
+- Preserve the current fail-closed Genesis checks. Do not invoke Genesis before a non-null, valid, authenticated Founder context with an ACTIVE session and `EVIDENCE_READ` is established.
+- The pre-authentication shell must not expose operational commands, Council work, runtime healing, evidence recovery, privileged execution, or other protected application surfaces.
+- Reuse the existing server-backed Founder authentication/session validation path. Do not infer identity or authority from Zalo profile fields, create a synthetic Founder context, accept caller-supplied capability arrays, or add capabilities.
+- Preserve exact verified-Founder identity matching, single-flight behavior, stale-request protection, and logout/revocation behavior.
+- If authentication or protected bootstrap/Genesis fails, remain in a non-operational shell and fail closed. Do not mark the application ready or mount protected surfaces.
+- Any local development authentication behavior must remain explicitly DEV-only; do not use the local source as production proof.
+
+**Explicit exclusions — not approved by this decision:** production Founder Authentication authority wiring or enablement; Zalo provider production configuration or enablement; Founder/Zalo credential, identity, key, or database provisioning; exposing or approving any `/__mysticos/*` route; Caddy/static-edge deployment; DNS, firewall, tunnel, service, ACL, or account changes; changes to Founder identity semantics; and any grant of `MACHINE_INTERVENTION`, `REALITY_OPERATION_RECOVERY_REVIEW`, or other additional capability. Each remains subject to its own source-backed review and explicit approval.
+
+The implementation must be a bounded application-composition change only. Any discovered need to cross an excluded boundary is a stop condition requiring a separate Founder decision. This approval does not establish production authentication readiness or production deployment evidence.
+
 **C. Decision and approval boundaries**
 
 - Founder decision required: select or reject Option B; approve the staged authentication/bootstrap contract; and decide whether a separately reviewed pre-auth shell may be presented before Genesis.
