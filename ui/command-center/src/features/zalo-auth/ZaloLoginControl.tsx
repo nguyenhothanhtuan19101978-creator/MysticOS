@@ -43,15 +43,20 @@ export function ZaloLoginControl({
     void fetch("/__mysticos/zalo/session", {
       credentials: "same-origin",
       cache: "no-store",
-    }).then(async (response) => {
-      if (!response.ok) throw new Error("Zalo auth service unavailable");
-      return await response.json() as ZaloSession;
-    }).then((value) => {
-      if (active) setSession(value);
-    }).catch(() => {
-      if (active) setAvailable(false);
-    });
-    return () => { active = false; };
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Zalo auth service unavailable");
+        return (await response.json()) as ZaloSession;
+      })
+      .then((value) => {
+        if (active) setSession(value);
+      })
+      .catch(() => {
+        if (active) setAvailable(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -60,7 +65,10 @@ export function ZaloLoginControl({
     let checking = false;
     const poll = async () => {
       if (!active || checking) return;
-      const secondsLeft = Math.max(0, Math.ceil((qrPairing.expiresAt - Date.now()) / 1000));
+      const secondsLeft = Math.max(
+        0,
+        Math.ceil((qrPairing.expiresAt - Date.now()) / 1000),
+      );
       setQrSecondsLeft(secondsLeft);
       if (secondsLeft <= 0) {
         setQrPairing(null);
@@ -73,15 +81,20 @@ export function ZaloLoginControl({
           credentials: "same-origin",
           cache: "no-store",
         });
-        if (!response.ok) throw new Error("Không thể kiểm tra trạng thái ghép đôi Zalo.");
-        const result = await response.json() as {
+        if (!response.ok)
+          throw new Error("Không thể kiểm tra trạng thái ghép đôi Zalo.");
+        const result = (await response.json()) as {
           status?: string;
           authenticated?: boolean;
           founderLinked?: boolean;
           user?: ZaloSession["user"];
         };
         if (!active) return;
-        if (result.status === "complete" && result.authenticated === true && result.user) {
+        if (
+          result.status === "complete" &&
+          result.authenticated === true &&
+          result.user
+        ) {
           setSession({
             authenticated: true,
             founderLinked: result.founderLinked === true,
@@ -91,12 +104,19 @@ export function ZaloLoginControl({
           setLinkStatus("Đã ghép đôi Zalo thành công trên desktop.");
         } else if (result.status === "expired") {
           setQrPairing(null);
-          setLinkStatus("Mã QR đã hết hạn hoặc đã được sử dụng. Hãy tạo mã mới.");
+          setLinkStatus(
+            "Mã QR đã hết hạn hoặc đã được sử dụng. Hãy tạo mã mới.",
+          );
         } else if (result.status !== "pending") {
           throw new Error("Trạng thái ghép đôi Zalo không hợp lệ.");
         }
       } catch (error) {
-        if (active) setLinkStatus(error instanceof Error ? error.message : "Không thể kiểm tra ghép đôi Zalo.");
+        if (active)
+          setLinkStatus(
+            error instanceof Error
+              ? error.message
+              : "Không thể kiểm tra ghép đôi Zalo.",
+          );
       } finally {
         checking = false;
       }
@@ -160,25 +180,44 @@ export function ZaloLoginControl({
         cache: "no-store",
       });
       if (!response.ok) throw new Error("Không thể tạo mã QR đăng nhập Zalo.");
-      const result = await response.json() as { pairingUrl?: unknown; expiresAt?: unknown };
-      if (typeof result.pairingUrl !== "string" ||
-          typeof result.expiresAt !== "number" || !Number.isSafeInteger(result.expiresAt)) {
+      const result = (await response.json()) as {
+        pairingUrl?: unknown;
+        expiresAt?: unknown;
+      };
+      if (
+        typeof result.pairingUrl !== "string" ||
+        typeof result.expiresAt !== "number" ||
+        !Number.isSafeInteger(result.expiresAt)
+      ) {
         throw new Error("Máy chủ trả về thông tin ghép đôi không hợp lệ.");
       }
       const pairingUrl = new URL(result.pairingUrl);
       const pairingCodes = pairingUrl.searchParams.getAll("code");
-      if (pairingUrl.origin !== window.location.origin ||
-          pairingUrl.pathname !== "/__mysticos/zalo/pair/start" ||
-          pairingUrl.username || pairingUrl.password || pairingUrl.hash ||
-          pairingCodes.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(pairingCodes[0]) ||
-          result.expiresAt <= Date.now() || result.expiresAt > Date.now() + 180_000) {
+      if (
+        pairingUrl.origin !== window.location.origin ||
+        pairingUrl.pathname !== "/__mysticos/zalo/pair/start" ||
+        pairingUrl.username ||
+        pairingUrl.password ||
+        pairingUrl.hash ||
+        pairingCodes.length !== 1 ||
+        !/^[A-Za-z0-9_-]{43}$/.test(pairingCodes[0]) ||
+        result.expiresAt <= Date.now() ||
+        result.expiresAt > Date.now() + 180_000
+      ) {
         throw new Error("Đường dẫn QR không thuộc máy chủ MysticOS hiện tại.");
       }
-      setQrPairing({ pairingUrl: pairingUrl.toString(), expiresAt: result.expiresAt });
-      setQrSecondsLeft(Math.max(0, Math.ceil((result.expiresAt - Date.now()) / 1000)));
+      setQrPairing({
+        pairingUrl: pairingUrl.toString(),
+        expiresAt: result.expiresAt,
+      });
+      setQrSecondsLeft(
+        Math.max(0, Math.ceil((result.expiresAt - Date.now()) / 1000)),
+      );
       setLinkStatus("Dùng điện thoại quét QR và hoàn tất đăng nhập Zalo.");
     } catch (error) {
-      setLinkStatus(error instanceof Error ? error.message : "Không thể tạo mã QR Zalo.");
+      setLinkStatus(
+        error instanceof Error ? error.message : "Không thể tạo mã QR Zalo.",
+      );
     } finally {
       setBusy(false);
     }
@@ -199,12 +238,19 @@ export function ZaloLoginControl({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ secret: founderSecret }),
       });
-      if (!response.ok) throw new Error("Không thể xác thực Founder hoặc tài khoản đã liên kết khác.");
+      if (!response.ok)
+        throw new Error(
+          "Không thể xác thực Founder hoặc tài khoản đã liên kết khác.",
+        );
       setFounderSecret("");
-      setSession(current => current ? { ...current, founderLinked: true } : current);
+      setSession((current) =>
+        current ? { ...current, founderLinked: true } : current,
+      );
       setLinkStatus("Đã xác thực và liên kết Zalo với Founder.");
     } catch (error) {
-      setLinkStatus(error instanceof Error ? error.message : "Liên kết thất bại.");
+      setLinkStatus(
+        error instanceof Error ? error.message : "Liên kết thất bại.",
+      );
     } finally {
       setBusy(false);
     }
@@ -228,8 +274,13 @@ export function ZaloLoginControl({
         onFounderAuthenticated?.();
         return;
       }
-      if (existingSession.reason !== "Trusted Founder authentication assertion unavailable") {
-        throw new Error(existingSession.reason || "Phiên Founder hiện có không hợp lệ.");
+      if (
+        existingSession.reason !==
+        "Trusted Founder authentication assertion unavailable"
+      ) {
+        throw new Error(
+          existingSession.reason || "Phiên Founder hiện có không hợp lệ.",
+        );
       }
 
       const response = await fetch("/__mysticos/zalo/founder-login", {
@@ -237,12 +288,18 @@ export function ZaloLoginControl({
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
       });
-      if (!response.ok) throw new Error("Không thể cấp phiên đăng nhập Founder từ liên kết Zalo.");
+      if (!response.ok)
+        throw new Error(
+          "Không thể cấp phiên đăng nhập Founder từ liên kết Zalo.",
+        );
       founderSessionIssued = true;
 
       const activation = await runtime.activate();
       if (!activation.success) {
-        throw new Error(activation.reason || "Danh tính Founder không khớp với SecurityContext.");
+        throw new Error(
+          activation.reason ||
+            "Danh tính Founder không khớp với SecurityContext.",
+        );
       }
       setFounderSessionActive(true);
       setLinkStatus("Đã đăng nhập Founder và kích hoạt SecurityContext.");
@@ -256,7 +313,9 @@ export function ZaloLoginControl({
           credentials: "same-origin",
         }).catch(() => undefined);
       }
-      setLinkStatus(error instanceof Error ? error.message : "Đăng nhập Founder thất bại.");
+      setLinkStatus(
+        error instanceof Error ? error.message : "Đăng nhập Founder thất bại.",
+      );
     } finally {
       setBusy(false);
     }
@@ -292,7 +351,9 @@ export function ZaloLoginControl({
 
       let founderRevoked: boolean | undefined;
       try {
-        const result = await zaloLogout.json() as { founderRevoked?: unknown };
+        const result = (await zaloLogout.json()) as {
+          founderRevoked?: unknown;
+        };
         if (typeof result.founderRevoked === "boolean") {
           founderRevoked = result.founderRevoked;
         }
@@ -315,7 +376,7 @@ export function ZaloLoginControl({
           credentials: "same-origin",
           cache: "no-store",
         });
-        if (response.ok) setSession(await response.json() as ZaloSession);
+        if (response.ok) setSession((await response.json()) as ZaloSession);
       } catch {
         // Keep the last known server state when the service is unreachable.
       }
@@ -356,7 +417,12 @@ export function ZaloLoginControl({
               src={session.user.pictureUrl}
               alt=""
               referrerPolicy="no-referrer"
-              style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }}
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: "50%",
+                objectFit: "cover",
+              }}
             />
           ) : null}
           <span>{session.user.name}</span>
@@ -366,7 +432,11 @@ export function ZaloLoginControl({
               {founderSessionActive ? (
                 <span role="status">Founder đang hoạt động</span>
               ) : (
-                <button type="button" disabled={busy} onClick={() => void loginFounder()}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void loginFounder()}
+                >
                   Đăng nhập Founder
                 </button>
               )}
@@ -391,7 +461,10 @@ export function ZaloLoginControl({
                 required
                 style={{ width: 150 }}
               />
-              <button type="submit" disabled={busy || founderSecret.length < 12}>
+              <button
+                type="submit"
+                disabled={busy || founderSecret.length < 12}
+              >
                 Xác thực Founder
               </button>
             </form>
@@ -403,27 +476,34 @@ export function ZaloLoginControl({
       ) : (
         <>
           <button
-          type="button"
-          disabled={busy}
-          onClick={() => void startQrPairing()}
-          style={{ border: "1px solid rgba(148,163,184,.45)", borderRadius: 999, padding: "8px 12px", background: "transparent", color: "white", cursor: "pointer" }}
-        >
-          Đăng nhập bằng QR
+            type="button"
+            disabled={busy}
+            onClick={() => void startQrPairing()}
+            style={{
+              border: "1px solid rgba(148,163,184,.45)",
+              borderRadius: 999,
+              padding: "8px 12px",
+              background: "transparent",
+              color: "white",
+              cursor: "pointer",
+            }}
+          >
+            Đăng nhập bằng QR
           </button>
           <button
             type="button"
             onClick={signIn}
-          style={{
-            border: 0,
-            borderRadius: 999,
-            padding: "8px 14px",
-            background: "#0866ff",
-            color: "white",
-            cursor: "pointer",
-            fontWeight: 650,
-          }}
-        >
-          Đăng nhập bằng Zalo
+            style={{
+              border: 0,
+              borderRadius: 999,
+              padding: "8px 14px",
+              background: "#0866ff",
+              color: "white",
+              cursor: "pointer",
+              fontWeight: 650,
+            }}
+          >
+            Đăng nhập bằng Zalo
           </button>
         </>
       )}
@@ -431,13 +511,39 @@ export function ZaloLoginControl({
         <div
           role="dialog"
           aria-label="Đăng nhập Zalo bằng mã QR"
-          style={{ position: "absolute", top: 54, right: 0, width: 280, padding: 18, borderRadius: 16, border: "1px solid rgba(148,163,184,.35)", background: "#0b1220", color: "#f8fafc", boxShadow: "0 16px 48px rgba(0,0,0,.4)", display: "grid", justifyItems: "center", gap: 10 }}
+          style={{
+            position: "absolute",
+            top: 54,
+            right: 0,
+            width: 280,
+            padding: 18,
+            borderRadius: 16,
+            border: "1px solid rgba(148,163,184,.35)",
+            background: "#0b1220",
+            color: "#f8fafc",
+            boxShadow: "0 16px 48px rgba(0,0,0,.4)",
+            display: "grid",
+            justifyItems: "center",
+            gap: 10,
+          }}
         >
           <strong>Quét mã bằng điện thoại</strong>
-          <QRCodeSVG value={qrPairing.pairingUrl} size={224} level="M" marginSize={4} bgColor="#ffffff" fgColor="#111827" />
+          <QRCodeSVG
+            value={qrPairing.pairingUrl}
+            size={224}
+            level="M"
+            marginSize={4}
+            bgColor="#ffffff"
+            fgColor="#111827"
+          />
           <span>Đăng nhập Zalo trên điện thoại để ghép đôi</span>
-          <span role="timer">Mã hết hạn sau {Math.floor(qrSecondsLeft / 60)}:{String(qrSecondsLeft % 60).padStart(2, "0")}</span>
-          <button type="button" disabled={busy} onClick={cancelQrPairing}>Hủy</button>
+          <span role="timer">
+            Mã hết hạn sau {Math.floor(qrSecondsLeft / 60)}:
+            {String(qrSecondsLeft % 60).padStart(2, "0")}
+          </span>
+          <button type="button" disabled={busy} onClick={cancelQrPairing}>
+            Hủy
+          </button>
         </div>
       ) : null}
       {linkStatus ? <span role="status">{linkStatus}</span> : null}

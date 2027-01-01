@@ -1,608 +1,437 @@
-﻿import {
-    bootstrap
-} from "../core/kernel/Bootstrap";
+﻿import { bootstrap } from "../core/kernel/Bootstrap";
 
 import { operationalAssignmentRuntime } from "../core/integration/excel/operation/OperationalAssignmentApplicationRuntime";
 
-import {
-    bootCommunication
-} from "../core/kernel/boot/bootCommunication";
+import { bootCommunication } from "../core/kernel/boot/bootCommunication";
 
+import { HttpCouncilBicanhRealityProofVerificationProvider } from "../core/bicanh/evidence/verification/HttpCouncilBicanhRealityProofVerificationProvider.js";
 
-import {
-    HttpCouncilBicanhRealityProofVerificationProvider
-} from "../core/bicanh/evidence/verification/HttpCouncilBicanhRealityProofVerificationProvider.js";
-
-import {
-    GenesisActivation,
-    GenesisDeactivation
-} from "../core/BootSequence";
+import { GenesisActivation, GenesisDeactivation } from "../core/BootSequence";
 
 import { Kernel } from "../core/kernel/Kernel";
 
-import {
-    createMysticOSApplicationShutdown
-} from "./MysticOSApplicationShutdown";
+import { createMysticOSApplicationShutdown } from "./MysticOSApplicationShutdown";
 
-import {
-    registerScenes
-} from "../scenes/registerScenes";
+import { registerScenes } from "../scenes/registerScenes";
 
-import {
-    registerPortals
-} from "../core/spatial/registerPortals";
+import { registerPortals } from "../core/spatial/registerPortals";
 
-import {
-    registerIntelligenceSpace
-} from "../core/world/registerIntelligenceSpace";
+import { registerIntelligenceSpace } from "../core/world/registerIntelligenceSpace";
 
-import {
-    registerCouncil
-} from "../core/ai/council/registerCouncil";
+import { registerCouncil } from "../core/ai/council/registerCouncil";
 
-import {
-    registerAgents
-} from "../core/ai/registerAgents";
+import { registerAgents } from "../core/ai/registerAgents";
 
-import {
-    registerDepartments
-} from "../core/ai/workforce/registerDepartments";
+import { registerDepartments } from "../core/ai/workforce/registerDepartments";
 
-import {
-    registerTasks
-} from "../core/ai/tasks/registerTasks";
+import { registerTasks } from "../core/ai/tasks/registerTasks";
 
-import {
-    registerMemory
-} from "../core/ai/memory/registerMemory";
+import { registerMemory } from "../core/ai/memory/registerMemory";
 
-import {
-    registerDecisions
-} from "../core/ai/decision/registerDecisions";
+import { registerDecisions } from "../core/ai/decision/registerDecisions";
 
-import {
-    registerIntelligence
-} from "../core/intelligence/registerIntelligence";
+import { registerIntelligence } from "../core/intelligence/registerIntelligence";
 
-import {
-    registerQueries
-} from "../core/intelligence/query/registerQueries";
+import { registerQueries } from "../core/intelligence/query/registerQueries";
 
-import {
-    registerExecutive
-} from "../core/intelligence/executive/registerExecutive";
+import { registerExecutive } from "../core/intelligence/executive/registerExecutive";
 
-import {
-    registerSubscribers
-} from "../core/intelligence/subscribers/registerSubscribers";
+import { registerSubscribers } from "../core/intelligence/subscribers/registerSubscribers";
 
-import {
-    startFounderCommandBinding
-} from "../core/founder/runtime/startFounderCommandBinding";
+import { startFounderCommandBinding } from "../core/founder/runtime/startFounderCommandBinding";
 
-import {
-    registerSceneComponents
-} from "./registerSceneComponents";
+import { registerSceneComponents } from "./registerSceneComponents";
 
-import {
-    registerCommands
-} from "../core/commands/registerCommands";
+import { registerCommands } from "../core/commands/registerCommands";
 import { securityContextManager } from "../core/security/context/SecurityContextManager";
 import { assertFounderApplicationBootstrapAllowed } from "./FounderApplicationBootstrapGate";
 
 let initialized = false;
 
-let initializing:
-    Promise<void> | null =
-    null;
+let initializing: Promise<void> | null = null;
 
 let applicationKernel: Kernel | null = null;
 let applicationShuttingDown = false;
 let applicationShutdownComplete = false;
 let applicationShutdownPromise: Promise<void> | null = null;
 
-const shutdownLifecycle =
-    createMysticOSApplicationShutdown({
-        waitForInitialization: async () => {
-            if (initializing) {
-                await initializing;
-            }
-        },
-        deactivateGenesis: GenesisDeactivation,
-        shutdownKernel: async () => {
-            if (applicationKernel) {
-                await applicationKernel.shutdown();
-            }
-        },
-    });
-
-
-export async function MysticOSApplicationBootstrap():
-    Promise<void> {
-
-
-    console.log(
-        "[MYSTICOS-BOOT] START",
-    );
-
-    if (applicationShuttingDown || applicationShutdownComplete) {
-        throw new Error(
-            "[MYSTICOS-BOOT] Application cannot bootstrap after shutdown has started",
-        );
-    }
-
-    assertFounderApplicationBootstrapAllowed(
-        securityContextManager.getContext(),
-    );
-
-
-    /*
-     * ============================================================
-     * ALREADY INITIALIZED
-     * ============================================================
-     */
-
-    if (initialized) {
-
-        console.log(
-            "[MYSTICOS-BOOT] ALREADY_INITIALIZED",
-        );
-
-        return;
-
-    }
-
-
-    /*
-     * ============================================================
-     * INITIALIZATION ALREADY IN PROGRESS
-     *
-     * Prevent concurrent bootstrap calls from executing
-     * registration logic multiple times.
-     * ============================================================
-     */
-
+const shutdownLifecycle = createMysticOSApplicationShutdown({
+  waitForInitialization: async () => {
     if (initializing) {
-
-        console.log(
-            "[MYSTICOS-BOOT] WAITING_FOR_INITIALIZATION",
-        );
-
-        return initializing;
-
+      await initializing;
     }
+  },
+  deactivateGenesis: GenesisDeactivation,
+  shutdownKernel: async () => {
+    if (applicationKernel) {
+      await applicationKernel.shutdown();
+    }
+  },
+});
 
+export async function MysticOSApplicationBootstrap(): Promise<void> {
+  console.log("[MYSTICOS-BOOT] START");
 
+  if (applicationShuttingDown || applicationShutdownComplete) {
+    throw new Error(
+      "[MYSTICOS-BOOT] Application cannot bootstrap after shutdown has started",
+    );
+  }
+
+  assertFounderApplicationBootstrapAllowed(securityContextManager.getContext());
+
+  /*
+   * ============================================================
+   * ALREADY INITIALIZED
+   * ============================================================
+   */
+
+  if (initialized) {
+    console.log("[MYSTICOS-BOOT] ALREADY_INITIALIZED");
+
+    return;
+  }
+
+  /*
+   * ============================================================
+   * INITIALIZATION ALREADY IN PROGRESS
+   *
+   * Prevent concurrent bootstrap calls from executing
+   * registration logic multiple times.
+   * ============================================================
+   */
+
+  if (initializing) {
+    console.log("[MYSTICOS-BOOT] WAITING_FOR_INITIALIZATION");
+
+    return initializing;
+  }
+
+  /*
+   * ============================================================
+   * CREATE SINGLE INITIALIZATION PROMISE
+   * ============================================================
+   */
+
+  initializing = (async () => {
     /*
-     * ============================================================
-     * CREATE SINGLE INITIALIZATION PROMISE
-     * ============================================================
+     * ====================================================
+     * SCENES
+     * ====================================================
      */
 
-    initializing =
-        (async () => {
+    console.log("[MYSTICOS-BOOT] registerScenes");
 
+    registerScenes();
 
-            /*
-             * ====================================================
-             * SCENES
-             * ====================================================
-             */
+    // Initialize the single application-scoped Operational Assignment runtime.
+    void operationalAssignmentRuntime;
 
-            console.log(
-                "[MYSTICOS-BOOT] registerScenes",
-            );
+    /*
+     * ====================================================
+     * SPATIAL PORTALS
+     * ====================================================
+     */
 
-            registerScenes();
+    console.log("[MYSTICOS-BOOT] registerPortals");
 
-            // Initialize the single application-scoped Operational Assignment runtime.
-            void operationalAssignmentRuntime;
+    registerPortals();
 
+    /*
+     * ====================================================
+     * COUNCIL
+     * ====================================================
+     */
 
-            /*
-             * ====================================================
-             * SPATIAL PORTALS
-             * ====================================================
-             */
+    console.log("[MYSTICOS-BOOT] registerCouncil");
 
-            console.log(
-                "[MYSTICOS-BOOT] registerPortals",
-            );
+    registerCouncil();
 
-            registerPortals();
+    /*
+     * ====================================================
+     * AGENTS
+     * ====================================================
+     */
 
+    console.log("[MYSTICOS-BOOT] registerAgents");
 
-            /*
-             * ====================================================
-             * COUNCIL
-             * ====================================================
-             */
+    registerAgents();
 
-            console.log(
-                "[MYSTICOS-BOOT] registerCouncil",
-            );
+    /*
+     * ====================================================
+     * DEPARTMENTS
+     * ====================================================
+     */
 
-            registerCouncil();
+    console.log("[MYSTICOS-BOOT] registerDepartments");
 
+    registerDepartments();
 
-            /*
-             * ====================================================
-             * AGENTS
-             * ====================================================
-             */
+    /*
+     * ====================================================
+     * TASKS
+     * ====================================================
+     */
 
-            console.log(
-                "[MYSTICOS-BOOT] registerAgents",
-            );
+    console.log("[MYSTICOS-BOOT] registerTasks");
 
-            registerAgents();
+    registerTasks();
 
+    /*
+     * ====================================================
+     * MEMORY
+     * ====================================================
+     */
 
-            /*
-             * ====================================================
-             * DEPARTMENTS
-             * ====================================================
-             */
+    console.log("[MYSTICOS-BOOT] registerMemory");
 
-            console.log(
-                "[MYSTICOS-BOOT] registerDepartments",
-            );
+    registerMemory();
 
-            registerDepartments();
+    /*
+     * ====================================================
+     * DECISIONS
+     * ====================================================
+     */
 
+    console.log("[MYSTICOS-BOOT] registerDecisions");
 
-            /*
-             * ====================================================
-             * TASKS
-             * ====================================================
-             */
+    registerDecisions();
 
-            console.log(
-                "[MYSTICOS-BOOT] registerTasks",
-            );
+    /*
+     * ====================================================
+     * INTELLIGENCE
+     * ====================================================
+     */
 
-            registerTasks();
+    console.log("[MYSTICOS-BOOT] registerIntelligence");
 
+    registerIntelligence();
 
-            /*
-             * ====================================================
-             * MEMORY
-             * ====================================================
-             */
+    /*
+     * ====================================================
+     * INTELLIGENCE SUBSCRIBERS
+     * ====================================================
+     */
 
-            console.log(
-                "[MYSTICOS-BOOT] registerMemory",
-            );
+    console.log("[MYSTICOS-BOOT] registerSubscribers");
 
-            registerMemory();
+    registerSubscribers();
 
+    /*
+     * ====================================================
+     * EXECUTIVE
+     * ====================================================
+     */
 
-            /*
-             * ====================================================
-             * DECISIONS
-             * ====================================================
-             */
+    console.log("[MYSTICOS-BOOT] registerExecutive");
 
-            console.log(
-                "[MYSTICOS-BOOT] registerDecisions",
-            );
+    registerExecutive();
 
-            registerDecisions();
+    /*
+     * ====================================================
+     * QUERY REGISTRATION
+     * ====================================================
+     */
 
+    console.log("[MYSTICOS-BOOT] registerQueries");
 
-            /*
-             * ====================================================
-             * INTELLIGENCE
-             * ====================================================
-             */
+    registerQueries();
 
-            console.log(
-                "[MYSTICOS-BOOT] registerIntelligence",
-            );
+    /*
+     * ====================================================
+     * INTELLIGENCE SPACE
+     * ====================================================
+     */
 
-            registerIntelligence();
+    console.log("[MYSTICOS-BOOT] registerIntelligenceSpace");
 
+    registerIntelligenceSpace();
 
-            /*
-             * ====================================================
-             * INTELLIGENCE SUBSCRIBERS
-             * ====================================================
-             */
+    /*
+     * ====================================================
+     * SCENE COMPONENTS
+     * ====================================================
+     */
 
-            console.log(
-                "[MYSTICOS-BOOT] registerSubscribers",
-            );
+    console.log("[MYSTICOS-BOOT] registerSceneComponents");
 
-            registerSubscribers();
+    registerSceneComponents();
 
+    /*
+     * ====================================================
+     * FOUNDER COMMAND BINDING
+     * ====================================================
+     */
 
-            /*
-             * ====================================================
-             * EXECUTIVE
-             * ====================================================
-             */
+    console.log("[MYSTICOS-BOOT] startFounderCommandBinding");
 
-            console.log(
-                "[MYSTICOS-BOOT] registerExecutive",
-            );
+    startFounderCommandBinding();
 
-            registerExecutive();
+    /*
+     * ====================================================
+     * COMMANDS
+     * ====================================================
+     */
 
+    console.log("[MYSTICOS-BOOT] registerCommands");
 
-            /*
-             * ====================================================
-             * QUERY REGISTRATION
-             * ====================================================
-             */
+    registerCommands();
 
-            console.log(
-                "[MYSTICOS-BOOT] registerQueries",
-            );
+    /*
+     * ====================================================
+     * COMMUNICATION
+     *
+     * This must execute before the runtime is considered
+     * ready because it creates the Council consultation
+     * browser bridge.
+     * ====================================================
+     */
+    console.log("[MYSTICOS-BOOT] AUTH-GATE", {
+      dev: import.meta.env.DEV,
+      mode: import.meta.env.MODE,
+    });
+    console.log("[MYSTICOS-BOOT] bootCommunication START", Date.now());
 
-            registerQueries();
+    const realityProofDevBridgeEnabled =
+      import.meta.env.DEV &&
+      import.meta.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE === "true";
 
+    const realityProofServerBridgeEnabled =
+      import.meta.env.PROD &&
+      import.meta.env.VITE_MYSTICOS_REALITY_PROOF_SERVER_BRIDGE === "true";
 
-            /*
-             * ====================================================
-             * INTELLIGENCE SPACE
-             * ====================================================
-             */
+    if (realityProofDevBridgeEnabled || realityProofServerBridgeEnabled) {
+      console.info("[MYSTICOS-BOOT] Reality Proof HTTP bridge enabled", {
+        environment: import.meta.env.MODE,
+        bridge: realityProofDevBridgeEnabled ? "development" : "server",
+      });
 
-            console.log(
-                "[MYSTICOS-BOOT] registerIntelligenceSpace",
-            );
-
-            registerIntelligenceSpace();
-
-
-            /*
-             * ====================================================
-             * SCENE COMPONENTS
-             * ====================================================
-             */
-
-            console.log(
-                "[MYSTICOS-BOOT] registerSceneComponents",
-            );
-
-            registerSceneComponents();
-
-
-            /*
-             * ====================================================
-             * FOUNDER COMMAND BINDING
-             * ====================================================
-             */
-
-            console.log(
-                "[MYSTICOS-BOOT] startFounderCommandBinding",
-            );
-
-            startFounderCommandBinding();
-
-
-            /*
-             * ====================================================
-             * COMMANDS
-             * ====================================================
-             */
-
-            console.log(
-                "[MYSTICOS-BOOT] registerCommands",
-            );
-
-            registerCommands();
-
-
-            /*
-             * ====================================================
-             * COMMUNICATION
-             *
-             * This must execute before the runtime is considered
-             * ready because it creates the Council consultation
-             * browser bridge.
-             * ====================================================
-             */
- console.log(
-    "[MYSTICOS-BOOT] AUTH-GATE",
-    {
-        dev: import.meta.env.DEV,
-        mode: import.meta.env.MODE,
-    },
-);
-            console.log(
-    "[MYSTICOS-BOOT] bootCommunication START",
-    Date.now(),
-);
-
-
-const realityProofDevBridgeEnabled =
-    import.meta.env.DEV &&
-    import.meta.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE === "true";
-
-const realityProofServerBridgeEnabled =
-    import.meta.env.PROD &&
-    import.meta.env.VITE_MYSTICOS_REALITY_PROOF_SERVER_BRIDGE === "true";
-
-if (realityProofDevBridgeEnabled || realityProofServerBridgeEnabled) {
-    console.info(
-        "[MYSTICOS-BOOT] Reality Proof HTTP bridge enabled",
-        {
-            environment: import.meta.env.MODE,
-            bridge: realityProofDevBridgeEnabled ? "development" : "server",
-        },
-    );
-
-    const realityProofProvider =
+      const realityProofProvider =
         new HttpCouncilBicanhRealityProofVerificationProvider();
 
-    await bootCommunication(
+      await bootCommunication(
         undefined,
         undefined,
         undefined,
         undefined,
         realityProofProvider,
-    );
-} else {
-    // Preserve the existing default fail-closed behavior.
-    await bootCommunication();
-}
+      );
+    } else {
+      // Preserve the existing default fail-closed behavior.
+      await bootCommunication();
+    }
 
-console.log(
-    "[MYSTICOS-BOOT] bootCommunication DONE",
-    Date.now(),
-);
-
-            /*
-             * ====================================================
-             * COUNCIL BRIDGE VERIFICATION
-             *
-             * Browser-side bridge:
-             *
-             * window.__MYSTICOS_COUNCIL_CONSULT__
-             * ====================================================
-             */
-
-            if (
-                typeof window !== "undefined"
-            ) {
-
-                console.log(
-                    "[MYSTICOS-BOOT] CONSULT_BRIDGE",
-                    typeof window
-                        .__MYSTICOS_COUNCIL_CONSULT__,
-                );
-
-            } else {
-
-                console.log(
-                    "[MYSTICOS-BOOT] CONSULT_BRIDGE",
-                    "NO_WINDOW",
-                );
-
-            }
-
-
-            /*
-             * ====================================================
-             * CORE KERNEL BOOTSTRAP
-             * ====================================================
-             */
-
-            console.log(
-    "[MYSTICOS-BOOT] bootstrap START",
-    Date.now(),
-);
-
-applicationKernel = Kernel.getInstance();
-await bootstrap();
-
-console.log(
-    "[MYSTICOS-BOOT] bootstrap DONE",
-    Date.now(),
-);
-
-            /*
-             * ====================================================
-             * GENESIS ACTIVATION
-             * ====================================================
-             */
-
-           console.log(
-    "[MYSTICOS-BOOT] GenesisActivation START",
-    Date.now(),
-);
-
-await GenesisActivation();
-
-console.log(
-    "[MYSTICOS-BOOT] GenesisActivation DONE",
-    Date.now(),
-);
-
-            /*
-             * ====================================================
-             * SUCCESS
-             *
-             * IMPORTANT:
-             * initialized is set only AFTER every bootstrap stage
-             * has completed successfully.
-             * ====================================================
-             */
-
-            initialized = true;
-
-            console.log(
-                "[MYSTICOS-BOOT] READY",
-            );
-
-        })();
-
+    console.log("[MYSTICOS-BOOT] bootCommunication DONE", Date.now());
 
     /*
-     * ============================================================
-     * INITIALIZATION RESULT
-     * ============================================================
+     * ====================================================
+     * COUNCIL BRIDGE VERIFICATION
+     *
+     * Browser-side bridge:
+     *
+     * window.__MYSTICOS_COUNCIL_CONSULT__
+     * ====================================================
      */
 
-    try {
-
-        await initializing;
-
-    } catch (error) {
-
-
-        /*
-         * ========================================================
-         * FAILED INITIALIZATION MUST BE RETRYABLE
-         * ========================================================
-         */
-
-        initialized =
-            false;
-
-        initializing =
-            null;
-
-
-        console.error(
-            "[MYSTICOS-BOOT] FAILED",
-            error,
-        );
-
-
-        throw error;
-
+    if (typeof window !== "undefined") {
+      console.log(
+        "[MYSTICOS-BOOT] CONSULT_BRIDGE",
+        typeof window.__MYSTICOS_COUNCIL_CONSULT__,
+      );
+    } else {
+      console.log("[MYSTICOS-BOOT] CONSULT_BRIDGE", "NO_WINDOW");
     }
 
+    /*
+     * ====================================================
+     * CORE KERNEL BOOTSTRAP
+     * ====================================================
+     */
+
+    console.log("[MYSTICOS-BOOT] bootstrap START", Date.now());
+
+    applicationKernel = Kernel.getInstance();
+    await bootstrap();
+
+    console.log("[MYSTICOS-BOOT] bootstrap DONE", Date.now());
+
+    /*
+     * ====================================================
+     * GENESIS ACTIVATION
+     * ====================================================
+     */
+
+    console.log("[MYSTICOS-BOOT] GenesisActivation START", Date.now());
+
+    await GenesisActivation();
+
+    console.log("[MYSTICOS-BOOT] GenesisActivation DONE", Date.now());
+
+    /*
+     * ====================================================
+     * SUCCESS
+     *
+     * IMPORTANT:
+     * initialized is set only AFTER every bootstrap stage
+     * has completed successfully.
+     * ====================================================
+     */
+
+    initialized = true;
+
+    console.log("[MYSTICOS-BOOT] READY");
+  })();
+
+  /*
+   * ============================================================
+   * INITIALIZATION RESULT
+   * ============================================================
+   */
+
+  try {
+    await initializing;
+  } catch (error) {
+    /*
+     * ========================================================
+     * FAILED INITIALIZATION MUST BE RETRYABLE
+     * ========================================================
+     */
+
+    initialized = false;
+
+    initializing = null;
+
+    console.error("[MYSTICOS-BOOT] FAILED", error);
+
+    throw error;
+  }
 }
 
-
 export function MysticOSApplicationShutdown(): Promise<void> {
-    if (applicationShutdownComplete) {
-        return Promise.resolve();
-    }
+  if (applicationShutdownComplete) {
+    return Promise.resolve();
+  }
 
-    if (applicationShutdownPromise) {
-        return applicationShutdownPromise;
-    }
-
-    applicationShuttingDown = true;
-
-    applicationShutdownPromise = (async () => {
-        try {
-            await shutdownLifecycle();
-            applicationShutdownComplete = true;
-            initialized = false;
-            initializing = null;
-        } finally {
-            applicationShuttingDown = false;
-
-            if (!applicationShutdownComplete) {
-                applicationShutdownPromise = null;
-            }
-        }
-    })();
-
+  if (applicationShutdownPromise) {
     return applicationShutdownPromise;
+  }
+
+  applicationShuttingDown = true;
+
+  applicationShutdownPromise = (async () => {
+    try {
+      await shutdownLifecycle();
+      applicationShutdownComplete = true;
+      initialized = false;
+      initializing = null;
+    } finally {
+      applicationShuttingDown = false;
+
+      if (!applicationShutdownComplete) {
+        applicationShutdownPromise = null;
+      }
+    }
+  })();
+
+  return applicationShutdownPromise;
 }

@@ -25,7 +25,9 @@ export function MysticOSApplicationHost() {
     import.meta.env.DEV ? "DEV_AUTHENTICATING" : "AWAITING_FOUNDER",
   );
   const [failure, setFailure] = useState<string | null>(null);
-  const [sessionEndMessage, setSessionEndMessage] = useState<string | null>(null);
+  const [sessionEndMessage, setSessionEndMessage] = useState<string | null>(
+    null,
+  );
   const mounted = useRef(false);
   const sessionEnding = useRef(false);
   const sessionShutdownPromise = useRef<Promise<void> | null>(null);
@@ -66,9 +68,7 @@ export function MysticOSApplicationHost() {
         }
 
         if (mounted.current && !sessionEnding.current) {
-          setFailure(
-            error instanceof Error ? error.message : String(error),
-          );
+          setFailure(error instanceof Error ? error.message : String(error));
           setPhase("FAILED");
         }
       }
@@ -100,7 +100,10 @@ export function MysticOSApplicationHost() {
         const lifecycle = await import("./MysticOSApplicationBootstrap");
         await lifecycle.MysticOSApplicationShutdown();
       } catch (error) {
-        console.error("[MYSTICOS-BOOT] Shutdown after Founder session end failed", error);
+        console.error(
+          "[MYSTICOS-BOOT] Shutdown after Founder session end failed",
+          error,
+        );
       }
     })();
 
@@ -131,7 +134,7 @@ export function MysticOSApplicationHost() {
       let runtime: {
         activate: () => Promise<{ success: boolean; reason: string }>;
         deactivate: () => void;
-      } | null = null;
+      };
 
       try {
         const [runtimeModule, sourceModule] = await Promise.all([
@@ -165,9 +168,7 @@ export function MysticOSApplicationHost() {
         await startProtectedBootstrap();
       } catch (error) {
         if (active) {
-          setFailure(
-            error instanceof Error ? error.message : String(error),
-          );
+          setFailure(error instanceof Error ? error.message : String(error));
           setPhase("FAILED");
         }
       }
@@ -205,27 +206,27 @@ export function MysticOSApplicationHost() {
     phase === "SESSION_ENDED"
       ? "Phiên Founder đã kết thúc"
       : phase === "DEV_AUTHENTICATING"
-      ? "Đang xác thực môi trường phát triển"
-      : phase === "BOOTSTRAPPING"
-        ? "Đang khởi tạo MysticOS"
-        : phase === "SESSION_ENDING"
-          ? "Đang khóa phiên Founder"
-          : phase === "FAILED"
-            ? "Không thể mở phiên làm việc"
-            : "Xác thực Founder để tiếp tục";
+        ? "Đang xác thực môi trường phát triển"
+        : phase === "BOOTSTRAPPING"
+          ? "Đang khởi tạo MysticOS"
+          : phase === "SESSION_ENDING"
+            ? "Đang khóa phiên Founder"
+            : phase === "FAILED"
+              ? "Không thể mở phiên làm việc"
+              : "Xác thực Founder để tiếp tục";
 
   const shellMessage =
     phase === "SESSION_ENDED"
       ? "Các thành phần vận hành đã dừng. Tải lại MysticOS khi sẵn sàng bắt đầu phiên mới."
       : phase === "DEV_AUTHENTICATING"
-      ? "Đang thực hiện xác thực cục bộ chỉ dành cho môi trường phát triển."
-      : phase === "BOOTSTRAPPING"
-        ? "Danh tính Founder đã được xác thực. Các dịch vụ bảo vệ đang được khởi tạo; giao diện vận hành vẫn đang khóa."
-        : phase === "SESSION_ENDING"
-          ? "Phiên xác thực đã kết thúc. MysticOS đang dừng các thành phần vận hành."
-          : phase === "FAILED"
-            ? "MysticOS giữ trạng thái không vận hành vì xác thực hoặc protected bootstrap không hoàn tất."
-            : "Đăng nhập Zalo và hoàn tất liên kết Founder, sau đó chọn Đăng nhập Founder. Phiên Founder hiện có cũng được kiểm tra qua cùng nguồn xác thực server-backed.";
+        ? "Đang thực hiện xác thực cục bộ chỉ dành cho môi trường phát triển."
+        : phase === "BOOTSTRAPPING"
+          ? "Danh tính Founder đã được xác thực. Các dịch vụ bảo vệ đang được khởi tạo; giao diện vận hành vẫn đang khóa."
+          : phase === "SESSION_ENDING"
+            ? "Phiên xác thực đã kết thúc. MysticOS đang dừng các thành phần vận hành."
+            : phase === "FAILED"
+              ? "MysticOS giữ trạng thái không vận hành vì xác thực hoặc protected bootstrap không hoàn tất."
+              : "Đăng nhập Zalo và hoàn tất liên kết Founder, sau đó chọn Đăng nhập Founder. Phiên Founder hiện có cũng được kiểm tra qua cùng nguồn xác thực server-backed.";
 
   return (
     <>
@@ -242,7 +243,9 @@ export function MysticOSApplicationHost() {
       ) : (
         <main
           aria-labelledby="mysticos-founder-gate-title"
-          aria-busy={phase === "DEV_AUTHENTICATING" || phase === "BOOTSTRAPPING"}
+          aria-busy={
+            phase === "DEV_AUTHENTICATING" || phase === "BOOTSTRAPPING"
+          }
           style={{
             alignItems: "center",
             background:

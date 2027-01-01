@@ -78,7 +78,9 @@ describe("assertFounderApplicationBootstrapAllowed", () => {
 
     const unidentified = createFounderContext();
     unidentified.session.sessionId = null;
-    expect(() => assertFounderApplicationBootstrapAllowed(unidentified)).toThrow();
+    expect(() =>
+      assertFounderApplicationBootstrapAllowed(unidentified),
+    ).toThrow();
   });
 
   it("rejects a context without EVIDENCE_READ", () => {

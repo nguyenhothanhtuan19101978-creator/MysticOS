@@ -30,7 +30,9 @@ vi.mock("../features/zalo-auth/ZaloLoginControl", () => ({
       </button>
       <button
         type="button"
-        onClick={() => props.onFounderSessionEnded?.("Phiên logout test đã hoàn tất.")}
+        onClick={() =>
+          props.onFounderSessionEnded?.("Phiên logout test đã hoàn tất.")
+        }
       >
         Complete Founder session end
       </button>
@@ -95,8 +97,6 @@ describe("MysticOSApplicationHost", () => {
     expect(screen.queryByText("Protected MysticOS application")).toBeNull();
   });
 
-
-
   it("does not load protected shutdown code when the user ends a session in the authentication-only shell", async () => {
     render(<MysticOSApplicationHost />);
 
@@ -135,7 +135,6 @@ describe("MysticOSApplicationHost", () => {
     expect(screen.queryByText("Protected MysticOS application")).toBeNull();
   });
 
-
   it("keeps the session-end result visible after locking and shutting down the protected application", async () => {
     render(<MysticOSApplicationHost />);
 
@@ -156,9 +155,13 @@ describe("MysticOSApplicationHost", () => {
     expect(
       await screen.findByRole("heading", { name: "Phiên Founder đã kết thúc" }),
     ).toBeTruthy();
-    expect(await screen.findByText("Phiên logout test đã hoàn tất.")).toBeTruthy();
+    expect(
+      await screen.findByText("Phiên logout test đã hoàn tất."),
+    ).toBeTruthy();
     expect(screen.queryByText("Protected MysticOS application")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Simulate Founder authentication" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Simulate Founder authentication" }),
+    ).toBeNull();
   });
 
   it("does not run bootstrap more than once for repeated authentication callbacks", async () => {
