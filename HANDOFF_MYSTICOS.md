@@ -2631,3 +2631,51 @@ This is a source checkpoint only. Release build and targeted review remain pendi
 M2 Release build reported PASS: 0 warnings, 0 errors, 4.03 seconds. Targeted source review confirms secure interactive password entry, existing-account resolution, Batch Logon validation, DPAPI LocalMachine protection, exact file ACL validation, no-overwrite publication, and readback verification. No dedicated C# test project exists under the Windows Supervisor source tree, so build PASS is not runtime qualification.
 
 Production bootstrap, account creation, credential file write, service installation/start, and Trust provisioning were NOT RUN. The Worker account and credential directory remain unprovisioned in the last inventory. Before provisioning, the account creation/password and Batch Logon right must be approved as a separate lifecycle step. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+
+## M1 P1-A2 architecture decision and pause checkpoint — 2027-01-01
+
+**Repository:** `nguyenhothanhtuan19101978-creator/MysticOS`, branch `main`.
+**Source baseline reviewed before documentation updates:** `147d160f66c5c2fc22072a2d8b99c1b97a0c3ece`.
+**Scope:** operator-confirmed architecture decision; GitHub source/documentation inspection; documentation-only changes in this checkpoint.
+**Disposition:** revised target architecture APPROVED; implementation NOT DONE; P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+### Decisions confirmed by operator
+
+1. **Option 1 selected:** the `MysticOSSupervisor` Windows service itself is to run under `BUSADMIN\pc`.
+2. Node.js Worker is to be spawned directly by Supervisor under the same service process security context. The production launch path will not obtain or use a separate `MysticLotteryWorker` restricted primary token, `LOGON32_LOGON_BATCH`, Worker credential provider, or `CreateProcessWithTokenW` for that Worker.
+3. Worker command/response JSON-lines will use redirected standard handles: requests through child `stdin`, JSONL readiness/responses/fatal frames through child `stdout`, and `stderr` kept separate for diagnostics.
+4. The dedicated Object Publication Pipe remains in the production design. The existing no-filesystem-write-fallback rule remains unchanged.
+5. The existing signed deployment manifest and artifact SHA-256 checks, fixed launch profile, suspended launch, Job Object kill-on-close/no-breakaway policy, process-incarnation journal, readiness validation, graceful drain and exact-process fencing remain required.
+
+### Important token/session distinction
+
+`BUSADMIN\pc` as the service logon account gives Supervisor a service logon token for that account; it does not guarantee that the token, session ID, loaded profile, environment or Window Station/Desktop is identical to the currently interactive `BUSADMIN\pc` logon. The service still runs in its service session unless M1 evidence proves otherwise. This identity change alone does not establish that the prior Node USER32 initialization failure is resolved.
+
+### Source baseline findings — main `147d160f66c5c2fc22072a2d8b99c1b97a0c3ece`
+
+- `windows-supervisor/WindowsSupervisorServiceHost.cs`: still requires `NT SERVICE\MysticOSSupervisor`, calls `WindowsWorkerTokenProvider.AcquireRestrictedPrimaryToken()`, creates WorkerCommand and Object Publication endpoints, adds both pipe paths to the Worker environment, and launches Node with the restricted token.
+- `windows-supervisor/WindowsJobSession.cs`: the no-token path uses `CreateProcessW` with `bInheritHandles=false`, no explicit environment block and zero standard handles. The token overload still uses `CreateProcessWithTokenW`. Production stdio therefore is not yet wired.
+- `LotteryEvidenceCaptureSupervisorEntryPoint.ts`: defaults to `process.stdin/stdout`, but production currently requires `MYSTICOS_WORKER_COMMAND_PIPE`; injected streams without the command-pipe path are test-only.
+- `windows-supervisor/WindowsWorkerCommandPipeServer.cs` still authenticates the dedicated Worker SID. `WindowsWorkerEnvironmentBlock.cs` still exports `MYSTICOS_WORKER_COMMAND_PIPE` as well as the separate publication pipe.
+- The existing `WindowsDiagnosticOutputCapture` demonstrates anonymous standard-handle pipe mechanics only for a diagnostic smoke. It is not the production relay implementation, combines child stdout/stderr on its output pipe, and does not establish the required separate production stderr channel.
+- The publication endpoint currently assumes a distinct Worker principal. Because Supervisor and Node will share an account SID, publication admission must be re-reviewed to bind to the exact admitted Node PID and process creation time; accepting any client with the same account SID would be insufficient.
+
+### Security and deployment implications
+
+- Supervisor/Worker token privilege separation is intentionally removed. Node compromise can exercise the permissions available to the `BUSADMIN\pc` service token. The Job Object provides process lifetime/fencing, not equivalent security isolation.
+- Re-evaluate effective access to the incarnation journal, deployment Trust, signing-key custody, service-control/control-pipe resources, Data Root, object store and publication IPC. Do not add ACEs or broaden rights as an automatic response to access failures.
+- Verify service-logon authorization, secure SCM credential configuration, actual service token groups/privileges/integrity, environment/profile behavior and effective ACL access on M1. Never place the account password in source, chat, command line, environment or logs.
+- The new decision supersedes the prior dedicated Worker target identity/transport policy. Existing `MysticLotteryWorker` account, credentials/secrets, directories, ACLs and other provisioned artifacts must be preserved pending an independent inventory-backed cleanup approval; do not delete them as part of this architecture change.
+
+### Actions taken / not taken in this checkpoint
+
+- Reviewed GitHub `main` source and existing architecture documents.
+- Updated the P1-A2 native broker contract, capture README and this handoff to make the new decision authoritative over conflicting historical text.
+- **No source-code change, build, test gate, service reconfiguration, service start/stop, Worker/Node launch, ACL/MIC change, account/group/right change, credential operation, Data Root mutation or capture was performed.**
+- No password or credential was collected or stored.
+
+### Resume point
+
+Resume with source-only reconciliation on `main`: update the service identity check/preflight, replace the restricted-token Worker launch with a suspended `CreateProcessW` path using an explicit minimal environment and a strict standard-handle inheritance list, replace production WorkerCommand JSONL with stdin/stdout framing and a separate stderr relay, and rework publication-pipe client admission for the shared account identity. Add targeted tests for handle allowlisting, framing, EOF/drain, stderr isolation, child identity, Job admission and cleanup retention. Then perform the approved local build/gates. Treat actual SCM service-account reconfiguration as a separately executed local administrative step using a secure credential-entry mechanism, not a password-bearing source or chat operation. Do not start production service/Worker or perform live capture until its own acceptance gates are satisfied.
+
