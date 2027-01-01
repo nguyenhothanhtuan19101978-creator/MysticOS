@@ -32,6 +32,173 @@ internal static class WindowsWorkerCredentialStore
 
     private static string CredentialPath => Path.Combine(StoreDirectory, CredentialFileName);
 
+    internal static int BootstrapDpapiFromInteractivePrompt()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine("WORKER_CREDENTIAL_BOOTSTRAP=UNSUPPORTED_PLATFORM");
+            return 3;
+        }
+
+        byte[]? passwordBytes = null;
+        byte[]? ciphertext = null;
+        byte[]? verifiedPassword = null;
+        string? temporaryPath = null;
+        var published = false;
+        try
+        {
+            EnsureAdministrator();
+            ValidateCredentialDirectory();
+            if (File.Exists(CredentialPath))
+                throw new IOException("WORKER_CREDENTIAL_FILE_ALREADY_EXISTS");
+
+            _ = new NTAccount($@"{Environment.MachineName}\\{WorkerAccount}")
+                .Translate(typeof(SecurityIdentifier));
+
+            passwordBytes = ReadPasswordBytesFromConsole();
+            ValidatePasswordBytes(passwordBytes);
+            VerifyWorkerBatchLogon(passwordBytes);
+            ciphertext = ProtectForLocalMachine(passwordBytes);
+            if (ciphertext.Length <= 0 || ciphertext.Length > MaximumCiphertextBytes)
+                throw new InvalidDataException("WORKER_CREDENTIAL_CIPHERTEXT_SIZE_INVALID");
+
+            temporaryPath = CredentialPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            using (new FileStream(
+                temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                4096, FileOptions.WriteThrough))
+            {
+                // The empty file is protected by the parent directory during creation.
+            }
+
+            new FileInfo(temporaryPath).SetAccessControl(CreateCredentialFileSecurity());
+            ValidateCredentialFile(temporaryPath);
+            using (var stream = new FileStream(
+                temporaryPath, FileMode.Open, FileAccess.Write, FileShare.None,
+                4096, FileOptions.WriteThrough))
+            {
+                stream.Write(ciphertext);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporaryPath, CredentialPath);
+            temporaryPath = null;
+            published = true;
+
+            ValidateCredentialFile(CredentialPath);
+            verifiedPassword = ReadPasswordBytes();
+            if (!CryptographicOperations.FixedTimeEquals(passwordBytes, verifiedPassword))
+                throw new CryptographicException("WORKER_CREDENTIAL_BOOTSTRAP_ROUNDTRIP_MISMATCH");
+
+            Console.WriteLine("WORKER_CREDENTIAL_ACCOUNT_EXISTS=PASS");
+            Console.WriteLine("WORKER_CREDENTIAL_LOGON_BATCH=PASS");
+            Console.WriteLine("WORKER_CREDENTIAL_DPAPI_LOCALMACHINE_PROTECT=PASS");
+            Console.WriteLine("WORKER_CREDENTIAL_FILE_ACL=PASS");
+            Console.WriteLine("WORKER_CREDENTIAL_DPAPI_ROUNDTRIP=PASS");
+            Console.WriteLine("WORKER_CREDENTIAL_PLAINTEXT_LOGGED=False");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_CREDENTIAL_BOOTSTRAP=FAIL:{error.GetType().Name}:{error.Message}");
+            if (published)
+            {
+                try
+                {
+                    File.Delete(CredentialPath);
+                    Console.Error.WriteLine("WORKER_CREDENTIAL_PARTIAL_FILE_REMOVED=True");
+                }
+                catch (Exception cleanupError)
+                {
+                    Console.Error.WriteLine(
+                        $"WORKER_CREDENTIAL_PARTIAL_FILE_CLEANUP=FAIL:{cleanupError.GetType().Name}");
+                }
+            }
+            return 1;
+        }
+        finally
+        {
+            if (temporaryPath is not null)
+            {
+                try { File.Delete(temporaryPath); }
+                catch { }
+            }
+            if (passwordBytes is not null)
+                CryptographicOperations.ZeroMemory(passwordBytes);
+            if (verifiedPassword is not null)
+                CryptographicOperations.ZeroMemory(verifiedPassword);
+            if (ciphertext is not null)
+                CryptographicOperations.ZeroMemory(ciphertext);
+        }
+    }
+
+    private static byte[] ReadPasswordBytesFromConsole()
+    {
+        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+            throw new InvalidOperationException("WORKER_CREDENTIAL_BOOTSTRAP_REQUIRES_INTERACTIVE_CONSOLE");
+
+        var characters = new char[MaximumPasswordBytes / sizeof(char)];
+        var count = 0;
+        try
+        {
+            Console.Write("Enter the existing MysticLotteryWorker password: ");
+            while (true)
+            {
+                var key = Console.ReadKey(intercept: true);
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    break;
+                }
+                if (key.Key == ConsoleKey.Escape)
+                    throw new OperationCanceledException("WORKER_CREDENTIAL_BOOTSTRAP_CANCELLED");
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (count > 0)
+                        characters[--count] = '\\0';
+                    continue;
+                }
+                if (char.IsControl(key.KeyChar) || count >= characters.Length)
+                    throw new InvalidDataException("WORKER_CREDENTIAL_INPUT_INVALID");
+                characters[count++] = key.KeyChar;
+            }
+
+            if (count == 0)
+                throw new InvalidDataException("WORKER_CREDENTIAL_PASSWORD_SIZE_INVALID");
+
+            var bytes = new byte[count * sizeof(char)];
+            Buffer.BlockCopy(characters, 0, bytes, 0, bytes.Length);
+            return bytes;
+        }
+        finally
+        {
+            Array.Clear(characters);
+        }
+    }
+
+    private static void VerifyWorkerBatchLogon(byte[] passwordBytes)
+    {
+        var passwordPointer = Marshal.AllocHGlobal(passwordBytes.Length + sizeof(char));
+        IntPtr token = IntPtr.Zero;
+        try
+        {
+            Marshal.Copy(passwordBytes, 0, passwordPointer, passwordBytes.Length);
+            Marshal.WriteInt16(passwordPointer, passwordBytes.Length, 0);
+            if (!Native.LogonUserW(
+                    WorkerAccount, ".", passwordPointer, 4, 0, out token))
+                throw new Win32Exception(
+                    Marshal.GetLastWin32Error(),
+                    "WORKER_CREDENTIAL_LOGON_BATCH_VALIDATION_FAILED");
+        }
+        finally
+        {
+            ZeroNative(passwordPointer, passwordBytes.Length + sizeof(char));
+            Marshal.FreeHGlobal(passwordPointer);
+            if (token != IntPtr.Zero)
+                _ = Native.CloseHandle(token);
+        }
+    }
+
     internal static int MigrateExistingLsaSecretToDpapi()
     {
         if (!OperatingSystem.IsWindows())
@@ -494,6 +661,16 @@ internal static class WindowsWorkerCredentialStore
 
     private static class Native
     {
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool LogonUserW(
+            string username, string domain, IntPtr password,
+            int logonType, int logonProvider, out IntPtr token);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CloseHandle(IntPtr handle);
+
         [DllImport("advapi32.dll", SetLastError = true)]
         internal static extern int LsaOpenPolicy(
             IntPtr systemName, ref LsaObjectAttributes objectAttributes,
