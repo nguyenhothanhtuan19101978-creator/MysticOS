@@ -7,9 +7,20 @@ if (!OperatingSystem.IsWindows())
     return 3;
 }
 
-if (args.Length != 1 || !SecurityIdentifier.TryParse(args[0], out var sid))
+if (args.Length != 1)
 {
     Console.Error.WriteLine("Usage: P1A2.AccountRightsReadProbe.exe <account-sid>");
+    return 2;
+}
+
+SecurityIdentifier sid;
+try
+{
+    sid = new SecurityIdentifier(args[0]);
+}
+catch (ArgumentException)
+{
+    Console.Error.WriteLine("ACCOUNT_SID=INVALID");
     return 2;
 }
 
@@ -21,7 +32,7 @@ try
 {
     var attributes = new LsaObjectAttributes
     {
-        Length = Marshal.SizeOf<LsaObjectAttributes>()
+        Length = (uint)Marshal.SizeOf<LsaObjectAttributes>()
     };
 
     var status = LsaNative.LsaOpenPolicy(
@@ -52,7 +63,7 @@ try
         return 10;
     }
 
-    if (status != StatusSuccess)
+    if (status != 0)
         return ReportNativeFailure("LSA_ENUMERATE_ACCOUNT_RIGHTS", status);
 
     var rights = new List<string>((int)count);
@@ -130,10 +141,6 @@ internal struct LsaObjectAttributes
 
 internal static class LsaNative
 {
-    private const uint StatusSuccess = 0x00000000;
-    private const uint StatusObjectNameNotFound = 0xC0000034;
-    private const uint PolicyLookupNames = 0x00000800;
-
     [DllImport("advapi32.dll", EntryPoint = "LsaOpenPolicy")]
     internal static extern uint LsaOpenPolicy(
         IntPtr systemName,
@@ -157,5 +164,3 @@ internal static class LsaNative
     [DllImport("advapi32.dll", EntryPoint = "LsaNtStatusToWinError")]
     internal static extern uint LsaNtStatusToWinError(uint status);
 }
-
-using static LsaNative;
