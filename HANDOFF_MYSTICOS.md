@@ -2561,3 +2561,11 @@ No event was created or signaled. The service was not started. No process was la
 Source sync and USER32 probe publish PASS. The artifact is temporary and must be rechecked by existence and SHA-256 before use. DACL/MIC metadata and restricted Worker-token effective AccessCheck remain pending. USER32 runtime NOT RUN; child NOT CREATED. No service install/start or ACL mutation was authorized. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 
 **Operating rule:** do not ask the operator to recall a previously recorded path. Read the M2 path registry first; discover only unknown state using read-only checks and update the registry before proceeding.
+
+## M2 Stage 2 DACL/MIC metadata — 2027-01-01
+
+Operator-supplied M2 read-only capture completed with P1A2_STAGE2_DACL_MIC_METADATA=PASS, stable probe SHA-256 640E24A5AB66FEE7E2EA8FFABA362D9D2470473CA32EF78383E715AA41096684, and SE_SECURITY_PRIVILEGE=NOT_MODIFIED. Eight path-chain objects were inspected. The probe and TEMP chain DACLs grant Full Access to SYSTEM, Administrators and interactive SID S-1-5-21-3057113196-2164262938-3280137893-1001; the M2 identity mapping confirms this SID is BUSADMIN\\PC, not the temporary Worker SID ending -1029. Thus the metadata does not establish Worker access. C:\\Users includes BUILTIN\\Users read/traverse-related ACEs; C:\\ carries High mandatory integrity / No-Write-Up. Blank MIC fields on child objects are not evidence of successful Worker access.
+
+**Current bounded state:** DACL/MIC metadata PASS; WORKER_TOKEN_ACCESSCHECK=NOT_RUN; USER32_RUNTIME=NOT_RUN; CHILD_CREATED=NO; SE_SECURITY_PRIVILEGE=NOT_MODIFIED. M2 Supervisor remains NOT_INSTALLED. The existing Worker AccessCheck diagnostic is service-startup-dispatched, not a direct CLI mode, and requires deployment Trust plus Worker credential/token acquisition.
+
+**Next action:** read-only discovery of the Worker local account, source-bound Worker DPAPI credential, deployment Trust artifacts and Supervisor diagnostic directory at the exact paths in P1_A2_M2_PATH_REGISTRY_2027-01-01.md §6.1. Do not provision, install/start service, modify ACLs, or launch a child. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
