@@ -20,6 +20,7 @@ interface ZaloSession {
 
 export interface ZaloLoginControlProps {
   onFounderAuthenticated?: () => void;
+  onFounderSessionEnding?: () => void;
   onFounderSessionEnded?: () => void;
 }
 
@@ -128,6 +129,7 @@ export function ZaloLoginControl({
       if (active && !valid) {
         setFounderSessionActive(false);
         setLinkStatus("Phiên Founder đã hết hạn hoặc bị thu hồi.");
+        onFounderSessionEnding?.();
         onFounderSessionEnded?.();
       }
     };
@@ -138,7 +140,7 @@ export function ZaloLoginControl({
       window.clearInterval(interval);
       window.removeEventListener("focus", revalidate);
     };
-  }, [founderSessionActive, onFounderSessionEnded]);
+  }, [founderSessionActive, onFounderSessionEnding, onFounderSessionEnded]);
 
   if (!available) return null;
 
@@ -263,6 +265,7 @@ export function ZaloLoginControl({
     setBusy(true);
     setFounderSessionActive(false);
     new FounderAuthenticationRuntime().deactivate();
+    onFounderSessionEnding?.();
 
     // Always attempt Zalo logout, even if the separate Founder logout endpoint
     // is unavailable. The Zalo endpoint also revokes the linked Founder cookie

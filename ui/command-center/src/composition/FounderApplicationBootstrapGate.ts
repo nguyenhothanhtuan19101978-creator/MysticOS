@@ -13,8 +13,8 @@ export function assertFounderApplicationBootstrapAllowed(
     context.identity.verified === true &&
     context.identity.id.trim().length > 0 &&
     context.authentication.status === "AUTHENTICATED" &&
+    typeof authenticatedAt === "number" &&
     Number.isSafeInteger(authenticatedAt) &&
-    authenticatedAt !== null &&
     authenticatedAt > 0 &&
     context.session.status === "ACTIVE" &&
     typeof context.session.sessionId === "string" &&

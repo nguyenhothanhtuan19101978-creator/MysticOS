@@ -26,6 +26,7 @@ export function MysticOSApplicationHost() {
   const [failure, setFailure] = useState<string | null>(null);
   const mounted = useRef(false);
   const sessionEnding = useRef(false);
+  const sessionShutdownPromise = useRef<Promise<void> | null>(null);
   const bootstrapPromise = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
@@ -79,25 +80,32 @@ export function MysticOSApplicationHost() {
     void startProtectedBootstrap();
   }, [startProtectedBootstrap]);
 
-  const handleFounderSessionEnded = useCallback(() => {
-    if (sessionEnding.current) {
-      return;
+  const handleFounderSessionEnding = useCallback((): Promise<void> => {
+    if (sessionShutdownPromise.current) {
+      return sessionShutdownPromise.current;
     }
 
     sessionEnding.current = true;
     setPhase("SESSION_ENDING");
 
-    void (async () => {
+    const shutdown = (async () => {
       try {
         const lifecycle = await import("./MysticOSApplicationBootstrap");
         await lifecycle.MysticOSApplicationShutdown();
       } catch (error) {
         console.error("[MYSTICOS-BOOT] Shutdown after Founder session end failed", error);
-      } finally {
-        window.location.reload();
       }
     })();
+
+    sessionShutdownPromise.current = shutdown;
+    return shutdown;
   }, []);
+
+  const handleFounderSessionEnded = useCallback(() => {
+    void handleFounderSessionEnding().finally(() => {
+      window.location.reload();
+    });
+  }, [handleFounderSessionEnding]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) {
@@ -107,9 +115,10 @@ export function MysticOSApplicationHost() {
     let active = true;
 
     void (async () => {
-      let runtime: InstanceType<
-        typeof import("../core/security/authentication/FounderAuthenticationRuntime").FounderAuthenticationRuntime
-      > | null = null;
+      let runtime: {
+        activate: () => Promise<{ success: boolean; reason: string }>;
+        deactivate: () => void;
+      } | null = null;
 
       try {
         const [runtimeModule, sourceModule] = await Promise.all([
@@ -302,6 +311,7 @@ export function MysticOSApplicationHost() {
       )}
       <ZaloLoginControl
         onFounderAuthenticated={handleFounderAuthenticated}
+        onFounderSessionEnding={handleFounderSessionEnding}
         onFounderSessionEnded={handleFounderSessionEnded}
       />
     </>
