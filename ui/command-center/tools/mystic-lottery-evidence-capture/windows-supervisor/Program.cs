@@ -111,6 +111,9 @@ if (args.Length == 1 && args[0] == "--windows-worker-credential-migrate-lsa-to-d
 if (args.Length == 1 && args[0] == "--windows-worker-token-policy-smoke")
     return WindowsWorkerTokenProvider.RunWorkerTokenPolicySmoke();
 
+if (args.Length == 1 && args[0] == "--windows-worker-user32-dacl-probe")
+    return WindowsWorkerTokenProvider.RunUser32DaclDiagnosticProbe();
+
 if (args.Length == 1 && args[0] == "--windows-worker-environment-smoke")
     return WindowsWorkerEnvironmentBlock.RunSmoke();
 
