@@ -81,3 +81,34 @@ No service was installed or started, no child process was created, no USER32 run
 The durable M2 path inventory is maintained in [P1_A2_M2_PATH_REGISTRY_2027-01-01.md](./P1_A2_M2_PATH_REGISTRY_2027-01-01.md). Read it before preparing any further PowerShell command. It records the current repository root `T:\MysticOS`, command-center and probe project paths, the exact temporary USER32 probe path and SHA-256, M2 profile/TEMP roots, retained qualification evidence paths, approved-but-unprovisioned production Trust/custody paths, historical paths that must not be reused, and the M1/M2 path boundary.
 
 Do not ask the operator to recall a path already recorded there. Recheck ephemeral TEMP artifacts by existence and hash before use. Unknown paths must be discovered read-only and recorded before proposing a write. The registry explicitly marks the M2 Data Root as not yet established; do not reuse M1's `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Data` as an M2 path.
+
+## M2 Stage 2 DACL/MIC metadata capture — 2027-01-01
+
+**Operator-supplied result:** P1A2_STAGE2_DACL_MIC_METADATA=PASS; P1A2_STAGE2_PROBE_HASH_STABLE=PASS; SE_SECURITY_PRIVILEGE=NOT_MODIFIED. Eight path-chain objects were inspected, from the published probe through C:\\. The published probe retained SHA-256 640E24A5AB66FEE7E2EA8FFABA362D9D2470473CA32EF78383E715AA41096684.
+
+### Material findings
+
+- Probe file and publication directory owners: BUILTIN\\Administrators. Their DACLs grant Full Access to SYSTEM, Administrators and SID S-1-5-21-3057113196-2164262938-3280137893-1001.
+- TEMP, Local, AppData and profile path descriptors likewise show SYSTEM, Administrators and that same interactive SID; the profile directory owner is SYSTEM, while the other listed parent directories are owned by BUSADMIN\\PC.
+- The M2 handoff maps SID ending -1001 to interactive identity BUSADMIN\\PC. It is not the temporary Worker SID ending -1029 used by the earlier identity-boundary qualification. The observed Full Access entries therefore do not qualify Worker access.
+- C:\\Users includes BUILTIN\\Users read/traverse-related ACEs. The root C:\\ has mandatory label S:P(ML;OINPIO;NW;;;HI) (High / No-Write-Up).
+- Blank MIC= fields on the other seven objects mean no label was returned for those individual objects by this capture; they do not establish a successful Worker integrity/access check.
+
+### Exact execution boundary
+
+    WORKER_TOKEN_ACCESSCHECK=NOT_RUN
+    USER32_RUNTIME=NOT_RUN
+    CHILD_CREATED=NO
+    P1A2_STAGE2_DACL_MIC_METADATA=PASS
+    P1A2_STAGE2_PROBE_HASH_STABLE=PASS
+    SE_SECURITY_PRIVILEGE=NOT_MODIFIED
+
+No ACL, owner, account, privilege, credential, service, or production artifact was changed. No service was installed/started and no child was created.
+
+### Next bounded gate
+
+The existing source-controlled RunWorkerTokenAccessProbe() is reached through the Supervisor service startup diagnostic dispatch; it is not exposed as a direct CLI-only mode in Program.cs. It verifies deployment trust and acquires the restricted Worker primary token before AccessCheck. M2 Supervisor is recorded as NOT_INSTALLED, and the Worker credential / Trust artifacts / diagnostic directory have not been established as present on M2.
+
+Next action is read-only existence/state discovery only for the source-bound M2 paths in the Path Registry §6.1: Worker local account, worker-credential.dpapi, Trust manifest/attestation/keyring, Supervisor diagnostic directory, and SCM service state. Do not provision missing items, install/start the service, alter ACLs, or run USER32. Only after those prerequisites are evidenced should a narrowly scoped Worker-token AccessCheck path be selected and separately authorized.
+
+**Disposition:** metadata PASS; Worker effective AccessCheck pending; USER32 runtime NOT RUN; child NOT CREATED; P1-A2 OPEN / NOT PASS / PRODUCTION BLOCKED.
