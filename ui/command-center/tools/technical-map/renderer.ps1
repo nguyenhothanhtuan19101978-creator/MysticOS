@@ -412,14 +412,18 @@ function Write-TechnicalMap {
                 $Boundary.State,
                 $Boundary.Coverage
         )
-        Add-TechnicalMapLine $Lines ("  - Evidence: {0}" -f (
-            if ($Boundary.Evidence.Count -gt 0) {
-                ($Boundary.Evidence -join ", ")
-            }
-            else {
-                "NONE"
-            }
-        ))
+    }
+
+    Add-TechnicalMapLine $Lines
+
+    foreach ($Boundary in $State.GovernanceEvidence) {
+        $EvidenceDisplay = if ($Boundary.Evidence.Count -gt 0) {
+            $Boundary.Evidence -join ", "
+        }
+        else {
+            "NONE"
+        }
+        Add-TechnicalMapLine $Lines ("- {0} — Evidence: {1}" -f $Boundary.BoundaryId, $EvidenceDisplay)
         Add-TechnicalMapLine $Lines ("  - Assessment: {0}" -f $Boundary.Reason)
     }
 
