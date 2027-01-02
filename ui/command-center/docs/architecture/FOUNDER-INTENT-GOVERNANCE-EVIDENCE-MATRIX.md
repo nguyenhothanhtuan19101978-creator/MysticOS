@@ -2218,3 +2218,48 @@ This pass audits `SqliteFounderGovernanceApprovalStore` as the durable approval 
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime SQLite store, schema, trigger, signer, verifier, key, environment variable, HTTP route, database, Windows ACL, credential, service, or production configuration was changed.
 
+### 8.44 Founder Governance approval consumption: session-revocation race and missing operation boundary
+
+This pass traces the approval consumption service from request snapshot through live-session resolution, immutable ledger lookup, Ed25519 verification, final session revalidation, one-time ledger consumption, and the downstream operation boundary. It also compares the service tests with the SQLite ledger tests and the existing legacy `SecurityEnforcementChain`.
+
+**Consumption sequence and guarantees**
+
+- `FounderGovernanceApprovalConsumptionService.consume()` first snapshots an exact plain-object request with only `sessionToken`, `approvalId`, `intent`, and `policyRevision`. It validates the token/approval identifier shapes and canonicalizes the supplied intent against the policy revision to derive the expected action, resource, and request digest.
+- It resolves the live Founder session through the injected `FounderAuthenticationSessionService.resolve()`. The returned Founder ID, session ID, and timestamps are structurally checked before use.
+- It reads the requested approval from the injected ledger, snapshots the stored record, and requires exact equality for approval ID, Founder ID, Founder session ID, policy revision, action, resource, and request digest. A mismatch fails before signature verification/consumption.
+- It verifies the complete immutable record signature through the injected verifier. After that asynchronous verification, it resolves the same session token again and requires the same Founder ID, session ID, and authentication timestamp. It then samples the clock and checks approvedAt/expiry immediately before calling `ledger.consumeOnce(approvalId, nonce, now)`.
+- The service snapshots the returned consumed record and compares its canonical JSON to the previously verified ledger record. It returns only the consumed approval record or null. This provides exact-scope/session checks, signature verification, freshness checks on both sides of asynchronous verification, and delegation of replay exclusion to the atomic ledger.
+- The service itself has no caller-provided capability grant, no operation callback, no RuntimeCommandBus dependency, no process/Worker/SCM client, and no durable operation-receipt writer. Its output is a consumed approval artifact, not an operation result.
+
+**Session revocation race**
+
+- The implementation explicitly documents that revocation can race after the final live-session resolution and before the independent ledger-consumption transaction. `FounderAuthenticationSessionService.resolve()` reads/revalidates the session and returns; `revoke()` independently deletes the session row through the session store; the approval ledger then performs its own SQLite transaction. There is no transaction, lock, or shared monotonic session-revocation version covering both stores.
+- A concrete interleaving remains possible: the final `resolve(token)` succeeds; another request revokes/deletes that session; the original consumption call then reaches `ledger.consumeOnce()` and consumes the still-valid, correctly scoped approval. The consumed record remains bound to the session ID, but the service does not re-resolve the session after consuming.
+- The consumption code does not claim cross-store atomicity and its inline comment calls out this exact residual race. Current tests cover a session that is already revoked/unresolvable before consumption begins, and successful revalidation. They do not inject revocation specifically between the second `resolve()` and `consumeOnce()`.
+- Any security conclusion must therefore distinguish “session was valid at the final check” from “session was guaranteed live at the ledger linearization point”. The current implementation establishes the former, not the latter.
+
+**One-time consumption versus operation dispatch**
+
+- A successful `consume()` permanently spends the one-time approval before returning the record. No operation is dispatched within the same transaction or method. There is consequently no atomic commit spanning approval consumption and the intended privileged side effect.
+- If a future caller consumes approval and the process exits or operation dispatch fails before the side effect, the approval remains consumed and cannot be retried. This is fail-closed against replay but can leave an approved operation unperformed; recovery would require a separately governed re-approval/reconciliation path.
+- Conversely, a caller must not treat the returned record as a generic permission token. It is bound to one exact action/resource/change-set digest/policy revision and should be consumed at the trusted operation boundary, immediately before the corresponding operation, with independently verified completion evidence.
+- Bounded current-main search for `FounderGovernanceApprovalConsumptionService`, its `consume()` method, and constructor found the implementation and its unit test only. No production factory, Founder Auth startup composition, HTTP route, command handler, operation adapter, RuntimeCommandBus consumer, RuntimeHealing caller, Windows Supervisor caller, or durable operation receipt was found.
+- The existing `SecurityEnforcementChain` remains a separate legacy path. For `MACHINE_INTERVENTION` it consults the in-memory `SecurityGovernanceDecisionService`, which creates immutable `DEFERRED` decisions and exposes no approve/reject transition. The chain has no adapter that accepts a B-04B approval ID, invokes the Ed25519 verifier/consumption service, or uses the consumed record to authorize an operation.
+- Therefore B-04B consumption is a test-backed authorization primitive, not an active production enforcement point. The lack of a tracked caller is bounded source evidence and does not prove external/dynamic callers are impossible.
+
+**Test coverage and remaining verification**
+
+- The consumption-service tests cover exact-session/scope matching, signature verification through a trusted test resolver, successful one-time consumption, service-level concurrent calls, and rejection of a session that is already revoked. The service-level concurrency test uses an in-memory mock ledger whose boolean state allows only one return; it does not test SQLite lock contention.
+- The SQLite ledger tests cover separate-connection persistence/replay behavior and restart, but the two-connection sequence consumes on one connection before attempting the second. It is not simultaneous independent-process stress evidence.
+- No integration test composes the real Founder session store, approval SQLite ledger, production signer/trusted public-key resolver, consumption service, and a real privileged operation under revocation/concurrency/crash injection.
+- No durable operation intent/receipt or idempotency key links a consumed approval to a real side effect. The approval ledger's consumed timestamp proves ledger state transition only; it is not an execution receipt.
+
+**Disposition**
+
+- Retain the current exact-scope signature and consume-once checks; do not bypass them with legacy `DEFERRED` governance labels, in-memory permission objects, or a caller-provided approval ID.
+- Before production enablement, close or explicitly accept the session-revocation race with an enforceable ordering model (for example, a shared transactional authority/revocation version or execution-boundary revalidation tied to the consume operation). A second non-atomic session lookup alone would only move the race window.
+- Compose one trusted execution boundary that validates the immutable target and change-set, consumes the matching approval, dispatches the intended operation, and records an independently verifiable durable receipt. Define crash/retry/idempotency behavior so a consumed approval cannot be replayed and a failed dispatch is recoverable without fabricating completion.
+- Exercise real SQLite concurrency across independent processes, revoke precisely between final session resolution and consume, inject failure immediately after consume and before dispatch, and verify no operation occurs with mismatched action/resource/digest or an expired/revoked session.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime approval service, ledger, session store, security enforcement chain, command bus, operation handler, capability, credential, signer, verifier, HTTP route, Windows ACL, service, or production configuration was changed.
+
