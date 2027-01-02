@@ -23,12 +23,13 @@ internal static class WindowsP1A2TokenBufferParser
         ReadOnlySpan<byte> tokenGroupsBuffer,
         int tokenGroupsReturnedLength,
         ulong tokenGroupsBufferAddress,
-        int pointerSize)
+        int pointerSize,
+        Func<ulong, int, bool>? validateSid = null)
     {
         var userSid = ParseTokenUser(
-            tokenUserBuffer, tokenUserReturnedLength, tokenUserBufferAddress, pointerSize);
+            tokenUserBuffer, tokenUserReturnedLength, tokenUserBufferAddress, pointerSize, validateSid);
         var groups = ParseTokenGroups(
-            tokenGroupsBuffer, tokenGroupsReturnedLength, tokenGroupsBufferAddress, pointerSize);
+            tokenGroupsBuffer, tokenGroupsReturnedLength, tokenGroupsBufferAddress, pointerSize, validateSid);
         return new WindowsP1A2ParsedTokenSnapshot(userSid, groups);
     }
 
@@ -36,7 +37,8 @@ internal static class WindowsP1A2TokenBufferParser
         ReadOnlySpan<byte> buffer,
         int returnedLength,
         ulong bufferAddress,
-        int pointerSize)
+        int pointerSize,
+        Func<ulong, int, bool>? validateSid = null)
     {
         ValidateBuffer(buffer, returnedLength, bufferAddress);
         ValidatePointerSize(pointerSize);
@@ -45,14 +47,15 @@ internal static class WindowsP1A2TokenBufferParser
             throw Invalid("TOKEN_USER_TRUNCATED");
 
         var sidPointer = ReadPointer(buffer, 0, pointerSize);
-        return ReadSid(buffer, returnedLength, bufferAddress, sidPointer);
+        return ReadSid(buffer, returnedLength, bufferAddress, sidPointer, validateSid);
     }
 
     internal static IReadOnlyList<WindowsP1A2TokenGroup> ParseTokenGroups(
         ReadOnlySpan<byte> buffer,
         int returnedLength,
         ulong bufferAddress,
-        int pointerSize)
+        int pointerSize,
+        Func<ulong, int, bool>? validateSid = null)
     {
         ValidateBuffer(buffer, returnedLength, bufferAddress);
         ValidatePointerSize(pointerSize);
@@ -88,7 +91,7 @@ internal static class WindowsP1A2TokenBufferParser
             var attributesOffset = checked(entryOffset + pointerSize);
             var attributes = BinaryPrimitives.ReadUInt32LittleEndian(
                 buffer.Slice(attributesOffset, sizeof(uint)));
-            var sid = ReadSid(buffer, returnedLength, bufferAddress, sidPointer);
+            var sid = ReadSid(buffer, returnedLength, bufferAddress, sidPointer, validateSid);
             groups[index] = new WindowsP1A2TokenGroup(sid, attributes);
         }
 
@@ -146,7 +149,8 @@ internal static class WindowsP1A2TokenBufferParser
         ReadOnlySpan<byte> buffer,
         int returnedLength,
         ulong bufferAddress,
-        ulong sidAddress)
+        ulong sidAddress,
+        Func<ulong, int, bool>? validateSid)
     {
         if (sidAddress < bufferAddress)
             throw Invalid("TOKEN_SID_POINTER_BEFORE_BUFFER");
@@ -175,6 +179,8 @@ internal static class WindowsP1A2TokenBufferParser
         }
 
         EnsureRange(sidOffset, sidLength, returnedLength, "TOKEN_SID_TRUNCATED");
+        if (validateSid is not null && !validateSid(sidAddress, sidLength))
+            throw Invalid("TOKEN_SID_NATIVE_VALIDATION_FAILED");
 
         ulong authority = 0;
         for (var index = 0; index < 6; index++)
