@@ -2652,3 +2652,65 @@ M2's latest recorded production SCM inventory reports `MysticOSSupervisor` NOT_I
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. This pass changed documentation only; no M2 SCM registration/configuration, service state, process, account, credential, directory, ACL, Trust artifact, journal, Job Object or production runtime was changed.
 
+### 8.53 M2 service SID policy and Broker client-authentication compatibility
+
+**Scope and source baseline**
+
+This is a source/design review for the approved M2 architecture. It does not report a live M2 SCM setting or process token. The production Supervisor was recorded NOT_INSTALLED in the 2027-01-01 M2 inventory; temporary qualification services were cleaned up. The approved production Supervisor identity remains `BUSADMIN\\pc`. The signing Broker remains a separate virtual service identity, `NT SERVICE\\MysticOSP1A2SigningBroker`.
+
+**Relevant source facts**
+
+1. `WindowsSupervisorServiceHost.ServiceMainAsync()` currently compares `WindowsIdentity.GetCurrent().Name` to `NT SERVICE\\MysticOSSupervisor`. This rejects the approved `BUSADMIN\\pc` target and must be migrated as part of the previously approved architecture change.
+2. `WindowsP1A2SigningBrokerServiceHost` runs as `NT SERVICE\\MysticOSP1A2SigningBroker`; `VerifyBrokerIdentity()` compares both the identity name and TokenUser SID to the Broker service SID. The Broker uses its own SID for the private-ciphertext custody ACL.
+3. The Broker creates its named pipe with a protected DACL granting ReadWrite only to the `MysticOSSupervisor` service SID.
+4. The current `AuthenticateSupervisorClient()` calls `pipe.RunAsClient()`, reads `WindowsIdentity.GetCurrent().User?.Value`, and compares that **TokenUser** SID directly with the Supervisor service SID.
+5. Under the approved `BUSADMIN\\pc` service logon, TokenUser is expected to identify the local account, not the service SID. Setting the Supervisor service SID type to UNRESTRICTED adds the service SID to the process token as an enabled group; it does not replace TokenUser. Therefore changing SCM service SID type alone cannot make the current Broker TokenUser comparison accept a `BUSADMIN\\pc` client. This is a concrete source-level authentication mismatch.
+6. The Broker must instead authenticate the connecting client by inspecting its impersonation token and requiring the exact Supervisor service SID in TokenGroups with an enabled, non-deny-only state, while separately validating the expected TokenUser account SID `BUSADMIN\\pc` (or a fixed configured SID derived from the approved M2 account). It must fail closed if either check fails. The client SID obtained from the impersonation token must not be confused with the process TokenUser SID.
+
+**Windows service SID semantics**
+
+Microsoft's `SERVICE_SID_INFO` definition distinguishes:
+- `SERVICE_SID_TYPE_NONE (0)`: no service SID is added to the service process token as a service group.
+- `SERVICE_SID_TYPE_UNRESTRICTED (1)`: the service SID is added to the process token with enabled-by-default and owner attributes.
+- `SERVICE_SID_TYPE_RESTRICTED (3)`: includes UNRESTRICTED and additionally places the service SID plus World, service logon and write-restricted SIDs in the restricted SID list. This changes access-check behavior and can deny access to resources unless the restricting-SID side of the access check is also satisfied.
+
+The service SID setting takes effect when the service process is next started. It is an SCM configuration property and must be read back with `QueryServiceConfig2(SERVICE_CONFIG_SERVICE_SID_INFO)`; it cannot be inferred from the service account name or from a DACL ACE. [Microsoft SERVICE_SID_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/ns-winsvc-service_sid_info)
+
+**Proposed minimal M2 policy for implementation review — not yet an SCM authorization**
+
+| Service | Approved logon identity | Proposed service SID type | Reason / condition |
+|---|---|---|---|
+| `MysticOSSupervisor` | `BUSADMIN\\pc` | `SERVICE_SID_TYPE_UNRESTRICTED (1)` | Required to make the Supervisor service SID available as an enabled token group for the Broker pipe DACL and client authorization. This does not change TokenUser; Broker authentication source must be corrected to inspect TokenGroups and independently bind TokenUser to `BUSADMIN\\pc`. |
+| `MysticOSP1A2SigningBroker` | `NT SERVICE\\MysticOSP1A2SigningBroker` | `SERVICE_SID_TYPE_NONE (0)` is the minimal candidate; verify during isolated SCM qualification | Broker SID is the virtual service account TokenUser used by current `VerifyBrokerIdentity()` and ciphertext DACL. No source evidence shows a requirement for a second service-SID group. Do not finalize this value until the exact account-token and DPAPI qualification are repeated with SCM readback. |
+
+`RESTRICTED (3)` is not selected for either service by this review. It introduces a restricted-SID access-check boundary that has not been qualified against the Broker pipe, DPAPI profile, key-custody file, Trust keyring, journal, Job Object, Node executable/bundle, or required IPC. It must not be used as a presumed stronger equivalent of UNRESTRICTED.
+
+**Required source corrections and deterministic tests before any SCM deployment**
+
+1. Replace the Broker's TokenUser-equals-SupervisorSid check with exact client-token validation: TokenUser equals the configured M2 `BUSADMIN\\pc` SID, and TokenGroups contains the exact `MysticOSSupervisor` service SID with enabled attributes. Reject deny-only, disabled, absent, unexpected or ambiguous identities.
+2. Keep the Broker server pipe DACL restricted to the exact Supervisor service SID. Do not add `BUSADMIN\\pc`, Users, Authenticated Users, Everyone, or broad principals as a shortcut.
+3. Migrate Supervisor startup identity validation to the approved account SID/name while retaining a separate check that the service SID is present and enabled in TokenGroups. Do not use TokenUser as a proxy for service SID membership.
+4. Add tests for the account SID and service SID as distinct token fields; positive acceptance of the exact M2 account plus enabled Supervisor service SID; and negative cases for missing/disabled/deny-only service SID, wrong TokenUser, wrong service SID, and unrelated local account.
+5. Qualify the Broker's own virtual-account TokenUser, profile/DPAPI CurrentUser behavior, and custody access independently from the Supervisor client token. Preserve the existing synthetic qualification evidence; do not overwrite or repurpose it.
+6. Only after source implementation and isolated deterministic tests pass, obtain separate authorization for an M2 non-production SCM qualification that reads back StartName and `SERVICE_SID_INFO`, captures TokenUser and TokenGroups, and verifies pipe access/authentication. Do not install/start production services or mutate production ACLs under this source-review step.
+
+**Evidence status**
+
+| Item | State |
+|---|---|
+| M2 approved Supervisor identity `BUSADMIN\\pc` | APPROVED DESIGN |
+| M2 Broker identity `NT SERVICE\\MysticOSP1A2SigningBroker` | APPROVED DESIGN / NON-PRODUCTION QUALIFIED IN SCOPED DPAPI + ED25519 TESTS |
+| Production Supervisor SCM configuration | NOT INSTALLED AT LATEST RECORDED INVENTORY |
+| Supervisor service SID type | NOT CONFIGURED / NOT MEASURED |
+| Broker production SCM service SID type | NOT CONFIGURED / NOT MEASURED |
+| Broker pipe DACL scoped to Supervisor service SID | SOURCE-VERIFIED |
+| Broker client currently compares TokenUser to Supervisor service SID | SOURCE-VERIFIED DEFECT FOR APPROVED BUSADMIN LOGON |
+| Corrected TokenGroups client authentication | NOT IMPLEMENTED |
+| M2 production token and pipe access qualification | NOT RUN |
+
+**Disposition**
+
+The minimal candidate for the Supervisor is `SERVICE_SID_TYPE_UNRESTRICTED`, because the Broker pipe is deliberately ACLed to the Supervisor service SID and the approved Supervisor TokenUser is `BUSADMIN\\pc`. However, the current Broker authenticates the wrong token field: it compares TokenUser to the service SID. This cannot be repaired by SCM configuration alone. Correct the Broker to validate TokenUser against the approved account SID and validate the service SID separately in enabled TokenGroups. The Broker's own `NONE` setting is only a minimal candidate pending exact SCM/token qualification, not an established production setting. Do not choose RESTRICTED without a full resource-access qualification.
+
+No source code, SCM configuration, service, process, account, credential, ACL, key, Trust artifact, journal, Job Object or production runtime was changed. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED; RB-01 remains FOUND — REVIEW_REQUIRED.
+
