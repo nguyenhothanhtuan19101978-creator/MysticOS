@@ -1704,3 +1704,40 @@ The Founder executor family currently contains success-shaped stubs, boolean-onl
 No inspected path establishes an authenticated Founder approval, B-04B approval consumption, durable execution receipt, or actual privileged recovery side effect. Bounded searches do not prove the absence of external/dynamic callers.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, executor registration, command bus, governance state, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.29 Founder command surfaces, SPA mount reality, and the active command-health path
+
+This pass resolves the alternate Founder UI candidates against the actual SPA composition root and traces the command button that is mounted by that root. It also corrects the dispatch-order description in §8.28.
+
+**Legacy direct-dispatch Founder Chamber**
+
+- `src/founder/FounderChamber.tsx` renders `src/founder/FounderCommandPanel.tsx`. The panel's four buttons directly call `runtimeCommandBus.dispatch()` for `REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, and `ACTIVATE_COMPANION`; there is no Founder kernel, authorization gate, or approval call in that component.
+- The bounded repository search found no importer or caller of `FounderChamber`. The registered `FounderSanctumScene` is a separate scene component and does not render `FounderChamber`. Thus this is a source-level bypass candidate if mounted, but not a demonstrated active SPA path.
+- If invoked, the bus dispatch order matters: `RuntimeCommandBus.dispatch()` calls `runtimeCommandRegistry.execute(command.type, payload)` **before** invoking its registered handlers. The four handlers are registered by the SPA's `registerCommands()` module and only append “requested” activity messages. The constructor-registered `CommandExecutor` handler then looks up the panel's random UUID `command.id` in the separate named-command registry and records `access_denied` / `Unknown command`. The denial does not undo the earlier activity-log append. Neither stage performs the named runtime mutation.
+- Therefore the direct panel bypasses Founder authorization structurally, but its currently registered command types only produce an activity log followed by a failed command-ID lookup; no privileged runtime operation was identified in these handlers.
+
+**Other Founder surfaces and lazy mount**
+
+- `src/components/founder-command/FounderCommandPanel.tsx` only constructs a `FounderCommandIntent` and calls optional `onCommandPrepared`. Its parent `FounderCommandSurface` renders it without the callback, so the intent is not forwarded to an execution path.
+- `src/ui/command-center/reality/mount/CommandCenterLiveSurfaceMount.tsx` mounts `MysticCommandCenterReality` and a Founder continuity surface. It is exposed through `CommandCenterLazySurface`, but bounded source search found no application caller of that lazy surface or the mount. Its render test is not proof of SPA production mounting.
+- The current `src/App.tsx` renders `MysticOSSpatialCompositionRoot`. That root conditionally injects `SpatialTempleShellSurface`; the latter mounts `MysticCommandSurface`. It does not mount `FounderChamber`, `CommandCenterLazySurface`, or the Founder continuity command surface.
+
+**Actually mounted command button**
+
+- The active `MysticCommandSurface` renders `CommandActionPanel`, whose “Activate” button sends a `RUNTIME_HEALTH_CHECK` intent to `CommandRuntimeBridge.execute()`.
+- `CommandRuntimeBridge` only constructs a `RuntimeProtocolRequest`, calls `RuntimeProtocolConstitutionGuard.evaluate()`, maps `ALLOWED` to feedback status `SUCCESS`, and appends that feedback to a local in-memory buffer. It contains no runtime executor or operation dispatch.
+- The inspected `RuntimeProtocolConstitutionGuard.evaluate()` unconditionally returns `status: "ALLOWED"` for every request; it does not inspect Founder identity, session, capability, action/resource scope, approval, policy revision, expiry, or replay. It emits a `CONSTITUTION_DECISION_EVIDENCE` event through `ConstitutionEvidenceEmitter`; this is an event projection, not an approval record or execution receipt.
+- Consequently, the mounted “Activate” control can display `SUCCESS` for a request that was merely unconditionally accepted by the protocol guard. It does not establish that a health check ran, a runtime changed, or Founder authority was exercised. The guard's own stated boundary excludes governance authorization and runtime execution.
+
+**Correction to §8.28 dispatch ordering**
+
+The bus's default `CommandExecutor` callback is registered in the `RuntimeCommandBus` constructor, but `dispatch()` first calls `runtimeCommandRegistry.execute()` and only then iterates registered callbacks. Accordingly, a matching runtime handler can append its activity log before the default executor rejects the UUID command ID. This sequencing is now stated explicitly above; the denial is not a rollback and must not be described as suppressing the preceding handler.
+
+**Disposition**
+
+No production Founder command UI path was demonstrated in the current SPA composition. The legacy direct-dispatch Founder panel is unmounted in the bounded source search and, even if invoked, its handlers only log requests before a separate UUID lookup denial. The actually mounted “Activate” action is a protocol-health request with an unconditional ALLOWED decision and SUCCESS-shaped feedback, not a health-check execution or Founder approval.
+
+No inspected path establishes authenticated Founder approval, B-04B approval consumption, durable execution receipt, or actual privileged recovery side effect. Bounded source searches do not prove the absence of external/dynamic callers.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, UI wiring, command handlers, governance state, capability, credential, ACL, or production configuration was changed.
