@@ -2763,3 +2763,32 @@ Write-Output 'P1A2_TOKEN_BUFFER_PARSER_TESTS=PASS'
 ```
 
 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. Do not perform service, account, credential, ACL, Trust or runtime changes as part of this parser gate.
+
+
+## M2 P1-A2 — pure token parser verification — 2027-01-02 12:02 +07:00
+
+- Machine: M2.
+- Repository root: `T:\\MysticOs Máy 2\\ui\\command-center`.
+- Main sync: `git pull --ff-only --quiet origin main` completed without error.
+- Harness project:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj`
+- Parser source:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2TokenBufferParser.cs`
+- Policy source:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2BrokerIdentityPolicy.cs`
+- Harness entrypoint:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/Program.cs`
+- Specification:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_BROKER_NATIVE_CLIENT_TOKEN_READER_SPEC.md`
+
+Operator terminal markers:
+`IDENTITY_POLICY_HARNESS=PASS`,
+`P1A2_BROKER_IDENTITY_POLICY_AND_TOKEN_PARSER_TESTS=PASS`,
+`P1A2_TOKEN_BUFFER_PARSER_TESTS=PASS`.
+
+**M2 status:** pure evaluator and parser harness PASS. This is not native-reader, Broker integration,
+service runtime or production acceptance evidence.
+
+**Next:** implement the injectable native token acquisition/validation adapter and deterministic
+native API seam/ownership tests. Do not integrate it into the Broker host yet. Preserve the
+existing Pipe DACL and all machine identity, service, credential, Trust and ACL state.
