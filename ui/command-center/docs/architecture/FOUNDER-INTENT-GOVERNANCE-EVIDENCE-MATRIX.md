@@ -2843,3 +2843,46 @@ After the pure evaluator and harness pass on M2:
 
 **Disposition:** contract defined; implementation and tests NOT IMPLEMENTED. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED; RB-01 remains FOUND — REVIEW_REQUIRED.
 
+### 8.56 Pure Broker identity evaluator and deterministic harness — source added, execution pending
+
+**Source additions committed to `main`:**
+
+- `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2BrokerIdentityPolicy.cs`
+  - Pure evaluator; no Windows API calls, SCM lookup, account-name resolution, environment access, or process-token access.
+  - Accepts separate TokenUser SID, configured expected account SID, expected Supervisor service SID, and normalized TokenGroups records.
+  - Validates canonical SID syntax, bounds the group collection at 2,048 entries, requires exact TokenUser match, and requires exactly one matching Supervisor service SID entry with ENABLED set and USE_FOR_DENY_ONLY clear.
+  - Returns stable failure codes for malformed inputs, TokenUser mismatch, missing/duplicate/disabled/deny-only service group, or acceptance.
+- `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj`
+  - Minimal .NET 8 executable test harness, outside the production project tree.
+  - Links only the evaluator source; it does not add test entrypoints to the production executable.
+- `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/Program.cs`
+  - Eleven deterministic positive/negative assertions covering acceptance, wrong account, missing/wrong service group, disabled group, deny-only group, duplicate/conflicting entries, malformed SID input, and null group collection.
+  - Uses synthetic SID values only; no M2 account SID is embedded.
+
+**Commits:**
+
+- Evaluator: `721a0148ef64e0019ae317787044c0d6fc4f523e`
+- Test project: `e4fc4653ec051becc16eb2b26a2898604d190d06`
+- Harness: `d7297e276c773e0a70c43acda4cbcd9797fd171a`
+
+All three paths were fetched back from `main`; source contents match the committed additions.
+
+**Verification not yet performed:** no local .NET execution or Release build result is available in this pass. The harness is source-present, not test-PASS. The evaluator is not yet called by `AuthenticateSupervisorClient()`; no native TokenUser/TokenGroups reader exists yet. No production authentication behavior has changed.
+
+**Required M2 commands:**
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$root = 'ui/command-center/tools/mystic-lottery-evidence-capture'
+dotnet run --project "$root/windows-supervisor.tests/MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj" -c Release --no-restore
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Write-Output 'P1A2_IDENTITY_POLICY_TESTS=PASS'
+dotnet build "$root/windows-supervisor/MysticOS.WindowsSupervisor.csproj" -c Release --no-restore
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Write-Output 'P1A2_SUPERVISOR_RELEASE_BUILD=PASS'
+```
+
+Run from the repository root on M2 after restore assets are available. If the test project has no assets file, rerun the same test command without `--no-restore`; this does not modify machine runtime configuration.
+
+**Boundary:** no native token reader, Broker integration, Supervisor startup migration, Worker launch migration, SCM change, service start, account/credential/ACL/pipe/key/Trust/journal/Job Object change, or production runtime action was performed. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED; RB-01 remains FOUND — REVIEW_REQUIRED.
+
