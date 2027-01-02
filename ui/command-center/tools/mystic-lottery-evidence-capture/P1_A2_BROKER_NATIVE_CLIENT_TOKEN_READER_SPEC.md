@@ -1,7 +1,7 @@
 # P1-A2 Broker Native Client Token Reader — Specification (§8.57)
 
 Date: 2027-01-02  
-Status: **PURE BUFFER PARSER IMPLEMENTED AND M2 HARNESS PASS — NATIVE READER NOT IMPLEMENTED**  
+Status: **PURE BUFFER PARSER M2 PASS — NATIVE READER AND SEAM TESTS IMPLEMENTED — M2 TEST PENDING**  
 Machine context: M2 source/worktree; do not transfer historical M1 runtime evidence.
 
 ## 1. Purpose and security decision
@@ -254,3 +254,31 @@ Next bounded implementation step: add the injectable native token acquisition/va
 adapter and deterministic native-API seam tests. Keep it separate from
 `WindowsP1A2SigningBrokerServiceHost.AuthenticateSupervisorClient`; Broker integration
 remains gated by the separate approval boundary in section 10.
+
+
+## 14. Native token reader implementation checkpoint — 2027-01-02
+
+New source and test paths on `main`:
+
+- `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2ClientTokenReader.cs`
+  - Injectable `IWindowsP1A2TokenNativeApi` seam.
+  - Opens only the current thread impersonation token with `TOKEN_QUERY` and `OpenAsSelf=true`.
+  - Owns the token through a `SafeHandle` wrapper and owns each information buffer through deterministic disposal.
+  - Requires TokenType=Impersonation and impersonation level SecurityImpersonation or SecurityDelegation.
+  - Performs bounded two-call `GetTokenInformation` queries for TokenType, TokenImpersonationLevel, TokenUser and TokenGroups.
+  - Uses runtime `Marshal.SizeOf` / `Marshal.OffsetOf` metadata to reject unsupported native structure layouts.
+  - Calls `IsValidSid` and `GetLengthSid` only after the parser has established that the SID pointer and complete SID range lie inside the returned native buffer.
+  - Returns a normalized snapshot only; it does not call the policy evaluator or authorize a client.
+- `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/WindowsP1A2ClientTokenReaderTests.cs`
+  - Fake native API tests for successful acquisition and one-time token disposal, OpenThreadToken failure/no fallback, primary-token rejection, identification-level rejection, TokenGroups query failure and native SID validation failure.
+- Existing harness project now links the reader and runs the seam tests:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj`
+- Existing harness entrypoint:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/Program.cs`
+
+The parser now accepts an optional native SID-validation callback. The callback is invoked only after structural SID bounds and length have been validated; platform-independent parser tests continue to use the default no-callback path.
+
+**Not yet verified:** compile and execute the expanded harness on M2. Expected additional marker:
+`P1A2_NATIVE_TOKEN_READER_SEAM_TESTS=PASS`.
+
+**Explicitly not done:** no Broker host integration, no `RunAsClient` wiring, no Pipe DACL changes, no service/account/credential/Trust/ACL/runtime changes. The native reader is not production-qualified. The parser's 2048 group ceiling remains intentionally stricter than the draft 4096 ceiling and matches the existing pure policy evaluator.
