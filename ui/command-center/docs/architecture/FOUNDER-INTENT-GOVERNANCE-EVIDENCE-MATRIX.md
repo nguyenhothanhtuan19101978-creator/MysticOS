@@ -2604,3 +2604,51 @@ The repository provides a service dispatcher/runtime host but no SCM installer o
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, SCM configuration, service SID type, service state, process, Job Object, journal, account, credential, directory, ACL, registry or production configuration was changed.
 
+### 8.52 M2 SCM and service-identity inventory: production service absent, qualification registrations temporary
+
+This pass corrects the machine scope of the preceding SCM analysis. It uses M2-only path registry and handoff evidence plus current repository source. M1's installed service, image path, service account state, journal provisioning and ACL evidence are not applied to M2.
+
+**M2 production SCM state**
+
+- The M2-only read-only prerequisite inventory dated 2027-01-01 recorded `MysticOSSupervisor service=NOT_INSTALLED`, `WORKER_ACCOUNT=ABSENT`, `C:\ProgramData\MysticOS\Supervisor=ABSENT`, the Worker credential file ABSENT, and the deployment Trust directory/artifacts ABSENT. The inventory also recorded `WORKER_TOKEN_ACCESSCHECK=NOT_RUN`, `USER32_RUNTIME=NOT_RUN`, and `CHILD_CREATED=NO`.
+- The M2 Path Registry explicitly records that no installed M2 `MysticOSSupervisor` image path is known because the read-only SCM inventory reported NOT_INSTALLED. The M1 executable path is explicitly classified as not an M2 path.
+- Therefore, at the recorded M2 inventory checkpoint there was no installed production `MysticOSSupervisor` service whose current account, start mode, state, binary path or `SERVICE_SID_INFO` value could be queried. The correct state for each of those production SCM fields is NOT_APPLICABLE_AT_THAT_CHECKPOINT / NO_INSTALLED_SERVICE, not M1's historical values and not an assumed default.
+- The later M2 non-production identity-boundary qualification used temporary SCM service registrations for the exact virtual service identities. Its evidence reports the temporary Supervisor service ran as `NT SERVICE\\MysticOSSupervisor`, passed its scoped synthetic-ciphertext checks, reached STOPPED, and that the temporary registrations were cleaned up. This is qualification evidence only; it does not establish a persistent production service or its current SCM configuration. The qualification record does not provide an authoritative `QueryServiceConfig2(SERVICE_CONFIG_SERVICE_SID_INFO)` readback for a retained production service.
+- M2's temporary qualification service SID is the service SID derived from the temporary service name for that test. Its successful identity-boundary result does not establish a configured production service SID type, nor does it establish the token groups or default DACL of a future `BUSADMIN\\pc` production service.
+
+**Repository source and approved target**
+
+- The current native source exposes service runtime dispatch through `Program.cs` and `StartServiceCtrlDispatcherW`, but the inspected project has no SCM installer/configurator or `CreateServiceW`, `ChangeServiceConfig2W`, `QueryServiceConfig2W`, or `SERVICE_CONFIG_SERVICE_SID_INFO` implementation.
+- The native ServiceMain still requires `WindowsIdentity.GetCurrent().Name == NT SERVICE\\MysticOSSupervisor`, acquires the legacy restricted Worker primary token, and uses the legacy Worker launch/channel composition. That source state is not the approved M2 target.
+- The approved M2 architecture decision recorded in the handoff selects `BUSADMIN\\pc` as the Supervisor service logon identity and the Node Worker as its child under the same account context. This is a design decision, not an installed M2 SCM state. It has not been enacted by this audit.
+- The approved target therefore still requires an explicit implementation decision for the service SID type, followed by a separately approved SCM deployment and a readback of the actual service configuration/token. Do not assume `NONE`, `UNRESTRICTED` or `RESTRICTED`; do not carry forward a value from the temporary qualification service or M1.
+
+**M2 evidence matrix**
+
+| Question | M2 evidence | State |
+|---|---|---|
+| Was a production `MysticOSSupervisor` installed at the 2027-01-01 inventory checkpoint? | M2-only read-only inventory reports NOT_INSTALLED. | CONFIRMED ABSENT AT CHECKPOINT |
+| Is an M2 production service image path recorded? | M2 Path Registry explicitly says NO PATH RECORDED. | NOT INSTALLED / NO PATH |
+| What was the production service account/start mode/state? | No production service existed at that checkpoint to query. | NOT APPLICABLE |
+| What was the production service SID type? | No installed production service and no authoritative retained-service `SERVICE_SID_INFO` readback. | NOT APPLICABLE / UNKNOWN FOR FUTURE DEPLOYMENT |
+| Did a temporary M2 qualification Supervisor service run? | Yes; the non-production identity qualification reports the virtual service identity and scoped PASS markers. | QUALIFICATION-ONLY PASS |
+| Are those temporary SCM registrations still installed? | Qualification/handoff records report cleanup. | CLEANED UP PER RECORDED EVIDENCE |
+| Is `BUSADMIN\\pc` the approved target identity? | Explicit architecture decision in the M2 handoff. | APPROVED DESIGN |
+| Is production `BUSADMIN\\pc` service configured now? | No M2 production service installation/configuration evidence. | NOT CONFIGURED / NOT ESTABLISHED |
+| Does repository source support the approved target unchanged? | ServiceMain still requires old service TokenUser and restricted Worker token. | SOURCE MISMATCH |
+| Is the target service token / Node child token available for readback? | No production service or target child was created. | NOT AVAILABLE / NOT TESTED |
+
+**Safe next M2 verification boundary**
+
+1. Do not query M1, use M1 paths, or interpret M1 SCM output as M2 evidence. Keep the 2027-01-01 M2 inventory and the temporary qualification registration evidence as separate records.
+2. If a fresh M2 state check is needed, use read-only SCM enumeration and exact-name lookup only; report `MysticOSSupervisor` presence, service state, start mode, service account and binary path if a persistent service exists. Because the latest recorded M2 production inventory says NOT_INSTALLED, do not invent an image path or invoke the service.
+3. Query `QueryServiceConfig2(SERVICE_CONFIG_SERVICE_SID_INFO)` only for an actually installed, persistent M2 service. If the service is absent, report that the field is not applicable rather than fabricating a default SID type.
+4. Do not create a temporary service merely to obtain a service SID/token. The earlier temporary identity-boundary qualification is already bounded and cleaned up; it does not authorize another registration or process launch.
+5. Keep the approved `BUSADMIN\\pc` target as design-only until source migration, service SID policy, account prerequisites, deployment Trust/custody, journal/Job security and all separate approvals are resolved. No service install/start, account provisioning, credential creation, ACL modification, Trust provisioning or child launch is authorized by this audit.
+
+**Disposition**
+
+M2's latest recorded production SCM inventory reports `MysticOSSupervisor` NOT_INSTALLED and no installed image path. M2 did run a separate temporary non-production Supervisor identity qualification, whose registrations are recorded as cleaned up; that result does not constitute a persistent production service or a service-SID-type readback. The approved production identity is `BUSADMIN\\pc`, but it remains design-only. Current source still implements the superseded service-SID TokenUser / restricted Worker-token architecture. Thus M2 has no production service SID type or target process token to inspect at this checkpoint, and P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. This pass changed documentation only; no M2 SCM registration/configuration, service state, process, account, credential, directory, ACL, Trust artifact, journal, Job Object or production runtime was changed.
+
