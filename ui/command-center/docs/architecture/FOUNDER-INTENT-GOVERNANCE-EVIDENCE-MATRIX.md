@@ -1995,3 +1995,37 @@ This pass traces the independent `FounderCommandExecutionGateway` / `FounderComm
 - Before this branch can be used for real execution, the authority label must be replaced by a trusted authenticated session and action/resource/change-set-bound approval consumed at the execution boundary; the gateway must call a real executor and propagate its verified result; lifecycle receipts must be emitted only from independently confirmed dispatch/completion outcomes; and audit evidence must be durably bound to the exact operation.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime source, Founder authorization engine, execution gateway, lifecycle adapter, receipt, executor bridge, audit layer, capability, approval service, credential, ACL, or production configuration was changed.
+
+### 8.38 Founder intent genesis, routing, and execution authorization gate
+
+This pass traces the command-genesis branch from intent input through validation, routing, authorization, request construction, and the separate executor-invocation subsystem. The key finding is that the named authorization gate validates identifier/enum shape only; it neither authenticates a Founder nor binds the selected executor target to the command's authority level.
+
+**Genesis, provenance, and validation**
+
+- `FounderIntentCommandGenesis.create(input)` creates a random command ID and copies `founderId`, `intent`, and `authorityLevel` directly from the caller. It sets `createdAt` from local `Date.now()`; it does not validate the identity, resolve an authenticated session, verify issuer provenance, or consult an approval service.
+- The `FounderCommandGenesis` data shape contains `commandId`, `issuedBy`, `intent`, `authorityLevel`, and `createdAt`; none is cryptographically or server-side bound by the genesis factory. Its `authorityLevel` field is a free string at the command interface boundary.
+- `FounderCommandValidation.validate()` checks only that `commandId`, `issuedBy`, and `intent` are truthy. It does not validate authority level, timestamp, Founder session, signature, approval, action/resource scope, policy revision, expiry, or replay. Bounded source search found no caller of this validator or of `FounderIntentCommandGenesis.create()`.
+- A separate `FounderIntentBridge.createCommand()` produces a different `FounderCommand` shape from the authority submodule. It copies a caller-provided `founderId`, copies intent, and hard-codes `authorityLevel: "STRATEGIC"`. It does not authenticate the ID or approve the intent. No direct caller was located. This shell bridge is not wired to the `FounderCommandGenesis` type or the gates below.
+
+**Routing and authorization**
+
+- `FounderCommandRoutingGate.route(command)` selects `THANH_LONG_DUONG` only when `authorityLevel === "STRATEGIC"`; every other string selects `THANH_PHUNG_DUONG`. The route copies the command ID and creates a local timestamp. Routing is a deterministic label-to-target mapping, not an approval decision.
+- `FounderCommandExecutionAuthorizationGate.authorize(command, route)` checks only that command ID equals route command ID and that authority level is either `STRATEGIC` or `OPERATIONAL`. It does not check a Founder identity/session, `issuedBy`, intent, timestamp, approval record, signed action/resource binding, policy revision, expiry, replay, or capability.
+- The gate also does not validate that `route.target` corresponds to the authority level. A same-ID route can target `THANH_PHUNG_DUONG` for a STRATEGIC command, or `THANH_LONG_DUONG` for an OPERATIONAL command, and still satisfy the checks. It returns `authorized: true` with the reason `Execution authorization approved`; the reason is a locally constructed string, not evidence of an approval decision.
+- Bounded source searches found no caller of `FounderCommandRoutingGate.route()` or `FounderCommandExecutionAuthorizationGate.authorize()`. There is no observed production composition connecting genesis → validation → routing → authorization.
+
+**Request bridge and executor invocation are separate, unconnected paths**
+
+- `FounderCommandExecutorBridge.dispatch(command, route)` only copies command ID, route target, intent, and a local timestamp into an `ExecutorRequest`. It does not resolve or invoke an executor. No direct caller of this method was located.
+- The returned request shape (`commandId`, `executor`, `intent`, `timestamp`) is not itself a `FounderExecutorExecutionContext`; no inspected adapter maps the authorized command/route into that context and invokes `FounderExecutorInvocationBridge`.
+- Separately, `FounderExecutorInvocationBridge.invoke(context, request)` calls `FounderExecutorGovernanceGuard.validate()`, resolves the executor by `context.executorId`, and calls `executor.execute(request)`. The guard checks only non-empty `context.commandId` and `context.executorId`; it does not bind those values to the request, verify the command's authority level, authenticate the Founder, or check approval/scope/session/policy/expiry/replay. Bounded source search found no production caller of `invoke()`.
+- `FounderExecutorBootstrap.initialize()` registers the strategic and operational executor stubs in an in-memory registry. Its only located caller is `FounderRuntimeBootstrap.initialize()`; bounded search found no caller of that runtime bootstrap from the SPA. The registrations are therefore not established as part of observed application startup.
+- Both executor implementations return `executed: true`, the supplied command ID, and a fixed completion message. They do not mutate a domain object, invoke a runtime operation, launch a process/service, or persist a result. Even a direct invocation of these stubs would not establish completion of the named intent.
+
+**Reachability and disposition**
+
+- The genesis factory, validator, router, execution authorization gate, request bridge, and executor invocation bridge are callable source primitives, but no production call chain from Founder input to an operation was located. Search absence is bounded evidence; external/dynamic callers remain UNKNOWN.
+- The authorization gate's `authorized: true` result is not a Founder approval; the route target is not action-bound authority; and the executor request is not an invocation receipt. The separate executor bridge and in-memory registry do not close these gaps.
+- A usable path requires a trusted live Founder session, validated issuer provenance, a B-04B approval bound to the exact action/resource/change set and policy revision, consume-once enforcement at the actual invocation boundary, verified route/target binding, a real operation executor, and a durable operation receipt independently tied to the executed operation.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime source, intent factory, shell bridge, validator, routing gate, authorization gate, executor bridge, invocation bridge, executor, registry, identity, capability, approval service, credential, ACL, or production configuration was changed.
