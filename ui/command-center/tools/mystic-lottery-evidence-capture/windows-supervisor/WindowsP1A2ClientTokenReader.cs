@@ -7,8 +7,8 @@ namespace MysticOS.WindowsSupervisor;
 internal interface IWindowsP1A2TokenNativeApi
 {
     IntPtr GetCurrentThread();
-    bool OpenThreadToken(IntPtr threadHandle, uint desiredAccess, bool openAsSelf, out IntPtr tokenHandle);
-    bool GetTokenInformation(IntPtr tokenHandle, int informationClass, IntPtr buffer, int bufferLength, out int returnLength);
+    bool OpenThreadToken(IntPtr threadHandle, uint desiredAccess, bool openAsSelf, out IntPtr tokenHandle, out int lastError);
+    bool GetTokenInformation(IntPtr tokenHandle, int informationClass, IntPtr buffer, int bufferLength, out int returnLength, out int lastError);
     bool IsValidSid(IntPtr sid);
     uint GetLengthSid(IntPtr sid);
     bool CloseHandle(IntPtr handle);
@@ -47,12 +47,12 @@ internal sealed class WindowsP1A2ClientTokenReader
         if (thread == IntPtr.Zero || thread == new IntPtr(-1))
             throw Reject("CLIENT_THREAD_HANDLE_INVALID");
 
-        if (!native.OpenThreadToken(thread, TokenQuery, openAsSelf: true, out var rawToken) ||
+        if (!native.OpenThreadToken(thread, TokenQuery, openAsSelf: true, out var rawToken, out var openError) ||
             rawToken == IntPtr.Zero || rawToken == new IntPtr(-1))
         {
             if (rawToken != IntPtr.Zero && rawToken != new IntPtr(-1))
                 _ = native.CloseHandle(rawToken);
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "P1A2_OPEN_THREAD_TOKEN_FAILED");
+            throw new Win32Exception(openError, "P1A2_OPEN_THREAD_TOKEN_FAILED");
         }
 
         using var token = new OwnedTokenHandle(rawToken, native);
@@ -106,8 +106,7 @@ internal sealed class WindowsP1A2ClientTokenReader
     private NativeBuffer ReadInformation(OwnedTokenHandle token, int informationClass, string label)
     {
         _ = native.GetTokenInformation(token.DangerousGetHandle(), informationClass,
-            IntPtr.Zero, 0, out var requiredLength);
-        var sizeError = Marshal.GetLastWin32Error();
+            IntPtr.Zero, 0, out var requiredLength, out var sizeError);
         if (requiredLength <= 0 || requiredLength > MaximumInformationLength ||
             sizeError != ErrorInsufficientBuffer)
             throw new Win32Exception(sizeError, label + "_SIZE_QUERY_FAILED");
@@ -116,8 +115,8 @@ internal sealed class WindowsP1A2ClientTokenReader
         try
         {
             if (!native.GetTokenInformation(token.DangerousGetHandle(), informationClass,
-                    pointer, requiredLength, out var returnedLength))
-                throw new Win32Exception(Marshal.GetLastWin32Error(), label + "_QUERY_FAILED");
+                    pointer, requiredLength, out var returnedLength, out var queryError))
+                throw new Win32Exception(queryError, label + "_QUERY_FAILED");
             if (returnedLength <= 0 || returnedLength > requiredLength ||
                 returnedLength < sizeof(uint))
                 throw Reject(label + "_RETURNED_LENGTH_INVALID");
@@ -182,12 +181,22 @@ internal sealed class WindowsP1A2TokenNativeApi : IWindowsP1A2TokenNativeApi
 
     public IntPtr GetCurrentThread() => Native.GetCurrentThread();
 
-    public bool OpenThreadToken(IntPtr threadHandle, uint desiredAccess, bool openAsSelf, out IntPtr tokenHandle) =>
-        Native.OpenThreadToken(threadHandle, desiredAccess, openAsSelf, out tokenHandle);
+    public bool OpenThreadToken(IntPtr threadHandle, uint desiredAccess, bool openAsSelf, out IntPtr tokenHandle, out int lastError)
+    {
+        var success = Native.OpenThreadToken(threadHandle, desiredAccess, openAsSelf, out tokenHandle);
+        lastError = success ? 0 : Marshal.GetLastWin32Error();
+        return success;
+    }
 
     public bool GetTokenInformation(
-        IntPtr tokenHandle, int informationClass, IntPtr buffer, int bufferLength, out int returnLength) =>
-        Native.GetTokenInformation(tokenHandle, informationClass, buffer, bufferLength, out returnLength);
+        IntPtr tokenHandle, int informationClass, IntPtr buffer, int bufferLength,
+        out int returnLength, out int lastError)
+    {
+        var success = Native.GetTokenInformation(
+            tokenHandle, informationClass, buffer, bufferLength, out returnLength);
+        lastError = success ? 0 : Marshal.GetLastWin32Error();
+        return success;
+    }
 
     public bool IsValidSid(IntPtr sid) => Native.IsValidSid(sid);
 
