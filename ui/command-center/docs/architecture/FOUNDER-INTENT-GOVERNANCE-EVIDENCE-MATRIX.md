@@ -2029,3 +2029,35 @@ This pass traces the command-genesis branch from intent input through validation
 - A usable path requires a trusted live Founder session, validated issuer provenance, a B-04B approval bound to the exact action/resource/change set and policy revision, consume-once enforcement at the actual invocation boundary, verified route/target binding, a real operation executor, and a durable operation receipt independently tied to the executed operation.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime source, intent factory, shell bridge, validator, routing gate, authorization gate, executor bridge, invocation bridge, executor, registry, identity, capability, approval service, credential, ACL, or production configuration was changed.
+
+### 8.39 AuthorityGuard and FounderCommandAuthorization: caller-supplied verification, no approval binding
+
+This pass audits the separate authority-layer chain `AuthorityGuard.verify()` → `FounderCommandAuthorization.authorize()` → `FounderCommandExecutionGate.check()` → `FounderRuntimeCommandGateway.execute()`, and compares its input types with the repository's distinct Founder identity/session subsystem.
+
+**AuthorityGuard and command authorization semantics**
+
+- `FounderIdentity` in `src/core/founder/authority/FounderIdentity.ts` is a plain object contract containing `id`, literal title `Founder`, literal authority level `SUPREME`, and a boolean `verified`. `FounderPermission` contains a permission-level enum and a `permissions: string[]` list.
+- `AuthorityGuard.verify(founder, permission)` accepts when `founder.verified` is truthy and `permission.level` is non-empty. It does not resolve the identity, verify who created the object, inspect a session/token, re-check credential or registry state, validate the permission list, or bind permission to the requested command. The returned reason `Founder authority verified` is based solely on those two object fields.
+- `FounderCommandAuthorization.authorize(command, founder, permission)` calls that guard, then checks only `command.issuedBy === founder.id`. It does not compare `command.authorityLevel` or command type/intent to `permission.level`, and does not inspect `permission.permissions[]`. Its `approved: true` is therefore a local authorization boolean, not a record of Founder approval for a particular action.
+- `FounderCommandExecutionGate.check()` is a thin wrapper that copies `approved` to `allowed`. It adds no new verification. Bounded repository search found no caller beyond `FounderRuntimeCommandGateway.execute()`.
+- `FounderRuntimeCommandGateway.execute()` accepts command, Founder identity, and permission as ordinary caller-supplied arguments. Bounded current-main search found no source caller of this gateway. It does not receive a session token, `FounderAuthenticatedSession`, identity resolver, approval record, action/resource digest, policy revision, or consume-once service.
+
+**The real Founder Auth identity/session subsystem is separate from this authority object model**
+
+- The server-side `FounderAuthenticationSessionService` has a materially stronger identity path: login authenticates the provisioned credential, rechecks the credential binding, requires the configured identity resolver to return the same active, verified FOUNDER identity, and `resolve(token)` revalidates credential binding and registry status before returning the Founder/session IDs and timestamps. The service can use an injected session store; absent that option it defaults to an in-process `Map`.
+- The read-only SQLite identity resolver checks the supported registry schema, validates the identity ID, verifies the identity audit hash chain, and returns only an active, verified FOUNDER identity. The HTTP handler exposes login/session/logout and the configured Zalo service step-up path; it does not expose an action approval/command execution endpoint in the inspected handler.
+- This server-side session result (`FounderAuthenticatedSession`: `founderId`, `sessionId`, authentication/activity timestamps) is not the same type as `src/core/founder/authority/FounderIdentity`. The browser-side `IdentityContext` from `FounderIdentityBootstrap` is also a distinct type; that bootstrap reads the mutable in-memory `IdentityService` default and assigns `verified: true` locally. Neither shape is passed to `AuthorityGuard` by an observed adapter.
+- No inspected code adapts a live `FounderAuthenticatedSession` plus registry-backed identity into a trusted authority-layer object, or injects the auth session resolver into `AuthorityGuard`/the command gateway. Therefore the existence of the stronger Auth subsystem does not establish that this legacy authority chain consumes its guarantees.
+
+**Dispatch and evidence remain synthetic**
+
+- On an allowed result, the runtime gateway adapts the command, then `FounderRuntimeCommandContractFactory.create()` unconditionally sets `verified: true`. `FounderRuntimeCommandDispatcher.dispatch()` checks only that boolean and returns `dispatched: true`; it does not invoke a runtime bus, operation handler, executor, process, service, or machine action.
+- `FounderRuntimeCommandAuditLink.createAudit()` maps that dispatch boolean to the local result label `APPROVED`. The label is derived from a synthetic dispatch DTO, not from an approval artifact or confirmed operation. `FounderRuntimeGovernanceEvidenceLedger` is an instance-local in-memory array; no authoritative approval-consumption or durable operation receipt is established by this path.
+- The full bounded call chain is therefore constructible in-process but not demonstrated as a production call path: caller-provided identity/permission → boolean authority checks → issuer-ID equality → hard-coded `verified: true` contract → dispatch-shaped result → derived APPROVED audit label. It does not establish authenticated Founder authorization of an exact action or execution of that action.
+
+**Disposition**
+
+- `AuthorityGuard` is a shape/flag gate, not an authentication boundary. `FounderCommandAuthorization` adds issuer-ID equality but still does not authorize the exact command through explicit approval. The stronger SQLite-backed Auth/session subsystem is not wired into this command authority layer.
+- To close this gap, the command boundary must consume the live server-authenticated session and active registry identity, validate the exact action/resource/change-set/policy binding, require and consume a B-04B approval at the actual operation boundary, and issue success/audit evidence only from independently verified operation outcomes.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime source, identity/session service, authority guard, command authorization, gateway, dispatcher, permission, capability, approval service, credential, ACL, or production configuration was changed.
