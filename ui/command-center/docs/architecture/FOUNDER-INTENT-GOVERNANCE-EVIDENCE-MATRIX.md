@@ -1741,3 +1741,36 @@ No production Founder command UI path was demonstrated in the current SPA compos
 No inspected path establishes authenticated Founder approval, B-04B approval consumption, durable execution receipt, or actual privileged recovery side effect. Bounded source searches do not prove the absence of external/dynamic callers.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, UI wiring, command handlers, governance state, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.30 Runtime Protocol ALLOWED evidence consumers and the healing execution order
+
+This pass traces the unconditional Constitution decision into the Runtime Protocol service, its evidence/read-model adapters, and the Runtime Healing consumer. The key distinction is between a protocol status/evidence event and the separate enforcement that guards the in-memory restart operation.
+
+**Constitution decision and event consumers**
+
+- `RuntimeProtocolConstitutionGuard.evaluate()` constructs `ALLOWED` for every request, emits `CONSTITUTION_DECISION_EVIDENCE`, and does not inspect request context, identity, session, capability, action/resource scope, approval, policy revision, expiry, or replay.
+- The emitter publishes the event to `runtimeEventStore`. Bounded exact-string search found the emitter as the only source producer of `CONSTITUTION_DECISION_EVIDENCE` and no consumer filtering/subscribing to that event type. `RuntimeEventStore` is an in-memory array (capped at 200) with synchronous listeners; no persistence or authorization semantics are present.
+- `RuntimeProtocolService.transition()` independently invokes the same guard, rejects only a `DENIED` status, advances the protocol FSM, and stores an in-memory `RuntimeProtocolEvidence` record whose payload copies the guard status/reason. Its validator checks only non-empty request ID/operation/source and context trace/operation IDs. The FSM checks allowed state pairs, not authorization evidence.
+- The evidence read chain (`RuntimeProtocolEvidenceSurface`, Awareness Adapter, Constitution Bridge, Governance Observation, Governance Surface, Integration Contract) transforms protocol evidence counts/latest timestamps into strings such as `OBSERVED`, `EVIDENCE_AVAILABLE`, or `NO_EVIDENCE`. The inspected contracts explicitly exclude execution, approval, mutation, and governance decision logic. No consumer in this chain converts the protocol status into an execution permission.
+- `DefaultConstitutionRuntimeBridge.getState()` separately maps the same unconditional guard result to `CONSTITUTION_ALLOWED`; bounded search found its use in `TempleRuntimeStateSource`, a UI state projection, not an executor.
+- `RuntimeDashboard` and `ConstitutionEvidencePanel` display static, hard-coded sample evidence. They are not subscribers to the emitted event and do not prove a live decision or approval.
+- The separate `ConstitutionEvidenceStore` is an in-memory append-only array with a different `ALLOW | DENY` contract. No inspected path connects it to `ConstitutionEvidenceEmitter` or B-04B approval/consumption.
+
+**Runtime Healing consumer: protocol state is post-execution bookkeeping**
+
+- `RuntimeHealingManager.heal()` creates a request/context and performs only the initial `REQUESTED -> VALIDATING` transition before calling `RuntimeSelfHealingEngine.heal(reports)`.
+- The actual self-healing operation is awaited **before** the manager records `VALIDATING -> AUTHORIZED -> APPROVED -> EXECUTING -> VERIFYING -> COMPLETED -> OBSERVED`. Those later protocol transitions are therefore post-operation bookkeeping, not a precondition or approval gate. Each transition invokes the same unconditional Constitution guard.
+- The autonomous loop's separate `RuntimeHealingGovernanceGate` delegates to `GovernanceRuleEngine`. The rule engine returns `ALLOW` when no registered rule blocks the request (`DEFAULT_ALLOW`). The loop aggregates any one ALLOW across decisions and calls `RuntimeHealingManager.heal()` without binding that aggregate decision to a specific failure ID, resource, change set, policy revision, Founder session, or B-04B approval.
+- There is nevertheless a distinct enforcement check inside `RuntimeSelfHealingEngine.recover()` for `RESTART`: it calls `SecurityEnforcementChain.enforce()` with the current `SecurityContext`, capability `MACHINE_INTERVENTION`, and the failure ID as resource. If denied, the restart is skipped. This check is not the Runtime Protocol guard and is not a B-04B approval consumer; the prior audit established that ordinary Founder context lacks MACHINE_INTERVENTION and the legacy Governance Decision Service cannot produce APPROVED.
+- If the separate enforcement chain permits the operation and a matching `RuntimeInstance` exists, `RuntimeRegistry.restart()` calls that object's `stop()` and `start()` methods in-process. This is a real in-memory runtime lifecycle side effect, but not Windows SCM control, OS process launch/restart, or a production Supervisor operation. LOW severity maps to IGNORE; MEDIUM/HIGH/CRITICAL map to RESTART.
+- `RuntimeHealingManager` then emits `RUNTIME_HEALING_EXECUTION` after the engine returns. The event message claims execution through protocol even though protocol authorization/approval states were recorded after the engine call; the event payload is the engine report, not a signed durable execution receipt.
+
+**Production reachability and disposition**
+
+- The prior bounded composition audit found `RuntimeHealingKernelService` absent from `src/core/kernel/Bootstrap.ts` registrations. Its `executeCycle()` checks a running flag, but `RuntimeHealingCommandService.analyze()/execute()` call `loop.run()` directly and bypass that running-state check.
+- The prior bounded caller audit found the service factory used only by an architecture integration test, with no production Kernel registration/composition caller identified. Thus the in-process restart path exists in source but is not demonstrated as reachable from the observed production SPA composition. This does not establish global absence of external/dynamic callers.
+- No inspected consumer of `CONSTITUTION_DECISION_EVIDENCE` upgrades the unconditional `ALLOWED` status into an approval or direct execution grant. The substantive risk is instead the misleading protocol lifecycle: Runtime Healing records AUTHORIZED/APPROVED only after attempting the operation, while actual RESTART is separately subject to the legacy SecurityEnforcementChain.
+- No path in this audit connects the Constitution event, Runtime Protocol history, or Governance Observation read models to the B-04B signed approval verifier, consume-once ledger, or durable execution receipt.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, protocol guard, event consumer, healing executor, governance state, capability, credential, ACL, or production configuration was changed.
