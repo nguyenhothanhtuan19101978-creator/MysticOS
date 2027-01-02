@@ -1225,3 +1225,54 @@ The Execution Runtime Command family has a capability/enforcement wrapper but no
 For the first family, the non-target-bound `runtime` resource would also need correction before an actual executor could safely use it. That is a future contract/design issue, not authorization to implement an executor or widen capability scope.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No production execution handler, approval route, broker, command registration, capability grant, identity, ACL, service, or runtime behavior was changed.
+
+
+### 8.19 RB-01 Security response, autonomy dispatch, and execution-boundary stubs
+
+A bounded current-main trace examined the adjacent security-response pipeline and the generic autonomy dispatcher to determine whether either supplies a live, privileged operation or a hidden Founder approval route.
+
+**Security response pipeline is fail-closed before dispatch**
+
+| Source | Observed behavior | RB-01 classification |
+|---|---|---|
+| `SecurityRuntimeCoordinator.process()` | Records the event/signal/review request, then constructs a decision with literal status `DEFERRED`. | No approval input or approval service is consulted on this path. |
+| `SecurityResponsePlanner.createPlan()` | Sets `approved` only when decision status is `APPROVED`; every other status maps to action `LOG_ONLY` and `approved: false`. | The current coordinator decision cannot produce an approved response plan. |
+| `SecurityRuntimeCoordinator.process()` enforcement request | Sets status to `AUTHORIZED` only if the plan is approved; otherwise sets `BLOCKED`. It calls `RuntimeEnforcementBridge.dispatchAction()` only for `AUTHORIZED`. | With the hard-coded `DEFERRED` decision, dispatch is not called. |
+| `RuntimeEnforcementBridge.dispatchAction()` | Rechecks request status `AUTHORIZED` and `responsePlan.approved === true`, then maps actions to `SECURITY_LOG`, `SECURITY_REQUEST_REVIEW`, `SECURITY_LIMIT_ACCESS`, or `SECURITY_FREEZE_RESOURCE` and calls `RuntimeCommandBus.dispatch()`. | A local fail-closed condition exists, but these request fields are not authenticated Founder approval provenance. |
+| `RuntimeCommandRegistry` / current command handler registration | The tracked registrations are `REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, `ACTIVATE_COMPANION`, plus the Runtime Healing command IDs. No `SECURITY_*` handler registration was found. | Even a manually constructed approved request reaching the bridge would not find a security operation handler in the current registry. The generic bus's command-executor callback would see a generated `security-command-...` ID that is not registered in the separate command catalog and record access denied/not found; it does not perform the mapped security action. |
+
+The current `SecurityRuntimeCoordinator.test.ts` verifies the concrete deferred case: decision status `DEFERRED`, `approved === false`, request status `BLOCKED`, and no call to `dispatchAction()`. This is source evidence of the test assertion; this audit did not execute the test.
+
+**Security event ingress and other response adapters**
+
+The following ingress classes can call `SecurityRuntimeCoordinator.process()` from their `start()`-subscribed event callbacks:
+- `SecurityRuntimeCoordinatorListener` subscribes to `runtimeEventStream`;
+- `RuntimeSecurityEventListener` subscribes to the same stream and records mapped events before calling the coordinator; and
+- `SecurityRuntimeEventBridge` subscribes to `runtimeEventBus`.
+
+Current-main caller search found their definitions and the Coordinator test's mock of `RuntimeSecurityEventListener`, but no application startup invocation of any of these listeners' `start()` methods. No caller of `SecurityThreatPipeline.process()` was found either. Dynamic or external registration cannot be excluded by bounded text search, but an active production security-event ingress path is not established by the inspected source.
+
+There are two additional, distinct response abstractions:
+- `RuntimeExecutionAdapter.execute()` returns a literal `ACCEPTED` result with a timestamp; it does not execute the requested response. No caller of its exported singleton/method was found.
+- `SecurityResponseExecutionBoundary.execute()` returns synthetic result objects: `LOG_ONLY` and `REQUEST_REVIEW` return `EXECUTED` without dispatching or mutating an external target; `LIMIT_ACCESS` and `FREEZE_RESOURCE` return `BLOCKED` and state that an explicit protected runtime capability boundary is required. No caller of this boundary was found.
+
+`SecurityResponseEnforcementAdapter.createRequest()` only wraps a plan in a new request with status `PENDING`; it does not authorize or execute it. No orchestration connecting this adapter, the execution boundary, Founder approval consumption, and a protected target was found.
+
+**Generic autonomy dispatch path**
+
+`core/autonomy/ActionExecutor.execute()` converts a `PlannedAction` to a `RuntimeCommand`, calls `runtimeCommandBus.dispatch()`, and then returns `success: true`. The method has no local Founder approval check and the success value is not evidence that a registered handler performed a side effect. Bounded current-main search found no call site for this core autonomy executor's `execute()` method.
+
+The separate `core/autonomy/AutonomousLoop.start()` subscribes to runtime events, computes an analysis/decision/plan, and logs the planned action. It does not call `ActionExecutor.execute()`; no caller of this loop's `start()` method was found. The UI Temple's similarly named `ActionExecutor` is a separate stub used by `defaultExecution.ts` to return `EXECUTING/PENDING`, not the core autonomy bus executor. The separate `core/governance-execution/GovernanceExecutionEngine` delegates to another same-named stub that returns `success: true` without an external operation; no production caller of `run()` was found.
+
+**Disposition**
+
+This source family supplies neither a production security-response consumer nor a bypass of the previously identified Founder approval boundary:
+1. the only concrete Coordinator path creates `DEFERRED` and is blocked before dispatch;
+2. the security action IDs are not registered with operation handlers;
+3. the additional response adapters/boundaries only return synthetic status values and have no caller;
+4. event ingress listener startup is not established; and
+5. the generic autonomy executor is uncalled, while its loop only plans/logs actions.
+
+Do not treat `approved` booleans, `AUTHORIZED` status literals, `ACCEPTED`/ `EXECUTED` result labels, command-executor `success: true`, or a generic `RuntimeCommandBus` dispatch as a signed Founder approval or as proof of an actual protected operation.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime action handler, security command, listener startup, approval route, broker, capability grant, identity, ACL, service, or production configuration was changed.
