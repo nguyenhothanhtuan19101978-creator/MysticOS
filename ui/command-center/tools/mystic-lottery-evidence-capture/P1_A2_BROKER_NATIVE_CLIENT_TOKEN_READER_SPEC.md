@@ -1,7 +1,7 @@
 # P1-A2 Broker Native Client Token Reader — Specification (§8.57)
 
 Date: 2027-01-02  
-Status: **SPECIFICATION — NOT IMPLEMENTED — NOT RUNTIME-QUALIFIED**  
+Status: **PURE BUFFER PARSER IMPLEMENTED — LOCAL TEST GATE PENDING — NATIVE READER NOT IMPLEMENTED**  
 Machine context: M2 source/worktree; do not transfer historical M1 runtime evidence.
 
 ## 1. Purpose and security decision
@@ -209,3 +209,20 @@ The implementation phase may claim only:
 - `P1A2_BROKER_CLIENT_AUTH_COMPOSITION_TESTS=PASS`
 
 These markers do not close P1-A2. Production acceptance remains blocked until the full approved P1-A2 evidence set is satisfied.
+
+
+## 12. Pure parser implementation checkpoint — 2027-01-02
+
+Source added on `main`:
+
+- `windows-supervisor/WindowsP1A2TokenBufferParser.cs` — parses bounded synthetic/native-layout TOKEN_USER and TOKEN_GROUPS byte snapshots without Windows API calls.
+- The parser supports 32-bit and 64-bit pointer layouts, uses checked offset/stride/range arithmetic, caps each returned buffer at 1 MiB and group count at 2048 (matching the existing pure evaluator's stricter maximum), verifies every SID pointer and complete SID byte range is inside the same returned buffer, validates SID revision/sub-authority count, and preserves the complete 32-bit group Attributes value.
+- The parser returns normalized SID strings and immutable group records. It does not decide authorization.
+- The existing standalone harness now links the parser and includes synthetic buffer tests for valid x86/x64 TokenUser layouts, zero/multiple groups, exact attribute preservation, combined snapshots, truncated structures, invalid lengths/counts/pointer sizes, address overflow, null/out-of-range pointers, truncated/malformed SID structures and a valid first group followed by an invalid later group.
+- Parser performs structural SID validation only. The future Windows native adapter must additionally call the Windows SID validation API (e.g. `IsValidSid`) on the already bounded in-buffer SID and verify the native reported SID length before accepting it.
+
+**Not yet verified:** local .NET build/test has not been run against this source checkpoint. Do not report parser tests as PASS until the M2 operator runs the harness from the documented repository root.
+
+**Still not implemented:** OpenThreadToken acquisition, TokenType/impersonation-level validation, GetTokenInformation size/data-query seam, native handle/buffer ownership tests, IsValidSid native validation, Broker integration and production qualification.
+
+Acceptance marker reserved for the next local gate: `P1A2_TOKEN_BUFFER_PARSER_TESTS=PASS`. This marker does not close P1-A2.
