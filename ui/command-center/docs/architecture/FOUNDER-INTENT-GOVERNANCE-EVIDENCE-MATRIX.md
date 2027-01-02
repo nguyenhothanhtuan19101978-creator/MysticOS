@@ -1497,3 +1497,48 @@ The active SPA uses the spatial composition root and its runtime-health-check co
 This closes the bounded in-repository UI mounting question for these specific paths; it does not prove absence of external embedding, route/plugin injection, runtime dynamic imports, or host-side consumers. Keep those external/dynamic paths **UNKNOWN**. Do not treat the legacy direct-bus buttons, workspace component files, scene registration, or component inventory as evidence of a live Founder approval producer.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No UI composition, route, workspace registration, command handler, runtime, authority, credential, capability, ACL, service, or production configuration was changed.
+
+
+### 8.24 RB-01 Runtime Healing controlled-autonomy, observation, and constitution bridges
+
+This pass follows the secondary Runtime Healing autonomy family that is separate from the Kernel command-service loop in §8.23. It verifies whether the bridges reach the recovery manager or only produce governance/simulation observations.
+
+**Controlled autonomy path**
+
+| Source | Observed behavior | Classification |
+|---|---|---|
+| `RuntimeHealingAutonomousIntegration.handle()` | Copies caller-provided actor/component/action/confidence/success into `RuntimeHealingAutonomousLoopBridge.process()`. | Adapter path only; it does not invoke `RuntimeHealingManager`, `RuntimeSelfHealingEngine`, or `RuntimeRegistry`. |
+| `RuntimeHealingControlledAutonomyKernel.process()` | Records the supplied observation in in-memory pattern memory, creates a recommendation, runs the Council Review Bridge and Governance Decision Adapter, then invokes the authorization gate and execution simulator. | The actor string is forwarded but not authenticated. The request's `success` and `confidence` are caller-supplied observations, not independently verified runtime evidence. |
+| `RuntimeHealingCouncilReviewBridge.review()` | Produces APPROVE when confidence is at least 0.5 and recommendation is `CONSIDER_REUSE_PATTERN`; otherwise REJECT or REQUEST_MORE_DATA. | This is deterministic local policy logic, not a live Council reviewer or Founder approval. |
+| `RuntimeHealingGovernanceDecisionAdapter.adapt()` | Maps Council APPROVE to status APPROVED but sets `executable: false`. | The resulting decision deliberately does not grant execution authority. |
+| `RuntimeHealingExecutionAuthorizationGate.authorize()` | Requires APPROVED and `executable === true`. | The current adapter output cannot pass the gate because it always sets executable false. |
+| `RuntimeHealingExecutionSimulator.simulate()` | Returns `SIMULATED_BLOCK` or `SIMULATED_SUCCESS`; even the success result sets `executed: false` and states that real execution is disabled. | Simulation only; no recovery manager, registry restart, process, service, or external side effect. |
+
+**State machine behavior**
+
+`RuntimeHealingAutonomyStateMachine` is a module-level singleton with a one-way transition map. The controlled kernel ignores the boolean return values from `transition()`. The machine is not reset between `process()` calls: after reaching `SIMULATED` or `BLOCKED`, the next invocation's attempt to transition to `ANALYZING` is rejected, but the caller continues because the return value is ignored. This makes its lifecycle history a shared in-memory state tracker, not a per-request authorization state machine. No execution authority is created by its state labels.
+
+**Observation and Founder perception path**
+
+| Source | Observed behavior | Classification |
+|---|---|---|
+| `RuntimeHealingGovernanceObservation.observe()` | Reads a matching in-memory pattern and calls the governance runtime adapter with actor `observation-agent`; `success` is derived from whether successCount exceeds failureCount. | Observation causes another controlled-kernel simulation, not a healing operation. Its actor and evidence are synthesized from local memory. |
+| `MysticEyeRuntimeHealingObserverBridge.observeHealing()` | Converts the observation into a perception DTO. | No execution or governance authority. |
+| `FounderAwarenessRuntimeHealingInsightBridge` | Converts Mystic Eye observation into a Founder awareness insight. | Perception/awareness only; no healing manager or executor call. |
+| `MysticEyeRuntimeService` / awareness integration | The service is exported and has a separate start helper, but the bounded search did not identify a production caller for the Runtime Healing observation bridge or Founder awareness insight bridge. | Exported service/helper and architecture tests do not prove this observation path is mounted in production. |
+
+**Constitution bridge path**
+
+`RuntimeHealingConstitutionControlledAutonomyBridge.process()` maps a constitution request into a fixed `CONSTITUTION_RUNTIME / OBSERVATION_REVIEW` request and invokes a new controlled-autonomy kernel instance supplied by its caller. The only located constructions are architecture tests. The upstream `RuntimeHealingConstitutionDecisionBoundary` returns PENDING with `executable: false` both when council review is required and when no authority is available. Its integration layer only copies those fields into a request; no B-04B approval verifier or operation dispatcher is present. The Constitution Command Intelligence Gateway exposes status/history/audit reads, not a healing execution command.
+
+**Reachability and disposition**
+
+The controlled-autonomy family is executable as in-process decision/simulation code, but its terminal simulator hard-disables real execution. The observation path can feed local pattern memory back through the same simulation kernel; it does not bridge into the recovery manager from §8.23. Founder/Mystic Eye and Constitution adapters are not evidence of a production Trusted Producer: their located call sites are adapter-to-adapter composition and architecture tests, with no demonstrated production operation invocation.
+
+This family is distinct from the conditional legacy `RuntimeSelfHealingEngine.recover() -> RuntimeRegistry.restart()` path described in §8.23. The controlled-autonomy simulator does not call that restart path. External/dynamic callers remain **UNKNOWN**.
+
+**Disposition**
+
+No additional production recovery side effect or B-04B approval-consumption seam is established by these controlled-autonomy, observation, or constitution bridges. Their positive states (`APPROVED`, `SIMULATED_SUCCESS`, or `execution: true` in surrounding DTO contracts) must not be interpreted as actual execution: the concrete simulator returns `executed: false`.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, state machine, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
