@@ -2175,3 +2175,46 @@ This pass traces the concrete Ed25519 private-key signer and public-key verifier
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime signer, verifier, key registry, key file, environment variable, SQLite store, HTTP route, Windows ACL, credential, service, or production configuration was changed.
 
+### 8.43 SQLite Founder Governance approval ledger: atomic consumption, schema checks, and Windows storage protection
+
+This pass audits `SqliteFounderGovernanceApprovalStore` as the durable approval ledger and compares its database invariants with the pending-consent store. It distinguishes application-mediated one-time consumption from filesystem/database administrator control and verifies what the tests actually exercise.
+
+**Approval record persistence and consumption**
+
+- The store requires an absolute persistent SQLite path (not `:memory:`), requires the immediate parent path to resolve by `lstatSync()` as a non-symlink directory, and, when the database already exists, requires the final database path to be a regular non-symlink file. On non-Windows platforms it rejects group/other permission bits on the parent directory and existing database file.
+- On open it enables WAL, `synchronous = FULL`, and a 5-second SQLite busy timeout. Schema creation/open validation and each create/consume operation use `BEGIN IMMEDIATE`, with explicit COMMIT and rollback on failure.
+- The table stores the complete approval JSON plus indexed ledger columns for approval ID, nonce, expiry, and consumed timestamp. The approval ID is the primary key and nonce is unique. Insert uses `INSERT OR IGNORE`, so duplicate IDs/nonces do not replace existing evidence.
+- `create()` snapshots a strict plain-object record with an exact field set and validates schema/algorithm identifiers, bounded Founder/session/action/resource/policy values, digest, UUID, nonce, 60-second maximum lifetime, signing key ID, and canonical base64url signature shape. It does not independently perform Ed25519 verification at insertion; the intended trusted issuance service signs records and the consumption service verifies the signature before consume.
+- `consumeOnce()` rejects malformed IDs/nonces/clocks, starts an immediate transaction, selects only the exact approval ID + nonce while unconsumed and unexpired, checks the decoded record and ensures `now >= approvedAt`, then conditionally updates `consumed_at_ms` only while still unconsumed and unexpired. It returns the immutable approval only when exactly one row was changed. A replay receives null.
+- `get()` intentionally remains read-only and returns the immutable record even after consumption; tests explicitly assert this so later audit/verification can still inspect the approval. This is not a replay path: `consumeOnce()` filters consumed rows and rejects them.
+- Expired rows are retained. The only allowed schema state transition is NULL → consumed timestamp; the trigger prohibits a second update, changes to the immutable columns, and deletion. This preserves the evidence rather than silently pruning replay history.
+
+**Comparison with pending-consent storage**
+
+- Both approval and pending-consent stores use absolute persistent SQLite paths, WAL, FULL synchronous mode, busy timeout, immediate write transactions, unique identifiers/digests, immutability/no-delete triggers, and retained one-time-consumption evidence.
+- Pending-consent adds a challenge digest, exact Founder/session arguments, canonical intent re-computation, bounded active-consent count, and timing-safe challenge comparison. Approval storage adds signature-shape/record validation, a unique approval nonce, and approval issue/expiry constraints; cryptographic signature verification remains in the separate verifier/consumption service.
+- Both stores depend on their caller for live-session validation. The SQL store only enforces that the supplied identifiers/nonce match the persisted record; approval consumption separately resolves the live Founder session and verifies the exact signed scope before calling the ledger.
+- Neither store configures or verifies Windows DACLs. The database directories and files must already be protected by deployment policy and the intended service identity; source-level database constraints do not prevent an OS-level writer with access to the SQLite file from replacing database content/schema outside the trusted application path.
+
+**Schema integrity and test coverage limitations**
+
+- For an existing schema version 1 database, the constructor verifies that the approval table can be queried and that exactly two triggers with the expected names exist. It does not compare the trigger SQL definitions, table SQL, index definitions, or other schema objects against a trusted canonical schema. Replacing either trigger body while preserving its name can therefore satisfy this startup check even if the replacement no longer enforces the intended invariant.
+- The pending-consent store uses the same trigger-name-count pattern on reopen. It checks its table can be queried and that two named triggers exist, but it likewise does not verify their SQL definitions. This is a shared schema-attestation weakness, not a failure of the fresh-database trigger definitions.
+- The approval store tests cover fresh-schema immutability and no-delete behavior, duplicate IDs/nonces, one-time consume/replay, separate-connection persistence, reopen persistence, issue/expiry boundaries, malformed records, future schema rejection, and closed-store behavior. The two-connection test executes the first consumption and then the second attempt sequentially; it demonstrates shared persisted consumed state, not a simultaneous multi-process contention stress test.
+- Pending-consent tests similarly cover separate-connection one-time state, restart, wrong challenge/session, expiry, malformed inputs, trigger enforcement, and storage failure. Their sequential two-connection assertions are not a concurrent multi-process stress test.
+- The tests create temporary database directories and exercise POSIX mode handling where applicable; Windows tests do not inspect effective ACLs, inherited permissions, file owner, reparse-point ancestors, or unauthorized access under a different service identity.
+
+**Windows filesystem and deployment boundary**
+
+- The stores call `process.umask(0o077)` during database creation, but only apply `chmodSync(databasePath, 0o600)` and chmod WAL/SHM sidecars when `process.platform !== "win32"`. Neither implementation calls Windows security APIs or inspects effective access control entries.
+- On Windows, the final directory is checked as a non-symlink directory and an existing database file as a regular non-symlink file, but this does not establish restrictive DACLs, correct owner, protected inheritance, or absence of a reparse point in an ancestor directory. The path checks also do not provide an OS-enforced protected handle between path validation and SQLite open.
+- No production startup constructs either Governance SQLite store, supplies their database paths, or establishes the service identity/file ACL. The stores are test-backed primitives only; source cannot establish that approval records currently exist in a protected production database.
+
+**Disposition**
+
+- Keep the SQL-level immutable-ledger and atomic one-time-consumption design. Do not treat direct database access, a successful insert, or `get()` as proof that an approval is currently authorized.
+- Before production enablement, verify and provision the database directory/file DACL for the dedicated service identity, inspect effective access and inheritance, protect every ancestor path, and validate access under an unprivileged identity. The application should also verify canonical schema/trigger definitions (or fail closed on an untrusted schema), not merely trigger names.
+- Add actual concurrent writer/consumer tests with independent processes/connections and verify crash/restart behavior under the intended Windows filesystem and service account. Keep signature verification, live-session/scope validation, and consume-once enforcement at the trusted operation boundary; the database store is persistence, not an execution broker.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime SQLite store, schema, trigger, signer, verifier, key, environment variable, HTTP route, database, Windows ACL, credential, service, or production configuration was changed.
+
