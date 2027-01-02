@@ -1318,3 +1318,56 @@ The emergency/master-control/recovery family adds several unsafe-looking request
 No production emergency execution boundary or administrative privilege-recovery executor was established in this pass. Do not integrate B-04B with these labels/booleans or promote their lifecycle demos into a Trusted Producer. Keep external/dynamic composition and any host-specific administrative path **UNKNOWN** until independently evidenced; the current source search does not prove global absence outside the repository.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No emergency activation, state transition, recovery, privilege restoration, service operation, capability grant, credential, key, ACL, or production configuration was changed.
+
+
+### 8.21 RB-01 Founder runtime authority gateway and executor-runtime orchestration
+
+This pass traces the separate runtime-authority gate and the Founder executor-runtime family from bootstrap through executor invocation, orchestration, completion, and evidence projection. It distinguishes a method that returns an execution-shaped result from an operation that actually changes a protected runtime target.
+
+**Founder runtime authority gate**
+
+| Source | Observed behavior | Caller / operation classification |
+|---|---|---|
+| `FounderRuntimeAuthorityGateway.authorize()` | Sets `allowed` directly from `context.founderAuthorityActive`; the returned `protected` value is copied from `context.protectedMode` only when the request says a protection check is required. The context also carries the literal `intentSource: "FOUNDER"`. | The two observed callers are the manual `FounderRuntimeGovernanceIntegrationTest.run()` and `FounderRuntimeGovernanceFullLifecycleTest.run()`, both of which pass `founderAuthorityActive: true`, `protectedMode: true`, and `intentSource: "FOUNDER"`. No production caller was found. |
+| `FounderRuntimeProtectionEnforcement.evaluate()` | Blocks only when mode is `SAFE_MODE` and the request is marked `critical`; otherwise it returns `allowed: true`. The context contains a literal Founder authority label but no authenticated principal or approval artifact. | The observed construction/use is in the same manual test harnesses, with `mode: "PROTECTED"`, `emergencyActive: true`, and `authority: "FOUNDER"`. No production caller or protected operation target was found. |
+| `FounderRuntimeGovernanceEvidenceLedger` | Appends records to a private in-memory array and returns copies. | The full-lifecycle harness writes a `RUNTIME_ALLOWED` record. This is process-local demonstration evidence, not a durable operation receipt or proof of an external effect. |
+
+The `FounderRuntimeAuthorityGateway` is not wired into `FounderRuntimeCommandGateway`, the SPA command binding, or the Windows Supervisor. It is a separate boolean-pass-through helper. Its result does not itself dispatch any operation.
+
+**Executor bootstrap and application reachability**
+
+`FounderExecutorBootstrap.initialize()` registers exactly two implementations: `ThanhLongDuongExecutor` and `ThanhPhungDuongExecutor`. Its only current-main source caller is `FounderRuntimeBootstrap.initialize()`.
+
+`FounderRuntimeBootstrap.initialize()` sets a module-local initialized flag, invokes the executor bootstrap, starts Council, and starts MysticEye awareness. The active SPA composition file `MysticOSApplicationBootstrap.ts` does not import or call this method; it calls `startFounderCommandBinding()` separately. The earlier audit established that this SPA bootstrap discards the binding factory's returned instance. Current-main search found no repository source caller of `FounderRuntimeBootstrap.initialize()`. Consequently the executor registrations are not established as part of the active SPA startup path. An external/dynamic caller remains outside this repository-source finding.
+
+**Executor invocation is a result-only demonstration path**
+
+| Source | Observed behavior | RB-01 classification |
+|---|---|---|
+| `FounderExecutorGovernanceGuard.validate()` | Accepts when `commandId` and `executorId` are non-empty. It does not validate `authorityLevel`, Founder session, authenticated identity, an approval artifact, action/resource scope, or policy revision. | This is identifier-shape validation, not Founder authorization. |
+| `FounderExecutorInvocationBridge.invoke()` | Runs the guard, resolves an executor from the registry, then calls `executor.execute(request)`. | This is a callable bridge with no local Founder approval check beyond the identifier-only guard. No direct repository source caller of `invoke()` was found. |
+| `FounderExecutorRuntimeExecutionBridge.execute()` | Accepts an executor instance and calls `executor.execute()` with the supplied command ID and a fixed intent string. | No direct source caller was found. The method does not route to an OS/runtime service or protected target itself. |
+| `ThanhLongDuongExecutor.execute()` / `ThanhPhungDuongExecutor.execute()` | Each returns `executed: true`, the command/executor IDs, and a fixed completion message. Neither imports a runtime API, dispatches a command, changes state, launches a process, accesses a service, or writes an external resource. | These are success-shaped result stubs, not operational executors. |
+| `FounderExecutorRuntimeResolver.resolve()` | Looks up an executor in `FounderExecutorRegistry` and returns a resolution result. | Registry lookup only; no invocation or side effect. No direct caller of this runtime-specific resolver was found. |
+
+**Runtime orchestration and completion labels**
+
+The class named `FounderExecutorRuntimeOrchestrator` does not call the registry, resolver, invocation bridge, execution bridge, or any executor. It checks only whether `request.commandId` is non-empty, then returns `completed: true` with reason `Runtime orchestration accepted`. No direct caller was found.
+
+The related runtime lifecycle helpers also produce success-shaped values without proving execution:
+- `FounderExecutorRuntimeGateway.activate()` checks only for a non-empty command ID, then returns `activated: true`; it does not resolve or invoke an executor.
+- `FounderExecutorRuntimeGovernanceIntegration.validate()` returns `approved: true` for any non-empty command ID whose lifecycle state is not `REJECTED`; it validates neither Founder approval nor action scope.
+- `FounderExecutorRuntimeLifecycleController.advance()` returns `success: true` for any non-empty command ID and any state other than `REJECTED`, including caller-selected `COMPLETED`.
+- `FounderExecutorRuntimeLifecycleCoordinator.coordinate()` returns `completed: true` for any non-empty command ID.
+- `FounderExecutorRuntimeIntegrityVerifier.verify()` sets `valid: true` whenever the command ID is present and the supplied checks array is non-empty; it does not execute or independently verify those checks.
+- `FounderExecutorRuntimeCompletionGateway.complete()` returns `completed: true` when that synthetic report says valid.
+
+The evidence path is similarly process-local/result-derived: `FounderExecutorEvidencePipeline` adapts the executor's returned boolean into an evidence object, derives an audit record, and checks only that command/executor IDs are present. `FounderExecutorRuntimeMemoryBridge`, `FounderExecutorRuntimeEvidenceLedger`, `FounderExecutorRuntimeIntelligenceAdapter`, and `FounderExecutorRuntimeCommandCenterAdapter` append observations/evidence/display states to in-memory arrays. These records do not establish that an external target was mutated. No direct source caller was found for the runtime-specific evidence/memory/display adapters or lifecycle bridges.
+
+**Disposition**
+
+The authority gateway and runtime protection gate are test-only boolean/literal demonstrations in the inspected source. The executor bootstrap is not connected to the active SPA composition root; the runtime orchestrator and runtime gateway return success labels without invoking an executor; the callable invocation bridges have no located caller; and the only registered executor implementations return fixed success objects without performing operations.
+
+Therefore this family does not establish a production Trusted Producer or a live Founder-authorized protected operation. Do not treat `allowed`, `approved`, `activated`, `completed`, `valid`, `executed: true`, or `RUNTIME_ALLOWED` as evidence of authenticated Founder approval or actual execution. Keep dynamic/external callers and host-side operations **UNKNOWN** until separately evidenced.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime operation, authority grant, listener/bootstrap activation, executor registration, privilege, ACL, service, identity, credential, key, or production configuration was changed.
