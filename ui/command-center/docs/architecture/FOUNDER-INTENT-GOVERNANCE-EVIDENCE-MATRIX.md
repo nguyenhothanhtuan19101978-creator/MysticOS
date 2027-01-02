@@ -2775,3 +2775,71 @@ The defect is confirmed, but the safe source correction is not a one-line replac
 
 No source, tests, SCM configuration, process, account, credential, ACL, pipe, key, Trust artifact, journal, Job Object or production runtime was changed. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED; RB-01 remains FOUND — REVIEW_REQUIRED.
 
+### 8.55 Broker identity-policy test harness — deterministic contract
+
+**Scope:** finalize the testable contract for the pure identity-policy evaluator and its dependency-free test harness. This section does not modify production source, project files, tests, SCM, or M2 runtime.
+
+#### 1. Evaluator input contract
+
+The pure evaluator accepts only already-normalized values:
+
+- `tokenUserSid`: actual impersonation token's TokenUser SID string.
+- `expectedAccountSid`: exact M2 account SID for the approved `BUSADMIN\\pc` logon, supplied by explicit configuration/injection. It must not be derived from a username at runtime inside the evaluator or hardcoded from historical evidence.
+- `supervisorServiceSid`: exact SID derived from the `MysticOSSupervisor` service name.
+- `groups`: a bounded read-only collection of `(sid, attributes)` entries from the impersonation token's TokenGroups. The native adapter converts each SID to its canonical `SecurityIdentifier.Value` and preserves the native attributes as an unsigned integer.
+
+The evaluator must not call Windows APIs, read environment variables, access SCM, resolve account names, or inspect the Broker process token. Its output is a single allow/reject decision; malformed or missing input rejects.
+
+#### 2. Required group-attribute rules
+
+- `SE_GROUP_ENABLED = 0x00000004`.
+- `SE_GROUP_USE_FOR_DENY_ONLY = 0x00000010`.
+- Exactly one group entry must match the expected Supervisor service SID.
+- That entry must have `SE_GROUP_ENABLED` set and `SE_GROUP_USE_FOR_DENY_ONLY` clear.
+- A missing, disabled, deny-only, duplicated, null, empty, or malformed matching entry rejects.
+- TokenUser must equal the configured account SID using ordinal exact comparison. A matching service SID in TokenGroups never substitutes for TokenUser.
+- Unrelated groups do not grant admission and do not weaken the exact matching rule.
+
+The native adapter remains responsible for validating the `GetTokenInformation(TokenGroups)` return status, returned byte count, group count, pointer/offset bounds, SID pointer validity, and conversion failures. It must reject malformed native buffers rather than passing partial records to the evaluator.
+
+#### 3. Minimal deterministic harness
+
+Use a sibling test project outside the production executable directory so the production SDK default compile glob cannot accidentally include test entrypoint files. Keep the evaluator source linked into the test project; avoid third-party test packages unless the M2 restore environment has independently established availability. A small executable harness with explicit assertions is sufficient for this pure policy unit and can return nonzero on any failure.
+
+Required cases:
+
+| Case | TokenUser | Supervisor group | Expected |
+|---|---|---|---|
+| Positive | exact account SID | one exact SID, enabled | ACCEPT |
+| Wrong account | different SID | exact SID, enabled | REJECT |
+| Missing group | exact account SID | absent | REJECT |
+| Disabled group | exact account SID | enabled bit clear | REJECT |
+| Deny-only group | exact account SID | deny-only set | REJECT |
+| Wrong service SID | exact account SID | different SID, enabled | REJECT |
+| Duplicate matching group | exact account SID | two matching entries | REJECT |
+| Conflicting duplicate | exact account SID | enabled + deny-only entries for same SID | REJECT |
+| Invalid input | null/empty/malformed SID or null group collection | any | REJECT |
+
+The harness must assert both decision and stable failure reason where the evaluator exposes one. Tests must not depend on a live Windows service, named pipe, account, SID registration, DPAPI profile, ACL, or elevated token.
+
+#### 4. Native integration remains a separate change
+
+After the pure evaluator and harness pass on M2:
+
+1. Add a narrowly scoped native token reader that runs only inside `pipe.RunAsClient()`.
+2. Open/query the thread impersonation token at the required impersonation level; never fall back to the Broker process token.
+3. Query TokenUser and TokenGroups separately with bounded native buffer handling.
+4. Feed normalized records to the evaluator; reject every API or conversion error.
+5. Preserve the pipe DACL granting ReadWrite only to the Supervisor service SID.
+6. Add focused native-adapter tests where feasible, then integrate `AuthenticateSupervisorClient()`.
+7. Migrate Supervisor startup identity and Worker launch architecture only in a separately reviewed source change; Broker authentication alone is not a complete architecture migration.
+
+#### 5. Execution and evidence boundary
+
+- Test project and evaluator are not yet present; no tests are claimed.
+- No M2 account SID is embedded in source or fixtures. Tests use synthetic SID strings only.
+- No native token parser, service SID type, production service identity, pipe ACL, credential, key custody, Trust artifact, or runtime configuration is changed.
+- Required M2 verification after implementation: focused harness execution and `dotnet build MysticOS.WindowsSupervisor.csproj -c Release`, with exact exit codes and output retained. A passing pure harness does not prove the production SCM token contains the enabled service SID.
+
+**Disposition:** contract defined; implementation and tests NOT IMPLEMENTED. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED; RB-01 remains FOUND — REVIEW_REQUIRED.
+
