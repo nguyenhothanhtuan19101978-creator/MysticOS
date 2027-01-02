@@ -92,7 +92,7 @@ internal static class WindowsP1A2TokenBufferParser
             groups[index] = new WindowsP1A2TokenGroup(sid, attributes);
         }
 
-        return groups;
+        return Array.AsReadOnly(groups);
     }
 
     private static void ValidateBuffer(
