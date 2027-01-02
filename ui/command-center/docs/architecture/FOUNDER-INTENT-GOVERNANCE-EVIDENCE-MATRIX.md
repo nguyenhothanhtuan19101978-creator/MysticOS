@@ -1276,3 +1276,45 @@ This source family supplies neither a production security-response consumer nor 
 Do not treat `approved` booleans, `AUTHORIZED` status literals, `ACCEPTED`/ `EXECUTED` result labels, command-executor `success: true`, or a generic `RuntimeCommandBus` dispatch as a signed Founder approval or as proof of an actual protected operation.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime action handler, security command, listener startup, approval route, broker, capability grant, identity, ACL, service, or production configuration was changed.
+
+
+### 8.20 RB-01 Emergency authority and administrative recovery candidates
+
+A bounded current-main source and caller audit examined the emergency protection, emergency key, master-control, governance-transition, and privilege-recovery candidates that remained unresolved in earlier sections. The review separates in-memory state/evidence updates from protected runtime, process, service, privilege, or ACL operations.
+
+**Emergency authority and protection paths**
+
+| Source | Observed behavior | Caller / operation classification |
+|---|---|---|
+| `EmergencyAuthorityGuard.verify()` | Accepts any `FounderEmergencyCommand` with a non-empty `issuedBy`; it does not validate an authenticated session or approval artifact. | No direct source caller of `verify()` was found. No operation is performed by the guard. |
+| `EmergencyStateManager.setState()` | Assigns a caller-supplied enum to a private in-memory state field. | No direct production caller was found. This is an in-process state mutation only; it does not apply OS safe mode, stop a service, or change a capability/ACL. |
+| `FounderEmergencyAuthorityKernel.validate()` | Sets `approved` from the request label `authority === "FOUNDER"`. | The observed constructor/validate call is in `FounderEmergencyProtectionIntegrationTest.run()`, which supplies the literal label. No production composition caller was found. |
+| `FounderEmergencyProtectionKernel.activate()` | Has `founderAuthority = true` as a hard-coded field and returns an approved protection-mode decision for requests reaching it. | No production caller was found. The method returns a decision object; it does not activate an OS or runtime protection mechanism. |
+| `FounderEmergencyProtectionTrigger.activate()` / `MysticOSEmergencyProtectionStateManager.activate()` | Trigger accepts only a reason and emits a `PROTECTION_ACTIVE` context with literal `FOUNDER`; state manager copies the supplied context into an in-memory field and writes `activatedBy: "FOUNDER"`. | No production trigger-to-state-manager caller was found. The state mutation is local object state, not a protected system operation. |
+| `FounderEmergencyProtectionGateway.authorize()` / `FounderEmergencyProtectionEnforcement.evaluate()` | Gateway trusts request fields `authority === "FOUNDER"` and `emergencyApproved === true`; enforcement trusts `gatewayApproved`, `constitutionValidated`, and the same authority label. | The positive values are supplied directly by `FounderEmergencyProtectionFullLifecycleTest.run()`. The enforcement class returns a decision; it does not dispatch a protection operation. |
+| `FounderEmergencyKeyAuthorityGateway.verify()` | Returns `verified` from request fields `authority === "FOUNDER"` and `mode === "ACTIVATED"`. | The observed construction/use is in `FounderEmergencyCommandCenterIntegrationTest.run()`; no production key-control operation or caller was found. `FounderEmergencyCommandCenterAdapter.map()` only turns that boolean into display state. |
+
+The emergency integration/lifecycle classes under `src/core/founder/tests` are manually invokable `run()` harnesses. Their source supplies the authority labels and positive booleans directly. They are not evidence of a live authenticated Founder action, and this audit did not execute those harnesses or interpret them as Vitest results. The emergency evidence ledgers append records to in-memory arrays; the command-center adapters project those records into display state. They do not create a durable privileged-operation receipt.
+
+**Founder master-control and governance transition paths**
+
+| Source | Observed behavior | Caller / operation classification |
+|---|---|---|
+| `FounderMasterControlPlaneCoordinator.coordinate()` | Sets governance status to `STABLE` when caller input `founderConfirmed === true`; otherwise `WARNING`. It returns a state object. | The observed positive call is in `FounderMasterControlPlaneFullLifecycleTest.run()`. No production composition caller was found. |
+| `FounderMasterControlPlaneGovernanceEvidenceLedger` | Appends records to an in-memory array and returns snapshots. | Used by the manual lifecycle harness; no persistent governance or privilege state is modified. |
+| `FounderGovernanceStateMachine.transition()` | Returns `allowed` directly from caller-supplied `founderApproved`; it does not maintain or mutate an internal state machine state. | No direct production caller was found. No authenticated approval, scope, policy revision, expiry, or replay evidence is evaluated. |
+| `FounderGovernanceTransitionValidationEngine.validate()` | Requires caller-supplied `founderApproved` and a simple transition predicate; emergency context permits target `EMERGENCY`, otherwise any distinct state is accepted. | No direct production caller was found. It returns a validation result and performs no state/privilege mutation. |
+
+**Administrative and privilege recovery**
+
+`FounderPrivilegeRecoveryContract.ts` explicitly declares a data contract with “No privilege mutation” and “No authorization execution.” It defines states, conditions, request data, evidence IDs, and an allowed/missing-condition decision shape, but no evaluator, executor, store, or authority-bearing recovery operation.
+
+The separate `FounderRecovery.ts` and legacy `RecoveryChain.ts` files are interfaces containing identifiers, backup references/step labels, timestamps, and an active flag. The current-main search found no concrete implementation applying a recovery decision, restoring a SecurityCapability, changing a Windows account/group/user right, rewriting an ACL, rotating a key, or restoring service-control authority. No caller that applies a recovery decision was located. This is a bounded repository-source finding; external administrative tooling or dynamic/runtime code outside the tracked search remains unverified.
+
+**Disposition**
+
+The emergency/master-control/recovery family adds several unsafe-looking request-field trust patterns (non-empty issuer, literal `FOUNDER`, hard-coded `founderAuthority = true`, and caller booleans). They must not be accepted as approval evidence. On the observed source paths, however, they primarily return status/decision objects, update in-memory UI/state fields, or append in-memory demo evidence. Their positive end-to-end examples are test harnesses; no production caller connected them to a real protected operation.
+
+No production emergency execution boundary or administrative privilege-recovery executor was established in this pass. Do not integrate B-04B with these labels/booleans or promote their lifecycle demos into a Trusted Producer. Keep external/dynamic composition and any host-specific administrative path **UNKNOWN** until independently evidenced; the current source search does not prove global absence outside the repository.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No emergency activation, state transition, recovery, privilege restoration, service operation, capability grant, credential, key, ACL, or production configuration was changed.
