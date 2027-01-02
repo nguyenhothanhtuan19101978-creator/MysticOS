@@ -7,7 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\\windows-supervisor\\WindowsP1A2BrokerIdentityPolicy.cs" Link="WindowsP1A2BrokerIdentityPolicy.cs" />
-    <Compile Include="..\\windows-supervisor\\WindowsP1A2TokenBufferParser.cs" Link="WindowsP1A2TokenBufferParser.cs" />
+    <Compile Include="..\windows-supervisor\WindowsP1A2BrokerIdentityPolicy.cs" Link="WindowsP1A2BrokerIdentityPolicy.cs" />
+    <Compile Include="..\windows-supervisor\WindowsP1A2TokenBufferParser.cs" Link="WindowsP1A2TokenBufferParser.cs" />
   </ItemGroup>
 </Project>
