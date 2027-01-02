@@ -2714,3 +2714,64 @@ The minimal candidate for the Supervisor is `SERVICE_SID_TYPE_UNRESTRICTED`, bec
 
 No source code, SCM configuration, service, process, account, credential, ACL, key, Trust artifact, journal, Job Object or production runtime was changed. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED; RB-01 remains FOUND — REVIEW_REQUIRED.
 
+### 8.54 M2 Broker client-token validation — implementation gate and test-infrastructure blocker
+
+**Scope:** source-only review of the M2 Supervisor/Broker identity transition. No source or runtime mutation is made in this section.
+
+**Verified repository state**
+
+- `WindowsP1A2SigningBrokerServiceHost.AuthenticateSupervisorClient()` impersonates the named-pipe client with `RunAsClient()`, reads `WindowsIdentity.GetCurrent().User?.Value`, and compares that value directly to the `MysticOSSupervisor` service SID.
+- That value is the impersonation token's TokenUser SID. For the approved `BUSADMIN\\pc` service logon, TokenUser must represent the account SID; the Supervisor service SID is a separate group SID. The current equality check is therefore incompatible with the approved target identity.
+- `CreatePipeServer()` grants pipe ReadWrite only to the exact Supervisor service SID. This narrow DACL is retained; adding the account SID or broad groups is not an acceptable workaround.
+- `WindowsSupervisorServiceHost.ServiceMainAsync()` still checks the old virtual service account name and the existing production composition still uses the legacy restricted Worker token. This remains a separate source migration requirement; fixing Broker client authentication alone does not complete P1-A2.
+- `MysticOS.WindowsSupervisor.csproj` is a single `net8.0-windows` executable project with warnings-as-errors. The M2 Path Registry explicitly records that the repository has no dedicated C# test project for `windows-supervisor`. The successful Release build reported in the registry is not a substitute for deterministic identity-policy tests.
+
+**Required authentication contract**
+
+The future implementation must keep these claims distinct and validate them independently:
+
+1. **TokenUser:** exact approved M2 local account SID for `BUSADMIN\\pc`. Resolve/configure the SID from the M2 account inventory; do not hardcode a SID from M1 or another host.
+2. **Service group:** exact SID derived from `MysticOSSupervisor`, present in the impersonation token's `TokenGroups` with `SE_GROUP_ENABLED` set and `SE_GROUP_USE_FOR_DENY_ONLY` clear.
+3. Reject if TokenUser is absent/wrong, service SID is absent, disabled, deny-only, or duplicated with conflicting attributes; reject any unexpected impersonation/query failure. Do not fall back to account-name string comparison alone.
+4. Preserve the Broker pipe DACL granting only the exact Supervisor service SID. The DACL is an admission filter; token inspection is the independent authentication check.
+5. Keep Broker self-authentication separate: its own TokenUser must continue to match the dedicated Broker virtual service SID, and its DPAPI CurrentUser/key-custody qualification remains independently scoped.
+
+**Deterministic test cases required before source migration**
+
+- Accept: expected `BUSADMIN\\pc` TokenUser + exact Supervisor service SID with enabled attributes.
+- Reject: wrong TokenUser with otherwise valid service group.
+- Reject: expected TokenUser but missing Supervisor service SID.
+- Reject: expected TokenUser with service SID disabled.
+- Reject: expected TokenUser with service SID deny-only.
+- Reject: wrong service SID, malformed SID, duplicate/conflicting service-group entries, or unavailable token information.
+- Confirm the Broker pipe ACL remains scoped to Supervisor service SID and does not grant `BUSADMIN\\pc`, Users, Authenticated Users or Everyone.
+- Separately test Supervisor startup policy: expected account SID and enabled service SID are distinct token fields; old virtual-service TokenUser is not accepted as the new target.
+
+**Implementation sequencing / stop conditions**
+
+1. Add a minimal dedicated test project or an equivalent repository-supported deterministic test harness for the Windows Supervisor source. Keep it isolated from M2 production SCM and avoid creating temporary services or accounts just to unit-test token parsing.
+2. Extract a pure policy evaluator that accepts TokenUser SID and token-group SID/attribute records; test it without Windows service installation. The native token reader must translate the actual `TOKEN_GROUPS` structure into those records and fail closed on malformed lengths, offsets, or API errors.
+3. Implement the native impersonation-token reader and policy integration only after the test harness can execute. Use the impersonation token handle while inside `RunAsClient()`; do not inspect the Broker process token as a substitute.
+4. Migrate Supervisor startup identity validation and Worker launch composition in a separately reviewed source change. Do not leave an intermediate build that accepts `BUSADMIN\\pc` at startup while still relying on an unavailable legacy Worker account/token.
+5. Run the focused Windows test suite and Release build on M2, then inspect exact build/test output. A source commit or successful compile alone does not establish the actual SCM token attributes or pipe access behavior.
+
+**Evidence matrix**
+
+| Item | State |
+|---|---|
+| Broker TokenUser/service-SID comparison defect | SOURCE-VERIFIED |
+| Exact Supervisor-only pipe DACL | SOURCE-VERIFIED |
+| M2 target account SID value | Account SID observed in M2 historical evidence; re-resolve before implementation |
+| Enabled Supervisor service SID in production token | NOT MEASURED; production service absent |
+| TokenGroups-aware Broker client policy | NOT IMPLEMENTED |
+| Dedicated Windows Supervisor C# test project | ABSENT per M2 Path Registry |
+| Deterministic identity policy tests | NOT IMPLEMENTED |
+| Supervisor startup migration to `BUSADMIN\\pc` | NOT IMPLEMENTED |
+| Worker same-account launch architecture migration | NOT IMPLEMENTED |
+
+**Disposition**
+
+The defect is confirmed, but the safe source correction is not a one-line replacement of TokenUser with `WindowsIdentity.Groups`: that collection does not expose the group attributes needed to distinguish enabled from deny-only membership. The correction requires native `TokenGroups` inspection plus a pure, testable policy evaluator. Since the repository has no dedicated C# test project, this pass stops before source mutation rather than introducing an unverified token parser. The next source change must include the smallest deterministic test harness and the token-policy helper together; then the native reader can be integrated and built on M2.
+
+No source, tests, SCM configuration, process, account, credential, ACL, pipe, key, Trust artifact, journal, Job Object or production runtime was changed. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED; RB-01 remains FOUND — REVIEW_REQUIRED.
+
