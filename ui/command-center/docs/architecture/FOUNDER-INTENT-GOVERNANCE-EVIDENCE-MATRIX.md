@@ -2551,3 +2551,56 @@ The Windows API contract establishes that the intended CreateProcessW child uses
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, SCM service configuration, service SID type, service state, process, Job Object, journal, account, credential, directory, ACL, registry or production configuration was changed.
 
+### 8.51 SCM service configuration evidence: account, start mode, and service SID type
+
+This pass checks whether the repository configures the Windows service through SCM APIs and reconciles that source result with the recorded M1 service inventory. It does not infer a service SID type from the service name, account name, service SID ACEs, or the existence of a service SID.
+
+**Repository configuration surface**
+
+- `Program.cs` dispatches `--service` to `WindowsSupervisorServiceHost.Run()`. It does not install, create, reconfigure, or query the service through the Service Control Manager.
+- `WindowsSupervisorServiceHost.Run()` calls `StartServiceCtrlDispatcherW`; `ServiceMainAsync()` registers the service control handler and reports runtime status. The inspected project source contains no `CreateServiceW`, `ChangeServiceConfigW`, `ChangeServiceConfig2W`, `QueryServiceConfigW`, or `QueryServiceConfig2W` implementation and no `SERVICE_CONFIG_SERVICE_SID_INFO` / `SERVICE_SID_INFO` read or write path.
+- The native host's identity gate compares `WindowsIdentity.GetCurrent().Name` with `NT SERVICE\\MysticOSSupervisor`. It does not inspect TokenGroups for the service SID, and it does not query the SCM service SID type. A service running as `BUSADMIN\\pc` will not pass this TokenUser/name equality merely because SCM might add the distinct service SID to TokenGroups.
+- The project file defines a .NET 8 Windows executable; it does not contain an installer, service-account declaration, service SID type, or deployment-time SCM configuration. `Program.cs` command dispatch is not evidence of how the installed service was created or configured.
+
+**M1 configuration evidence and boundary**
+
+- The latest recorded M1 read-only inventory identifies `MysticOSSupervisor` as installed, Manual/demand-start, Stopped, and configured with logon account `NT SERVICE\\MysticOSSupervisor`. The recorded inventory also found no matching running Supervisor or LotteryEvidenceCapture Node process at that checkpoint.
+- The M1 evidence available to this audit does not include the complete output of `QueryServiceConfig2(SERVICE_CONFIG_SERVICE_SID_INFO)`, nor an equivalent authoritative SCM readback of `SERVICE_SID_INFO`. Therefore the actual configured service SID type remains UNKNOWN. The fact that the service account is the virtual service account, or that the journal directory DACL contains an ACE for its service SID, does not establish whether the service SID type is NONE, UNRESTRICTED, or RESTRICTED.
+- The recorded service account/start mode/state are historical M1 inventory facts, not a current live read performed in this source-only pass. They describe the old installed configuration, not the approved target. The 2027-01-01 target `BUSADMIN\\pc` has not been shown as configured on M1; no account migration or SCM update is evidenced.
+- M1's earlier service-context credential diagnostic ended with the service Stopped. It is not evidence that a normal production service startup completed, nor does it supply the missing service SID type or target process token.
+
+**Service SID type interpretation**
+
+- `SERVICE_SID_TYPE_NONE`, `SERVICE_SID_TYPE_UNRESTRICTED`, and `SERVICE_SID_TYPE_RESTRICTED` are distinct SCM configuration values. The actual value must be queried from the installed service configuration. Do not substitute a SID translation, DACL ACE listing, service account string, or source constant for this query.
+- Under the Jan-01 target, the account SID would be the `BUSADMIN\\pc` TokenUser. If SCM is configured to add the MysticOSSupervisor service SID, that SID is a separate group/restriction dimension in the service process token. Its presence and attributes must be read from TokenGroups and TokenRestrictedSids; the service SID type must be read independently from SCM.
+- If the service SID is enabled in the service token, the intended no-token `CreateProcessW` child is expected to carry the calling process security context, including the relevant group state. This remains an API/source expectation, not an M1 child-token observation. If the service SID is absent, deny-only, or restricted, the effective-access consequences differ and must be evaluated against each actual descriptor.
+- The current ServiceMain still uses the old service-SID TokenUser identity gate and restricted Worker-token launch. It is not a partially configured `BUSADMIN\\pc` implementation. The no-token `CreateProcessW` branch in `WindowsJobSession` remains disconnected from production ServiceMain.
+
+**Evidence matrix**
+
+| Question | Evidence | State |
+|---|---|---|
+| Is the service dispatch entry point present? | `Program.cs` calls `WindowsSupervisorServiceHost.Run()`; host calls `StartServiceCtrlDispatcherW`. | SOURCE-CONFIRMED |
+| Does repository source install/configure the service? | No SCM create/configure/query API or service installer was found in the inspected native project. | NOT PRESENT IN INSPECTED SOURCE |
+| Does current source require the old service identity? | Exact `WindowsIdentity.GetCurrent().Name == NT SERVICE\\MysticOSSupervisor` gate. | SOURCE-CONFIRMED |
+| What old account was recorded on M1? | Read-only inventory: `NT SERVICE\\MysticOSSupervisor`. | HISTORICAL M1 INVENTORY |
+| What start mode/state were recorded? | Manual/demand-start; Stopped at the recorded inventory checkpoint. | HISTORICAL M1 INVENTORY |
+| What is the installed M1 service SID type? | No authoritative `SERVICE_CONFIG_SERVICE_SID_INFO` readback in supplied evidence. | UNKNOWN |
+| Is `BUSADMIN\\pc` configured on M1? | No such SCM migration/readback is recorded; current source still rejects it. | NOT ESTABLISHED |
+| Does a target service token contain an enabled service SID? | No target service process/token has been captured. | UNKNOWN |
+| Does a target Node child inherit the service SID group state? | Target child has not been launched; current production path still uses the restricted Worker token. | NOT TESTED |
+
+**Read-only verification sequence required before migration**
+
+1. On M1, query the installed service with `QueryServiceConfig` and `QueryServiceConfig2(SERVICE_CONFIG_SERVICE_SID_INFO)`; capture service name, binary path, service account, start type, current state and exact service SID type in one timestamped read-only evidence record. Do not call `ChangeServiceConfig`, `ChangeServiceConfig2`, `sc config`, or start the service.
+2. Resolve the service SID from the exact service name, then inspect a running service token only if a separately authorized, already-running service process exists. Capture TokenUser, TokenGroups with attributes, TokenRestrictedSids, TokenOwner, TokenDefaultDacl, TokenPrivileges, integrity SID, TokenSessionId and AuthenticationId. Do not start the stopped service merely to obtain a token.
+3. Keep the old installed configuration and target proposal in separate records. A future `BUSADMIN\\pc` configuration must be reviewed as a planned change, not described as an observed M1 state.
+4. Before any target child probe, obtain separate explicit authorization for the bounded suspended non-production launch described in §8.50. The current audit does not authorize creating a service process, changing SCM configuration, launching Node, or connecting either pipe.
+5. Preserve the existing Worker account, DPAPI/LSA credential artifacts, service-SID ACEs, journal, Trust and all other provisioned resources. No cleanup or ACL rewrite follows from this inventory gap.
+
+**Disposition**
+
+The repository provides a service dispatcher/runtime host but no SCM installer or service configuration/readback implementation. Historical M1 inventory establishes the old service as installed, Manual and Stopped under `NT SERVICE\\MysticOSSupervisor`; the available evidence does not establish its configured service SID type. The target `BUSADMIN\\pc` account, its service SID setting, and its process token remain unconfigured or unqualified in the evidence. The source identity gate and Worker-token launch still implement the superseded model. Therefore §8.51 establishes no migration readiness and authorizes no SCM or runtime operation.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, SCM configuration, service SID type, service state, process, Job Object, journal, account, credential, directory, ACL, registry or production configuration was changed.
+
