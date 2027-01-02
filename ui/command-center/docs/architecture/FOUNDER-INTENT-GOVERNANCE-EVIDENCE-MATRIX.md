@@ -1157,3 +1157,39 @@ The side effect and approval consumption are also not transactionally coupled: B
 The source gives a precise candidate seam at the restart call, but does not yet define a safe production integration. Current reachability is weaker than the previous §8.8 wording implied: the registered handler lacks its Kernel service, the complete factory is test-only in the bounded search, and the distinct healing `RuntimeService` is not the service registered by Kernel bootstrap. The actual in-process restart remains guarded in its only located caller, but the B-04B primitives are not connected to it; no production Founder approval-to-restart path is established.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. This is a documentation-only source audit. No runtime source, Kernel registration, command handler, approval route, service composition, credential, key, database provisioning, capability, ACL, Supervisor, Windows service, or production configuration was changed.
+
+
+### 8.17 RB-01 RuntimeRegistry production target inventory and broker suitability
+
+A bounded current-main inventory was performed to establish whether the `RuntimeRegistry.restart()` seam identified in §8.16 currently owns any production runtime instance, and whether the existing Windows Supervisor control client is an appropriate replacement execution boundary.
+
+**RuntimeInstance implementation and registration inventory**
+
+The `RuntimeInstance` contract requires only a descriptor and four lifecycle methods: `initialize()`, `start()`, `stop()`, and `dispose()`. The current repository-wide code search for `RuntimeInstance` returned only:
+- the contract in `src/core/runtime/RuntimeTypes.ts`;
+- its use as the registry/health/dependency-graph element type in `RuntimeRegistry.ts`, `RuntimeHealthMonitor.ts`, and `RuntimeDependencyGraph.ts`; and
+- the synthetic object returned by `createRuntime()` in `RuntimeSelfHealingEngine.security.test.ts`.
+
+No production class implementing `RuntimeInstance`, production object factory returning it, or production `registry.register(runtime)` caller was found. The only direct registration call sites found for that contract were in the self-healing security tests. The `RuntimeRegistry` created by the module-level `runtimeService = new RuntimeService()` therefore starts with an empty registry in the inspected source; the separate Runtime Healing factory also defaults to a new empty registry and has only its architecture integration-test caller in the bounded constructor search.
+
+This materially narrows §8.16: `RuntimeRegistry.restart(id)` is a callable in-process lifecycle primitive and its only direct caller is the self-healing engine, but the tracked production SPA composition does not establish a registered production `RuntimeInstance` target for that operation. The tests demonstrate the denial behavior using a synthetic runtime; they do not establish production restart reachability or an actual service/process restart.
+
+**Same-name registry distinction**
+
+The repository also contains a separate root-level `core/runtime/RuntimeRegistry.ts`. It stores `RuntimeModule[]` and exposes `register()`, `getModules()`, and `initializeAll()`; it has no `restart()` operation and is not the `ui/command-center/src/core/runtime/RuntimeRegistry.ts` used by `RuntimeSelfHealingEngine`. The existence of this other registry does not supply a production implementation or target for the UI command-center restart path.
+
+**Existing Windows Supervisor boundary is not a generic runtime broker**
+
+The current `WindowsSupervisorControlClient.cs` explicitly remains an internal client owned by the Supervisor process. Its typed operations are `health`, `lottery.capture`, and `xosomb.capture`; it is not exposed through a listener or passed to the Worker. The paired control-pipe server is service-owned and uses the Supervisor service SID security boundary. No generic `RuntimeInstance` restart or arbitrary process-restart operation exists in this client protocol.
+
+The P1-A2 Node composition contract is for a separate, narrowly scoped Lottery Evidence Capture Worker. The current native `WindowsSupervisorServiceHost.cs` still enforces the old Supervisor service SID and restricted Worker-token/WorkerCommand launch path, while the recorded Jan-01 amendment selects the shared `BUSADMIN\\pc` Supervisor/Worker process identity and redirected JSON-lines standard handles. The contract itself records that the native implementation and M1 acceptance remain open. Therefore this client cannot be treated as an already qualified general Founder Governance broker, and extending it to unrelated runtime lifecycle operations would exceed its current command contract and approved scope.
+
+**Execution-boundary decision from available evidence**
+
+The source does not currently provide either:
+1. a production `RuntimeInstance` owner whose restart operation can be bound to B-04B approval; or
+2. a generic, qualified Windows broker that accepts a signed Founder approval and owns a corresponding restart operation.
+
+Accordingly, do not integrate B-04B into `RuntimeRegistry.restart()` merely because it is the nearest source-level side-effect line. First identify the real production operation and its authoritative owner. If the intended operation is an OS service/child-process intervention, its operation must be represented by a fixed, typed broker contract at the process/service owner, with the approval verified and consumed inside that trusted boundary before dispatch. If the intended operation is only a UI-local runtime lifecycle transition, it must not be represented as a privileged machine intervention without a separate explicit scope decision.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. The current evidence does not establish a production RuntimeRegistry restart target or a suitable existing generic broker. No runtime registration, service-control operation, Supervisor protocol, approval route, key, capability, ACL, service identity, or production configuration was changed.
