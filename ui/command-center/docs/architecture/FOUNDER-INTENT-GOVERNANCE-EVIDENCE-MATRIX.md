@@ -1070,3 +1070,48 @@ The Founder-approved Option B application-composition change is committed direct
 - Preserve the authentication-only pre-auth shell, fail-closed protected bootstrap/Genesis sequence, and existing `EVIDENCE_READ`-only boundary while paused.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. This implementation checkpoint does not approve production Founder Auth/Zalo enablement, API exposure, privileged capability issuance, or production-edge deployment. Do not promote RB-01 to TRACEABLE/VERIFIED and do not populate the governance evidence registry.
+
+
+### 8.15 RB-01 B-04B Founder Governance approval/consent primitives and production integration boundary
+
+Read-only inspection was performed against the current `main` source after the B-04B approval-signing and durable pending-consent tranches. This section distinguishes the presence of cryptographic approval primitives from a composed production approval channel and from an operation that consumes the approval before execution.
+
+**Approval issuance and verification primitives**
+
+| Source | Observed behavior | RB-01 classification |
+|---|---|---|
+| `FounderGovernanceApprovalService.ts` | Resolves the supplied opaque session token through the server-side Founder session service; snapshots the exact action, resource, change set, and server-owned policy revision; binds Founder ID/session ID, digest and canonicalization versions, approval time, expiry (maximum lifetime 60 seconds), nonce, signing key ID, and Ed25519 signature. It resolves the same session again before persisting through an injected authoritative store. | Strong server-side approval-issuance primitive with exact request binding and session revalidation. It is not a route or production caller. |
+| `FounderGovernanceApprovalFileSigner.ts` | Loads the separately provisioned PEM private key and validates its type and match against the trusted public key for the configured signing key ID. | Signing-key custody primitive; does not provision the key or configure its filesystem ACL. |
+| `FounderGovernanceApprovalVerifier.ts` | Resolves only explicitly trusted public keys by key ID, validates the immutable record shape, and verifies the Ed25519 signature. | Signature-verification primitive; it does not itself authorize or execute an operation. |
+| `SqliteFounderGovernanceApprovalStore.ts` | Persists immutable approval records in a persistent SQLite ledger. The permitted state change is one-time consumption; deletion is prohibited by the schema triggers. | Durable approval-ledger primitive; no service composition or operation dispatch is supplied by the store. |
+| `FounderGovernanceApprovalConsumptionService.ts` | Re-resolves the live Founder session, matches Founder/session IDs, action, resource, request digest, and policy revision, verifies the signature, revalidates the session and expiry, then atomically calls ledger `consumeOnce()`. It returns the consumed approval record. | Session-bound, exact-scope, signed, expiring, one-time consumption primitive. It does not dispatch the approved operation. |
+
+The approval intent includes an explicit `changeSet`; its canonical digest is bound with the action, resource, and server-owned policy revision. The approval service's source comment requires callers to invoke `approve()` only after explicit Founder confirmation. The method itself receives a session token and intent; it does not independently prove a user-interface confirmation event or consume a pending-consent challenge.
+
+**Pending-consent primitive**
+
+`FounderGovernancePendingConsent.ts` and `SqliteFounderGovernancePendingConsentStore.ts` define a separate durable, one-time challenge store. Its immutable record binds the consent ID, Founder ID, Founder session ID, intent/digest, policy revision, creation time, and expiry (maximum lifetime 60 seconds). The raw challenge is accepted at creation and is not returned by reads; consumption checks the challenge and identity/session binding. The contract explicitly requires callers to obtain Founder identity and session IDs from the live server-side session, not request fields.
+
+This store is not wired into `FounderGovernanceApprovalService.approve()`: the approval service has no pending-consent store dependency or consumed-consent receipt input. No orchestration service was found that creates a consent challenge, presents the exact challenge-bound intent for Founder confirmation, consumes that challenge, and then issues the corresponding approval as one governed workflow. The pending-consent and approval ledgers are separate SQLite stores; no cross-store transaction or durable handoff record joining their state transitions was found.
+
+**Production composition and route inventory**
+
+| Production boundary | Current source observation | Result |
+|---|---|---|
+| `tools/founder-auth-server/start.ts` | Composes the credential file store, SQLite Founder identity registry, credential authenticator, durable Founder session store/service, and optional Zalo Step-Up issuer/nonce store. It does not import or instantiate the Governance approval signer, approval service, verifier, approval ledger, pending-consent store, or consumption service. | The new Governance primitives are not part of the Founder Auth server composition. |
+| `FounderAuthenticationHttpHandler.ts` | Exact route allowlist contains Founder login/session/logout and, when configured, the Zalo Step-Up and linked-login service routes. All other request targets receive 404. | No HTTP route creates pending consent, issues an approval, or consumes an approval. |
+| Current-main code search | Constructor searches for `FounderGovernanceApprovalService` and `FounderGovernanceApprovalConsumptionService` locate their implementations and test instantiations; no production construction/caller was located. The pending-consent store search likewise locates its implementation and tests, not a production orchestrator. | Test-backed primitives exist, but a production approval/consent producer and consumer are not established. Search absence remains bounded to tracked/indexed source. |
+
+**Separation from existing enforcement and runtime paths**
+
+The B-04B signed approval ledger is separate from `SecurityGovernanceDecisionService`. The existing `SecurityEnforcementChain` still asks that in-memory service for a review-request ID, then requires its decision status to be `APPROVED` and its capability/resource scope to match. No adapter was found that resolves a B-04B approval ID, verifies/consumes the signed approval, and supplies the resulting authorization to that enforcement chain. The legacy service still creates immutable `DEFERRED` records and has no approval transition, as recorded in §8.9.
+
+Likewise, `FounderGovernanceApprovalConsumptionService.consume()` returns a consumed record but has no operation handler, command dispatch, Supervisor handoff, or capture-worker invocation. A successful primitive-level consume therefore cannot be interpreted as successful authorization and execution of a real operation.
+
+**Disposition**
+
+B-04B materially advances the cryptographic and durable data primitives for Founder approval: the code now has session-bound Ed25519 issuance, trusted-key verification, a persistent approval ledger, one-time consumption, and a separate durable pending-consent challenge store. These are meaningful source-level building blocks and must not be described as nonexistent.
+
+They do **not** yet establish a production Trusted Producer or end-to-end Founder-authorized execution path. The missing elements are the explicit-consent orchestration, production service/store/signer composition, an approved authenticated route or equivalent trusted caller, a consumer adapter into the relevant enforcement/operation boundary, and operation/result binding. The current route inventory and production enablement restrictions remain unchanged.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. Do not promote to TRACEABLE/VERIFIED and do not populate the governance evidence registry. No runtime code, HTTP route, approval service composition, credential, key, database provisioning, capability, ACL, service identity, or production configuration was changed.
