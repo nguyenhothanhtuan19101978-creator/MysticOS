@@ -145,6 +145,7 @@ internal sealed class WindowsP1A2ClientTokenReader
             throw Reject("CLIENT_TOKEN_NATIVE_LAYOUT_UNSUPPORTED");
     }
 
+#pragma warning disable CS0649
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeSidAndAttributes
     {
@@ -158,6 +159,7 @@ internal sealed class WindowsP1A2ClientTokenReader
         internal uint GroupCount;
         internal NativeSidAndAttributes FirstGroup;
     }
+#pragma warning restore CS0649
 
     private static byte[] CopyBuffer(IntPtr pointer, int length)
     {
