@@ -1415,3 +1415,44 @@ The bus has no authenticated principal, signed approval artifact, action/resourc
 This pass identifies a live SPA-registered generic command bus with logging-only handlers, plus Founder-specific dispatch code whose production invocation remains unproven. The standalone Founder execution gateway and dispatcher return success-shaped values without executing an operation. No new production Trusted Producer or action-bound approval-consumption point is established. External/dynamic callers remain **UNKNOWN**.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, command handler, authorization path, service, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.23 RB-01 Runtime Healing command registration, service reachability, and recovery side effect
+
+This pass follows the three registered Runtime Healing command handlers through Kernel lookup, command-service execution, autonomous governance, manager lifecycle, and the terminal recovery engine. It separates a registered command name from a composed service and an actual restart target.
+
+**SPA registration and command invocation**
+
+| Source | Observed behavior | Classification |
+|---|---|---|
+| `registerCommands.ts` | Imports `RuntimeHealingCommandHandlers.ts` for registration side effects. The application bootstrap calls `registerCommands()`. | `RUNTIME_HEALING_STATUS`, `RUNTIME_HEALING_ANALYZE`, and `RUNTIME_HEALING_EXECUTE` are registered in the observed SPA startup path. |
+| `RuntimeHealingCommandHandlers.ts` | Each handler calls `Kernel.getInstance().get("runtime-healing")`; status calls `command.status()`, analyze calls `command.analyze()`, execute calls `command.execute()`. | Registration is real; successful service resolution is not established. |
+| `core/kernel/Bootstrap.ts` | Registers `WorldService`, `NavigationService`, and `src/core/services/RuntimeService`; it does not register `RuntimeHealingKernelService`. | In the observed production Kernel composition, `Kernel.get("runtime-healing")` throws because no service with that ID is registered. The SPA-registered Runtime Healing command therefore cannot reach its command service through this Kernel. |
+| `createRuntimeHealingKernelService.ts` | Constructs the intelligence, memory, pattern, decision, governance, self-healing engine, manager, autonomous loop, command service, and Kernel service. With no argument it creates a new empty `RuntimeRegistry`. | Bounded current-main constructor search found the factory called only by `RuntimeHealingKernelIntegrationTest.ts`; no production registration/composition caller was found. |
+| `RuntimeHealingKernelService.executeCycle()` | Checks its private `running` flag before calling `loop.run()`. | This guard is not used by `RuntimeHealingCommandService.execute()`, which calls `loop.run()` directly. It does not protect the command surface if a service is separately registered. |
+
+**Asynchronous dispatch semantics**
+
+`RuntimeCommandRegistry.RuntimeHandler` is typed as returning `void`, while the Runtime Healing analyze/execute callbacks are `async`. `RuntimeCommandRegistry.execute()` invokes the callback and returns `true` without awaiting its Promise. `RuntimeCommandBus.dispatch()` also returns synchronously and does not observe handler completion or rejection. Consequently, even if the missing service were registered, command dispatch would not provide an awaited completion result, reliable failure propagation, or a transactional authorization boundary. The generic bus constructor separately submits the command instance ID to `CommandExecutor` under the hard-coded actor label `FOUNDER-001`; that catalog/audit path is not the Runtime Healing operation and does not gate the registry callback.
+
+**Autonomous governance and terminal side effect**
+
+| Source | Observed behavior | Security / execution consequence |
+|---|---|---|
+| `RuntimeHealingAutonomousLoop.run()` | Observes and analyzes, captures memory, detects patterns, creates decisions, and evaluates each request through `RuntimeHealingGovernanceGate`. It proceeds when `governance.some(result => result.decision === "ALLOW")`. | The approval condition is aggregate: one ALLOW result authorizes a single unqualified `healingManager.heal()` call. It is not bound to a specific runtime ID, action, change-set digest, policy revision, Founder session, or signed B-04B approval. |
+| `RuntimeHealingManager.heal()` | Builds a generic `RUNTIME_HEALING/HEAL` protocol request, then awaits `selfHealingEngine.heal(registry.healthReports())`. Only after the engine returns does it transition the protocol through `AUTHORIZED`, `APPROVED`, `EXECUTING`, `VERIFYING`, `COMPLETED`, and `OBSERVED`. | These protocol states are post-call bookkeeping; they are not pre-execution authorization for the engine's recovery actions. |
+| `RuntimeSelfHealingEngine.recover()` | For a `RESTART` plan, calls `SecurityEnforcementChain.enforce()` with the current global SecurityContext, capability `MACHINE_INTERVENTION`, resource `failure.id`, and optional legacy governance decision ID. It returns `SKIPPED` when enforcement denies; otherwise it calls `RuntimeRegistry.restart(failure.id)`. | This is the concrete in-process restart side-effect seam. It is guarded by the legacy capability/governance chain, not by the B-04B Founder approval artifact. The ordinary Founder context remains blocked by the missing MACHINE_INTERVENTION capability; the legacy decision service cannot produce APPROVED records. |
+| `RuntimeRegistry.restart()` | Stops and starts the matching in-memory `RuntimeInstance` in the registry map. | It is an in-process object lifecycle operation, not Windows SCM/service/process restart. The previously bounded production inventory found no registered production `RuntimeInstance` target. |
+| `RuntimeHealingCommandService.execute()` | Calls `loop.run()` and returns an `executed` boolean copied from the loop result, decisions, and timestamp. | This result is a report derived from whether the aggregate governance condition passed and the manager call returned; it is not a durable operation receipt or proof that a runtime target restarted. |
+
+**Reachability and disposition**
+
+The SPA registers Runtime Healing command handlers, but its observed Kernel bootstrap does not register the service they require. The only located factory caller is an architecture integration test. Separately, test-built instances can exercise the autonomous loop and its engine; these tests demonstrate code-path behavior, not production composition. If a Runtime Healing service were wired into the Kernel, the command handler could reach an autonomous loop whose aggregate ALLOW condition calls the manager; the engine then has a legacy MACHINE_INTERVENTION enforcement check before an in-memory RuntimeRegistry restart. That conditional path still lacks action-bound Founder approval and a production runtime target.
+
+Do not state that the registered SPA command currently performs a restart: the service lookup fails in the observed production composition. Do not state that Runtime Healing has no side-effect code: `RuntimeSelfHealingEngine.recover()` contains a real in-process restart call when an eligible RuntimeInstance is present and legacy enforcement allows it. The production reachability of such a target remains unproven.
+
+**Disposition**
+
+The Runtime Healing family is a registered-but-uncomposed SPA command surface, with a conditional in-process restart implementation in test/composable code. It is not a verified production Trusted Producer, and its generic governance ALLOW is not a substitute for Founder action-bound approval. External/dynamic service registration and host-side runtime targets remain **UNKNOWN**.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
