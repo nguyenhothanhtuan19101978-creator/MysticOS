@@ -1,7 +1,7 @@
 # P1-A2 Broker Native Client Token Reader — Specification (§8.57)
 
 Date: 2027-01-02  
-Status: **PURE BUFFER PARSER M2 PASS — NATIVE READER AND SEAM TESTS IMPLEMENTED — M2 TEST PENDING**  
+Status: **PURE PARSER, IDENTITY POLICY AND NATIVE READER SEAM HARNESS — M2 PASS — BROKER INTEGRATION PENDING**  
 Machine context: M2 source/worktree; do not transfer historical M1 runtime evidence.
 
 ## 1. Purpose and security decision
@@ -278,7 +278,28 @@ New source and test paths on `main`:
 
 The parser now accepts an optional native SID-validation callback. The callback is invoked only after structural SID bounds and length have been validated; platform-independent parser tests continue to use the default no-callback path.
 
-**Not yet verified:** compile and execute the expanded harness on M2. Expected additional marker:
-`P1A2_NATIVE_TOKEN_READER_SEAM_TESTS=PASS`.
+**M2 verification complete:** the operator supplied `P1A2_NATIVE_TOKEN_READER_SEAM_TESTS=PASS`, `P1A2_BROKER_IDENTITY_POLICY_AND_TOKEN_PARSER_TESTS=PASS`, and `P1A2_NATIVE_READER_HARNESS=PASS` on 2027-01-02. See section 15.
 
 **Explicitly not done:** no Broker host integration, no `RunAsClient` wiring, no Pipe DACL changes, no service/account/credential/Trust/ACL/runtime changes. The native reader is not production-qualified. The parser's 2048 group ceiling remains intentionally stricter than the draft 4096 ceiling and matches the existing pure policy evaluator.
+
+
+## 15. M2 native token reader harness verification — 2027-01-02
+
+Operator-supplied terminal evidence from M2 repository root
+`T:\\MysticOs Máy 2\\ui\\command-center`:
+
+```text
+P1A2_NATIVE_TOKEN_READER_SEAM_TESTS=PASS
+P1A2_BROKER_IDENTITY_POLICY_AND_TOKEN_PARSER_TESTS=PASS
+P1A2_NATIVE_READER_HARNESS=PASS
+```
+
+**Verified on M2:** the expanded .NET Release harness passed, including the native token reader fake-API seam tests and the previously implemented pure identity-policy and token-buffer-parser tests. This supersedes the M2-test-pending statement in section 14.
+
+**Evidence boundary:** this is deterministic harness evidence using synthetic token buffers and a fake native API. It does not prove acquisition/validation of a real Windows named-pipe impersonation token, Broker host integration, service runtime, production authentication or P1-A2 acceptance.
+
+**Still not implemented:** composition tests that feed the normalized native-reader snapshot into `WindowsP1A2BrokerIdentityPolicy.Evaluate`, and production Broker `RunAsClient` integration.
+
+**No machine/security mutation:** no service, account, credential, Pipe DACL, filesystem ACL, Trust, machine identity, production runtime or capture state was changed.
+
+Next bounded step: add pure reader-to-policy composition tests for both allowed and rejected identities. Keep Broker host integration outside scope until separately authorized. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
