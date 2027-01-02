@@ -80,7 +80,7 @@ internal static class WindowsP1A2TokenBufferParser
         if (entriesEnd > returnedLength)
             throw Invalid("TOKEN_GROUPS_ENTRIES_TRUNCATED");
 
-        var groups = new WindowsP1A2TokenGroup[count];
+        var groups = new WindowsP1A2TokenGroup[(int)count];
         for (var index = 0; index < groups.Length; index++)
         {
             var entryOffset = checked(firstEntryOffset + index * entryStride);
