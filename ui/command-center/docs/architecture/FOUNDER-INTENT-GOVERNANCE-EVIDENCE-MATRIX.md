@@ -1631,3 +1631,38 @@ This is a provenance/binding weakness in the adapter contract even though the te
 The Constitution decision boundary is permanently fail-closed in its current implementation: no branch can grant executable authority. The governance integration is DTO copying, and the controlled bridge discards the upstream decision/evidence binding while submitting a fixed simulated observation. No real recovery side effect or B-04B approval-consumption seam is established.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, governance state machine, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.27 Constitution-to-Founder awareness presentation and bootstrap reachability
+
+This pass distinguishes the Constitution-specific Founder awareness connector from the separate Mystic Eye runtime-event awareness path and the Founder command UI. Similar naming does not establish a shared data path.
+
+**Constitution-specific connector and memory path**
+
+- `RuntimeHealingConstitutionFounderAwarenessConnector.receive()` captures an observation through `RuntimeHealingConstitutionObservationBridge` and returns a descriptive signal containing domain, health score, awareness, warning level, message, and timestamp. It does not read Founder identity/session, authority state, governance approval, or a command request.
+- `RuntimeHealingConstitutionMemoryImprint.imprint()` copies that signal into a module-local in-memory record categorized `CONSTITUTION_EXPERIENCE`; the record is not a Founder authorization artifact or durable evidence ledger.
+- The located call to `imprint()` is from `RuntimeHealingConstitutionLivingLoop.process()`. That loop then reasons over local memory and executes only the read-only `constitution.status` query.
+- The bounded source search found the Constitution memory/living-loop orchestration in architecture tests and its bridge chain; no production caller of `RuntimeHealingConstitutionLivingLoop.process()` or `RuntimeHealingConstitutionMemoryImprint.imprint()` was identified.
+
+**Separate Founder awareness event path**
+
+- `MysticEyeRuntimeObservationBridge` subscribes to `runtimeEventStream`, maps event types to perception categories, and sends event source/type/message to `MysticEyeAwarenessConnector` and `FounderAwarenessService`.
+- `FounderAwarenessService.observe()` stores the event in its local buffer and uses `FounderAwarenessBridge` / `FounderInsightGenerator`; the generator currently assigns every generated insight level `INFO` and copies the event source/message. The resulting state is a latest-insight DTO, not a Founder authority or Governance decision.
+- A separate `MysticEyeAwarenessRuntimeConnector` subscribes to `mysticEyeUnifiedPerceptionHub` and also forwards generic perception signals to Founder awareness.
+- `FounderRuntimeBootstrap.initialize()` would start the Council bootstrap and this unified-perception awareness connector, but bounded repository search found no source caller of `FounderRuntimeBootstrap.initialize()`. The SPA bootstrap inventory already records that `MysticOSApplicationBootstrap` does not invoke it. Therefore the class's start call is not evidence that this awareness path is active in the SPA.
+- `MysticEyeRuntimeService` separately starts `MysticEyeRuntimeObservationBridge`, but the inspected Kernel `Bootstrap.ts` registers only World, Navigation, and Runtime services; it does not register `MysticEyeRuntimeService`. No production construction/registration caller for that service was found in the bounded search.
+
+**Runtime-healing insight bridge and UI semantics**
+
+- `FounderAwarenessRuntimeHealingInsightBridge.createInsight(component, action)` reads a matching pattern through `MysticEyeRuntimeHealingObserverBridge` and returns a perception DTO with governance/confidence/execution fields. It does not create a Governance approval, consume a B-04B approval, or dispatch recovery.
+- Its located direct caller is `FounderAwarenessRuntimeHealingInsightBridgeTest`; no production caller was found in the bounded search. This bridge uses `RuntimeHealingGovernanceObservation` and runtime pattern memory, not the Constitution-specific awareness connector or its memory imprint.
+- The inspected `src/components/founder-command/FounderCommandSurface.tsx` receives its `insight` as a prop; it does not fetch the Constitution connector or the above runtime-healing insight bridge. Its readiness panel labels a non-empty insight ID/content as `READY FOR FOUNDER REVIEW`, which is preparation for review only. It is not an execution authorization or approval receipt.
+- The separate `FounderRuntimeCommandGateway` path checks `FounderCommandAuthorization`, then creates a contract with `verified: true`; its dispatcher returns `dispatched: true` without invoking an operation executor. No direct production caller of that gateway was found. This path is not connected to Constitution observation or B-04B approval consumption.
+
+**Disposition**
+
+The inspected code contains multiple Founder/Mystic Eye awareness surfaces, but the Constitution-specific connector does not feed a production Founder UI or authority decision path in the SPA composition found. Generic awareness insights are descriptive and INFO-level; command readiness is a review-preparation label. The separate command dispatcher has a success-shaped return without an operation side effect and is not an authorization bridge for Constitution evidence.
+
+Bounded caller searches establish no demonstrated production caller for the Constitution living loop, Founder runtime bootstrap, Mystic Eye runtime service, runtime-healing insight bridge, or Founder runtime command gateway. They do not prove the absence of external/dynamic callers.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, UI wiring, command dispatcher, governance state, capability, credential, ACL, or production configuration was changed.
