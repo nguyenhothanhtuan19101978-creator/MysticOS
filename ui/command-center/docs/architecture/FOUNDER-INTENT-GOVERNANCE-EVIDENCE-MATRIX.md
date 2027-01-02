@@ -1456,3 +1456,44 @@ Do not state that the registered SPA command currently performs a restart: the s
 The Runtime Healing family is a registered-but-uncomposed SPA command surface, with a conditional in-process restart implementation in test/composable code. It is not a verified production Trusted Producer, and its generic governance ALLOW is not a substitute for Founder action-bound approval. External/dynamic service registration and host-side runtime targets remain **UNKNOWN**.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.23 RB-01 legacy Founder shell, workspace and scene reachability
+
+This pass follows the alternate Founder UI containers and navigation/workspace registries against the current SPA entry point. The objective is to distinguish a component that exists or is registered from a component that is actually mounted and able to dispatch a Founder command.
+
+**Active SPA composition**
+
+| Source | Observed behavior | Reachability classification |
+|---|---|---|
+| `src/main.tsx` | Creates the React root with `MysticOSApplicationHost`. | Current browser entry point. |
+| `src/composition/MysticOSApplicationHost.tsx` and `src/App.tsx` | After authenticated bootstrap, the protected application renders `App`; `App` renders only `MysticOSSpatialCompositionRoot`. | This is the current SPA composition chain. |
+| `MysticOSSpatialCompositionRoot` / `SpatialTempleShellSurface` | Conditionally mounts the Temple surface and its `MysticCommandSurface`; the visible Activate control invokes `CommandRuntimeBridge` with `RUNTIME_HEALTH_CHECK`. | Active command UI, but not a Founder command or Founder approval producer. |
+| `src/ui/shell/FounderShell.tsx` | Composes TopBar, Sidebar, WorkspaceHost and StatusBar. | No importer or JSX caller was found in current repository source search. |
+| `src/layout/MainLayout.tsx` | Composes Header, Sidebar, Workspace and StatusBar. | No importer or JSX caller was found in current repository source search. |
+
+**Workspace registration and Founder workspace**
+
+| Source | Observed behavior | Reachability classification |
+|---|---|---|
+| `src/platform/workspace/WorkspaceProvider.tsx` | Provides workspace state and resolves registered entries from `workspaceRegistry`. | No current SPA wrapper/importer was found. |
+| `src/platform/workspace/bootstrap.tsx` | `bootstrapWorkspaces()` registers `sanctum`, `council`, `mission`, `memory`, and `knowledge`; it does not register `founder`. | The inspected bootstrap function has no repository source caller. |
+| `src/workspaces/founder/FounderWorkspace.tsx` | Renders Founder identity, security, emergency protocol, Founder commands, dashboard and intelligence panels. | No registration or production caller was found. Its presence in the source tree does not establish a mounted Founder workspace. |
+| `src/ui/shell/WorkspaceHost.tsx` / `Sidebar.tsx` | Render the active workspace and allow selecting entries from the provider. | These components depend on `WorkspaceProvider`; neither is part of the active spatial root. |
+
+**Legacy scene navigation and Founder Chamber**
+
+| Source | Observed behavior | Reachability classification |
+|---|---|---|
+| `src/scenes/registerScenes.ts` | Registers `FounderSanctumScene` under `founder-sanctum`. | Registration occurs during protected bootstrap, but registration alone does not mount the scene. |
+| `src/scenes/FounderSanctumScene.tsx` | Renders only a heading and descriptive paragraph. | It does not import or mount `FounderChamber` or a Founder command panel. |
+| `src/core/navigation/SceneLoader.tsx`, `src/layout/Workspace.tsx`, and `src/core/runtime/SceneRuntime.tsx` | Resolve and render a scene selected through the legacy navigation context. | No active SPA caller/wrapper for this navigation path was found. The current `App` tree does not render `MainLayout`, `Workspace`, `NavigationProvider`, or `SceneRuntime`. |
+| `src/founder/FounderChamber.tsx` | Renders the legacy `src/founder/FounderCommandPanel.tsx`, whose buttons directly dispatch four command types to `runtimeCommandBus`. | No current repository source importer/caller of `FounderChamber` was found. The direct-dispatch component is therefore an unmounted alternate-path candidate in the inspected SPA source, not a demonstrated production bypass. |
+
+**Disposition**
+
+The active SPA uses the spatial composition root and its runtime-health-check control. The alternate Founder shell, MainLayout/Workspace navigation, platform workspace provider, FounderWorkspace, and FounderChamber are not connected to that active composition in the inspected source. The registered FounderSanctumScene is only a static placeholder and does not mount the legacy Founder command panel. The workspace bootstrap does not register FounderWorkspace and has no located caller.
+
+This closes the bounded in-repository UI mounting question for these specific paths; it does not prove absence of external embedding, route/plugin injection, runtime dynamic imports, or host-side consumers. Keep those external/dynamic paths **UNKNOWN**. Do not treat the legacy direct-bus buttons, workspace component files, scene registration, or component inventory as evidence of a live Founder approval producer.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No UI composition, route, workspace registration, command handler, runtime, authority, credential, capability, ACL, service, or production configuration was changed.
