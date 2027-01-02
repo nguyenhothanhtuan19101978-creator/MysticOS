@@ -2731,3 +2731,35 @@ PowerShell project path từ local repository root:
 ### Next action
 
 Tạo đặc tả và deterministic test harness cho native-reader adapter trước khi tích hợp production: token acquisition failure, TokenUser/TokenGroups API failure, truncated buffer, GroupCount overflow/invalid count, invalid offset/stride, null/out-of-range SID pointer, invalid SID, enabled/disabled/deny-only attributes, duplicate service SID và cleanup/lifetime. Giữ parser/buffer validation có thể kiểm thử độc lập bằng buffer giả lập; lớp native interop chỉ chịu trách nhiệm lấy buffer thật và handle lifetime. Không thực hiện service provisioning, native runtime execution hoặc ACL/account mutation.
+
+
+## P1-A2 §8.58 — Pure token buffer parser source checkpoint — 2027-01-02
+
+### Paths (repository-root relative; preserve full prefix)
+
+- Parser source: `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2TokenBufferParser.cs`
+- Evaluator source: `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2BrokerIdentityPolicy.cs`
+- Harness project: `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj`
+- Harness entrypoint: `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/Program.cs`
+- Native reader specification: `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_BROKER_NATIVE_CLIENT_TOKEN_READER_SPEC.md`
+
+### Source checkpoint
+
+- Added a platform-independent parser for synthetic TOKEN_USER and TOKEN_GROUPS buffers, including x86/x64 layout handling, bounded returned lengths, 1 MiB buffer ceiling, 2048 group ceiling, checked offset/stride arithmetic, in-buffer SID pointer/range validation, structural SID checks and exact group-attribute preservation.
+- Extended the existing standalone harness with synthetic parser cases; project links the parser source.
+- Parser is not a native reader: no OpenThreadToken, GetTokenInformation, IsValidSid P/Invoke, handle ownership or Broker integration exists in this checkpoint.
+- Source has been committed on `main`; **M2 local build/test is pending**. No parser PASS marker is claimed.
+- The harness still includes the previous 11 pure evaluator tests.
+
+### M2 local gate command
+
+Run from `T:\\MysticOs Máy 2\\ui\\command-center` after syncing the current `main` commit:
+
+```powershell
+$project = '.\\ui\\command-center\\tools\\mystic-lottery-evidence-capture\\windows-supervisor.tests\\MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj'
+dotnet run --project $project --configuration Release
+if ($LASTEXITCODE -ne 0) { throw 'P1A2_TOKEN_BUFFER_PARSER_TESTS=FAIL' }
+Write-Output 'P1A2_TOKEN_BUFFER_PARSER_TESTS=PASS'
+```
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. Do not perform service, account, credential, ACL, Trust or runtime changes as part of this parser gate.
