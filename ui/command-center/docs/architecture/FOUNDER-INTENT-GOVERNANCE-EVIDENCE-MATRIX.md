@@ -1193,3 +1193,35 @@ The source does not currently provide either:
 Accordingly, do not integrate B-04B into `RuntimeRegistry.restart()` merely because it is the nearest source-level side-effect line. First identify the real production operation and its authoritative owner. If the intended operation is an OS service/child-process intervention, its operation must be represented by a fixed, typed broker contract at the process/service owner, with the approval verified and consumed inside that trusted boundary before dispatch. If the intended operation is only a UI-local runtime lifecycle transition, it must not be represented as a privileged machine intervention without a separate explicit scope decision.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. The current evidence does not establish a production RuntimeRegistry restart target or a suitable existing generic broker. No runtime registration, service-control operation, Supervisor protocol, approval route, key, capability, ACL, service identity, or production configuration was changed.
+
+
+### 8.18 RB-01 ExecutionRuntimeCommand and Agent Execution candidates: gate versus actual operation
+
+A bounded current-main trace examined the second candidate family that declares `MACHINE_INTERVENTION`: the Execution Runtime Command provider/bridge and the separate Agent Execution command handler. The review distinguishes an authorization gate, an accepted/pending command envelope, and an actual external side effect.
+
+**ExecutionRuntimeCommandProvider path**
+
+| Source | Observed behavior | RB-01 classification |
+|---|---|---|
+| `ExecutionRuntimeCommandSecurityPolicy.ts` | Maps `EXECUTE_RUNTIME_ACTION` to `MACHINE_INTERVENTION` with the fixed resource string `runtime`; maps inspection/evidence queries to their respective read capabilities and resources. | Declares a capability gate, but the execute resource is not derived from or bound to `request.runtimeId`. |
+| `ExecutionRuntimeCommandProvider.ts` | Resolves context only from the process-global `SecurityContextManager`, calls `SecurityEnforcementChain.enforce()`, and calls the handler only when enforcement allows. | The provider is a security-bound admission wrapper, not the operation executor. |
+| `ExecutionRuntimeCommandHandler.ts` | Validates that command ID, type, source, and correlation ID are present, then returns `accepted: true`, status `PENDING`, and a synthetic evidence envelope saying the command awaits runtime-bridge processing. It does not call a runtime, worker, process, service, or operation adapter. | Acknowledgement stub; no side effect is performed. |
+| `ExecutionRuntimeCommandFactory.ts`, `ExecutionRuntimeCommandIntegration.ts`, `ExecutionRuntimeCommandRuntimeBridgeAdapter.ts` | Construct or delegate to the provider. | Composition wrappers; no operation implementation is added by these wrappers. |
+
+Current-main search for construction/invocation found the provider definition, factory and integration definitions, bridge adapter, exports, and the two security test files. No production application bootstrap, UI producer, or production call of the integration/bridge was identified. The tests instantiate the provider directly and inject `MACHINE_INTERVENTION` into synthetic contexts. They verify that a missing legacy approval or a resubmitted deferred review reference remains blocked before the handler is called; they do not demonstrate a successful real operation.
+
+The fixed `runtime` resource is also insufficient for a future exact-target operation if `runtimeId` or payload identifies a particular runtime. Before any real executor is added, the authorization intent must derive a canonical resource/action/change set from the validated request and pass that exact scope to enforcement; caller-controlled source or correlation metadata cannot substitute for that binding.
+
+**Separate ExecutionCommandHandler path**
+
+`ExecutionCommandHandler.execute()` is a distinct adapter. For `EXECUTE_TASK`, it calls `SecurityEnforcementChain.enforce()` with capability `COMMAND_EXECUTE` and resource `execution-task:<task.id>`, then invokes `ExecutionIntelligenceEngine.executeTask()` when allowed. The engine currently validates only that the objective is non-empty and steps are present, changes an in-memory state field, and returns a synthetic `ExecutionEvidenceContract` with status `COMPLETED`. It does not execute the listed steps, invoke an external tool, mutate a registered runtime, or launch a process.
+
+`ExecutionCommandSurfaceAdapter` constructs this handler, but bounded current-main search found no production constructor/caller for the adapter. The separate `AgentExecutionRuntimeOrchestrator` likewise constructs a simple task and calls the same synthetic engine; no production constructor/caller was found in the bounded search. These classes are executable code paths in isolation, but the inspected implementation does not establish a real-world operation side effect or an active production route.
+
+**Disposition**
+
+The Execution Runtime Command family has a capability/enforcement wrapper but no operation behind its `PENDING` acknowledgement. The separate Agent Execution command handler returns synthetic completion evidence rather than performing the described task, and its surface adapter has no observed production caller. Neither family is a suitable B-04B approval-consumption target or a production Trusted Producer/Consumer at this baseline.
+
+For the first family, the non-target-bound `runtime` resource would also need correction before an actual executor could safely use it. That is a future contract/design issue, not authorization to implement an executor or widen capability scope.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No production execution handler, approval route, broker, command registration, capability grant, identity, ACL, service, or runtime behavior was changed.
