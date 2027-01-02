@@ -1,7 +1,7 @@
 # P1-A2 Broker Native Client Token Reader — Specification (§8.57)
 
 Date: 2027-01-02  
-Status: **PURE BUFFER PARSER IMPLEMENTED — LOCAL TEST GATE PENDING — NATIVE READER NOT IMPLEMENTED**  
+Status: **PURE BUFFER PARSER IMPLEMENTED AND M2 HARNESS PASS — NATIVE READER NOT IMPLEMENTED**  
 Machine context: M2 source/worktree; do not transfer historical M1 runtime evidence.
 
 ## 1. Purpose and security decision
@@ -226,3 +226,31 @@ Source added on `main`:
 **Still not implemented:** OpenThreadToken acquisition, TokenType/impersonation-level validation, GetTokenInformation size/data-query seam, native handle/buffer ownership tests, IsValidSid native validation, Broker integration and production qualification.
 
 Acceptance marker reserved for the next local gate: `P1A2_TOKEN_BUFFER_PARSER_TESTS=PASS`. This marker does not close P1-A2.
+
+
+## 13. M2 parser verification checkpoint — 2027-01-02 12:02 +07:00
+
+Operator-supplied M2 terminal evidence from repository root
+`T:\\MysticOs Máy 2\\ui\\command-center`:
+
+```text
+IDENTITY_POLICY_HARNESS=PASS
+P1A2_BROKER_IDENTITY_POLICY_AND_TOKEN_PARSER_TESTS=PASS
+P1A2_TOKEN_BUFFER_PARSER_TESTS=PASS
+```
+
+The operator ran `git pull --ff-only --quiet origin main` successfully immediately before
+`dotnet run --project .\\ui\\command-center\\tools\\mystic-lottery-evidence-capture\\windows-supervisor.tests\\MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj --configuration Release`.
+
+**Verified on M2:** the combined pure identity-policy and token-buffer-parser harness passed.
+This supersedes the earlier local-gate-pending statement in section 12.
+
+**Still not implemented or verified:** native OpenThreadToken/GetTokenInformation acquisition,
+TokenType/impersonation-level validation, native IsValidSid/GetLengthSid validation,
+native API seam/ownership tests, and Broker host integration. No service, account, ACL,
+credential, Trust or production runtime state was changed.
+
+Next bounded implementation step: add the injectable native token acquisition/validation
+adapter and deterministic native-API seam tests. Keep it separate from
+`WindowsP1A2SigningBrokerServiceHost.AuthenticateSupervisorClient`; Broker integration
+remains gated by the separate approval boundary in section 10.
