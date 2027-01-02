@@ -2141,3 +2141,37 @@ This pass isolates the pending-consent contract and SQLite store from the approv
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime source, pending-consent store, approval issuer/consumer, HTTP route, key, identity, capability, credential, ACL, service, or production configuration was changed.
 
+### 8.42 Founder Governance Ed25519 key custody, trusted-key resolution, and Windows ACL boundary
+
+This pass traces the concrete Ed25519 private-key signer and public-key verifier, their filesystem checks, the trust resolver contract, tests, and production startup reachability. It distinguishes cryptographic key matching from secure private-key custody and a provisioned trusted-key registry.
+
+**Private-key file signer**
+
+- `FounderGovernanceApprovalFileSigner` requires a non-empty bounded key ID, an absolute private-key path, and a non-empty trusted public-key PEM supplied by its server-side constructor configuration. It uses `lstatSync()` to require a regular non-symlink key file, reads the PEM, then performs a second `lstatSync()` and compares file device/inode identity to detect a file replacement during the read.
+- The signer parses the PEM with Node crypto, rejects non-Ed25519 private keys, derives the corresponding public key, parses the independently supplied trusted public-key PEM, requires that key to be Ed25519, and compares the DER SubjectPublicKeyInfo bytes with `timingSafeEqual`. The resulting `KeyObject` signs the canonical approval payload using Ed25519.
+- These checks establish key-format/type and private-to-configured-public-key correspondence. They do not establish that the private key file is protected from unauthorized readers: the implementation does not inspect file mode, owner, Windows DACL/ACL, security descriptor, inherited permissions, or the permissions of the parent directory. It checks the final path with `lstatSync()` but does not establish that ancestor directories are non-reparse-point, protected directories.
+- The path-based lstat/read/lstat sequence is a useful replacement-detection check, but it is not an OS-enforced protected file handle or a substitute for restrictive filesystem ACLs. The class does not provision ACLs, set ownership, generate or rotate keys, or erase the provisioned PEM source.
+- The signer tests verify Ed25519 signing, private/public mismatch rejection, rejection of RSA keys, malformed/missing/relative paths, invalid key IDs, symlink-file rejection, and non-Ed25519 trusted public keys. The fixture writes the private key with mode `0600`, but the implementation does not assert that mode and the tests do not prove Windows ACL behavior.
+
+**Trusted public-key resolution and signature verification**
+
+- `FounderGovernanceApprovalVerifier` accepts an injected `FounderGovernancePublicKeyResolver`. It resolves the record's `signingKeyId`, accepts either a public `KeyObject` or a PEM/Buffer containing a public-key PEM, rejects private-key objects and non-Ed25519 keys, then verifies the exact canonical Ed25519 signature.
+- Record validation checks the exact field set, schema/digest/canonicalization/signature algorithms, bounded identity/action/resource/policy fields, UUID/session/nonce/digest/signature formats, and a maximum 60-second approval lifetime. The consumption service separately checks approval timestamps/expiry and live-session binding before one-time ledger consumption.
+- The verifier does not contain or load a trusted key registry. Its security depends on the injected resolver returning only the authoritative public key for the requested key ID. A permissive, caller-controlled, or incorrectly configured resolver would undermine the trust decision even though the Ed25519 operation itself is correct.
+- Bounded current-main search found the resolver interface and test-local resolver objects, but no production class implementing `FounderGovernancePublicKeyResolver`, no provisioned keyring/configuration source, and no evidenced key enrollment, key-ID immutability, rotation, revocation, or overlap policy. The test that resolves a known key ID demonstrates the verifier contract, not a production trust registry.
+
+**Production composition and platform custody**
+
+- `FounderGovernanceApprovalFileSigner` is constructed only in its unit test in the bounded current-main constructor search. `FounderGovernanceApprovalVerifier` is constructed only in its verifier/consumption tests. No production constructor connects either component to the approval issuance or consumption service.
+- `tools/founder-auth-server/start.ts` currently composes the credential authenticator, SQLite identity registry, durable Founder session service/store, and optional Zalo Step-Up signer/nonce components. It does not read a Governance private-key path, public-key registry, Governance signing key ID, policy revision, SQLite approval-ledger path, pending-consent path, Governance approval issuer, verifier, or consumption service.
+- The Founder Auth startup therefore has no configured Governance key-custody boundary. The source provides neither proof that a Governance private key has been provisioned nor proof that its file/parent ACLs restrict access to the intended service identity. On Windows, the absence of ACL inspection/provisioning is a material deployment prerequisite, not a cosmetic hardening detail.
+- The separate Zalo Step-Up HMAC keys are not Governance Ed25519 keys and cannot serve as a substitute. No key material, environment variables, ACLs, or production configuration were added by this audit.
+
+**Disposition**
+
+- The signer provides meaningful cryptographic correspondence checks, and the verifier provides a strict Ed25519 verification primitive. Neither should be described as a complete trusted-key custody/registry subsystem.
+- Before production use, provision the Ed25519 private key and its parent directory under an explicitly reviewed Windows service identity/DACL; verify effective access and inheritance; independently provision an immutable key-ID-to-public-key trust source with documented enrollment, rotation, and revocation; and inject those components only through a server-owned composition.
+- Only after that composition exists should the approval issuer, verifier, durable approval ledger, pending-consent flow, and operation-boundary consumer be connected. Key possession/signature validity alone does not establish explicit Founder consent, authorization of a live action, or execution of that action.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime signer, verifier, key registry, key file, environment variable, SQLite store, HTTP route, Windows ACL, credential, service, or production configuration was changed.
+
