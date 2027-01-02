@@ -1666,3 +1666,41 @@ The inspected code contains multiple Founder/Mystic Eye awareness surfaces, but 
 Bounded caller searches establish no demonstrated production caller for the Constitution living loop, Founder runtime bootstrap, Mystic Eye runtime service, runtime-healing insight bridge, or Founder runtime command gateway. They do not prove the absence of external/dynamic callers.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, UI wiring, command dispatcher, governance state, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.28 Founder Executor Bootstrap, invocation contracts, and runtime command dispatch
+
+This pass traces the registered Founder executor implementations separately from the Founder-to-runtime command-bus integration. The code contains several execution-shaped interfaces, but their registration, invocation, side effects, and production reachability differ.
+
+**Executor registration and invocation**
+
+- `FounderExecutorBootstrap.initialize()` registers `ThanhLongDuongExecutor` and `ThanhPhungDuongExecutor` in the static in-memory `FounderExecutorRegistry`.
+- The only inspected call to `FounderExecutorBootstrap.initialize()` is inside `FounderRuntimeBootstrap.initialize()`. The bounded source search still finds no caller of `FounderRuntimeBootstrap.initialize()`; the SPA root calls `startFounderCommandBinding()`, not this bootstrap. Therefore the two executors are not demonstrated as registered in the observed SPA startup.
+- Both executor implementations return `executed: true` and a completion-shaped message using only the supplied command ID. Neither performs a domain operation, runtime mutation, process/service action, or durable write.
+- `FounderExecutorInvocationBridge.invoke()` applies `FounderExecutorGovernanceGuard.validate()`, resolves the executor, and calls `executor.execute()`. The guard checks only that command ID and executor ID are non-empty; it does not validate Founder identity/session, authority level, approval, resource scope, policy revision, signature, expiry, or replay.
+- Bounded caller searches found no production caller of `FounderExecutorInvocationBridge.invoke()`, `FounderExecutorRuntimeExecutionBridge.execute()`, `FounderExecutorRuntimeOrchestrator.run()`, or `FounderExecutorRuntimeResolver.resolve()`. These are callable primitives, not demonstrated production execution paths.
+
+**Runtime lifecycle and evidence-shaped results**
+
+- `FounderExecutorRuntimeGateway.activate()` returns `activated: true` after checking only command ID; it does not invoke an executor.
+- `FounderExecutorRuntimeGovernanceIntegration.validate()` returns `approved: true` for every non-empty command ID whose lifecycle state is not `REJECTED`; it has no reviewer, authenticated authority, action/resource binding, or B-04B verifier.
+- `FounderExecutorRuntimeCompletionGateway.complete()` returns `completed: true` when the supplied integrity report has a non-empty command ID and `valid: true`. This is a DTO-level check and does not establish that an operation occurred.
+- `FounderExecutorEvidencePipeline.process()` converts the executor's `executed` boolean into an evidence-shaped `accepted` field, records a transient audit DTO, then checks only command ID and executor ID. The inspected adapter/bridge does not persist to the B-04B authoritative ledger.
+- `FounderExecutorRuntimeLifecycleBridge` and `FounderExecutorLifecycleCoordinator` only wrap this pipeline result. They do not cause or independently verify the operation.
+
+**Founder command binding and command bus**
+
+- The SPA composition calls `startFounderCommandBinding()`, which constructs and returns `FounderExperienceCommandBinding`; the composition caller discards the return value. No application caller of `FounderExperienceCommandBinding.bind()` or producer of `FounderCommandDecision` was found in the bounded source search.
+- The separate integration test constructs `FounderSovereigntyCommandKernel` with caller-supplied `founderAuthorized: true`, then passes its accepted decision to `FounderRuntimeCommandIntegration.process()`. The kernel simply copies that boolean to `decision.accepted`; the translator trusts it and the router returns `executed: true` without performing a domain operation.
+- The integration adapter converts that result to a Founder runtime packet and dispatches it through the real `runtimeCommandBus`. This is a test-established bus path, not an established production Founder command caller.
+- The SPA does register the generic command infrastructure: `registerCommands()` imports `RuntimeCommandHandlers` and `RuntimeHealingCommandHandlers`, registers `RuntimeCommandService`, and is called by `MysticOSApplicationBootstrap`. The four generic handlers (`REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, `ACTIVATE_COMPANION`) only append “requested” activity messages; they do not perform the named mutations.
+- `RuntimeCommandBus.dispatch()` first invokes the handler registered for the command type, then invokes its default `CommandExecutor` handler. That executor looks up `command.id` in the separate command registry. The Founder bus bridge creates a UUID as `command.id`, while the inspected default command registry is keyed by named command IDs; this path therefore reaches the `Unknown command` / `access_denied` branch rather than a successful named command operation. The generic RuntimeCommandService adds an activity log only.
+- The existing `AUTONOMOUS_OPERATION` command registered in `registerCommands()` calls `runtimeAutonomousOperationController.execute()`, but the Founder runtime packet path uses the packet's command string as runtime command type and the inspected Founder command handlers do not register that command. No evidence connects the Founder packet to this autonomous-operation command handler.
+
+**Disposition**
+
+The Founder executor family currently contains success-shaped stubs, boolean-only guards, transient evidence DTOs, and no demonstrated production invocation. The separate Founder command-bus integration can dispatch a test-supplied accepted decision into generic handlers, but those handlers log requests rather than perform the represented operations; the default executor then looks up a UUID as a command-registry key and denies it. The generic bus infrastructure is part of SPA startup, but no production producer of the Founder decision/binding path was identified.
+
+No inspected path establishes an authenticated Founder approval, B-04B approval consumption, durable execution receipt, or actual privileged recovery side effect. Bounded searches do not prove the absence of external/dynamic callers.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, executor registration, command bus, governance state, capability, credential, ACL, or production configuration was changed.
