@@ -1774,3 +1774,40 @@ This pass traces the unconditional Constitution decision into the Runtime Protoc
 - No path in this audit connects the Constitution event, Runtime Protocol history, or Governance Observation read models to the B-04B signed approval verifier, consume-once ledger, or durable execution receipt.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, protocol guard, event consumer, healing executor, governance state, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.31 SecurityEnforcementChain, SecurityContext provenance, and MACHINE_INTERVENTION grants
+
+This pass traces the complete enforcement chain from context integrity through capability membership and the additional governance check. It distinguishes the protections that are effective in the current source from the missing provenance guarantees and the absence of a production MACHINE_INTERVENTION grant.
+
+**Enforcement sequence and effective deny behavior**
+
+- `SecurityEnforcementChain.enforce()` executes three ordered boundaries: `SecurityContextIntegrityGate.check()`, `CapabilityGate.enforce()` (delegating to `DefaultDenyEnforcementService`), and, only for `MACHINE_INTERVENTION`, the legacy `SecurityGovernanceDecisionService`.
+- Integrity rejects null context, REVOKED/EXPIRED status, structurally invalid context, missing identity, non-AUTHENTICATED state, missing provider/authentication timestamp, inactive/missing session, missing session timestamps, and inconsistent context timestamps.
+- Default-deny requires `status === VALID`, authentication AUTHENTICATED, session ACTIVE, and explicit membership of the requested capability. It does not grant a capability by default.
+- For `MACHINE_INTERVENTION`, the chain additionally requires a governance record whose status is APPROVED and whose scope exactly matches both capability and resource. Missing decision ID creates a DEFERRED record and denies; unknown ID, non-APPROVED state, or scope mismatch also denies.
+- `SecurityGovernanceDecisionService.createDecision()` freezes the request/scope and creates only DEFERRED records. Its public API contains no approve/reject/update operation. Therefore, through the inspected service API, a caller cannot turn its pending record into APPROVED; supplying an arbitrary or pending ID does not bypass this boundary.
+
+**SecurityContext provenance and mutation surface**
+
+- `createSecurityContext()` safely initializes unauthenticated/inactive/empty-capability/INVALID state. `SecurityContextBootstrap.bootstrapFounderSecurityContext()` creates the canonical Founder identity and stores this invalid context; its `success: true` means construction only.
+- `SecurityContextManager.setContext()` is public and stores the supplied object without validation, cloning, freezing, or binding it to an authentication session. The context and nested authorization capability array remain mutable objects.
+- `SecurityContextValidator` checks only context ID, identity presence, AUTHENTICATED state, ACTIVE session, and VALID status. `SecurityContextIntegrityGate` adds field-presence and timestamp-order checks, but does not verify identity type/verified status, freshness, session existence in `SessionManager`, server-side session validity, or that the object was issued by `FounderAuthenticationRuntime`.
+- Consequently, any code executing in the same application runtime that can access the exported manager can install or mutate a structurally valid context with an arbitrary capability array. This is a context-provenance weakness, not evidence that an external unauthenticated browser user can directly call module APIs. For MACHINE_INTERVENTION, the separate legacy governance record check still denies because the service exposes no APPROVED-producing operation.
+- The integrity timestamp checks do not impose a maximum age. A context can remain structurally valid until its status/session fields are changed or the separate authentication lifecycle clears it.
+
+**Authentication lifecycle and production grant inventory**
+
+- `FounderAuthenticationActivation.activateFromAuthentication()` requires a trusted authentication result, matching identity ID, verified FOUNDER identity, active local session binding, then grants exactly `EVIDENCE_READ`. It does not grant `MACHINE_INTERVENTION`.
+- `FounderAuthenticationRuntime.revalidate()` does perform a stronger server-source revalidation: it checks Founder identity/type/verified state, re-queries its authentication source, compares identity/provider/authentication timestamp, touches the local session, and clears/revokes context on failure. However, `SecurityEnforcementChain.enforce()` does not call `revalidate()`; it trusts the current object in `SecurityContextManager`. The Zalo UI separately schedules revalidation, which is not equivalent to synchronous enforcement-time revalidation.
+- The production Zalo source sends same-origin requests for the Founder session and Zalo session, validates both responses, and returns the server-resolved Founder ID. The production authentication host mounts this login flow; the local authentication source is wired only in the DEV branch. The default source fails closed, and `ProductionFounderAuthenticationSource` also fails closed unless an authority is injected.
+- Bounded source search for `MACHINE_INTERVENTION` found the capability union, enforcement/policy references, the Runtime Healing request, and tests that manually assign the capability to a fabricated context. No production authentication activation or capability grant assigning `MACHINE_INTERVENTION` was identified. The execution policy maps `EXECUTE_RUNTIME_ACTION` to this capability, but a policy mapping is a requirement, not a grant.
+- The observed ordinary Founder authentication path therefore grants only `EVIDENCE_READ`; a normal Founder context is denied at the capability gate for Runtime Healing RESTART. Test fixtures that manually mutate `context.authorization.capabilities` demonstrate gate behavior under an injected context, not a production grant path.
+
+**Disposition**
+
+The enforcement chain has effective fail-closed checks for missing/invalid contexts, absent capabilities, and unapproved/mismatched MACHINE_INTERVENTION governance records. No currently inspected production path grants MACHINE_INTERVENTION, and the legacy governance store cannot produce APPROVED through its public API. Thus no successful production MACHINE_INTERVENTION path is demonstrated.
+
+The material security weakness is provenance: the enforcement chain accepts a mutable caller-installable in-memory context and does not synchronously revalidate its server-backed Founder session. This is a same-runtime trust-boundary weakness; it does not, by itself, establish a presently exploitable remote bypass of MACHINE_INTERVENTION because the additional approval boundary remains closed.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, context manager, authentication source, capability grant, governance service, credential, ACL, or production configuration was changed.
