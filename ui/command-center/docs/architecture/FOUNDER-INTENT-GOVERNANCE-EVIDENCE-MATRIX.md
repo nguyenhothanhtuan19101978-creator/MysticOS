@@ -1592,3 +1592,42 @@ These results support **no demonstrated production reachability** for this aware
 The Constitution awareness subsystem can mutate only its local in-memory insight/provider/audit collections along the inspected paths. It does not provide a recovery side effect, action-bound approval, B-04B verifier/consumer, or trusted production evidence source. Its `success: true`, generated evidence UUID, `reviewRequired: true`, and command-center `available` state are descriptive pipeline outputs, not approval or execution receipts.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, health producer, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.26 RB-01 Constitution decision boundary and governance-to-autonomy bridge
+
+This pass inspects whether Constitution governance can transition from observation evidence into an executable decision or a real recovery call.
+
+**Decision boundary and request construction**
+
+- `RuntimeHealingConstitutionDecisionBoundary.evaluate()` returns `PENDING` with `executable: false` when `reviewRequired` is true (`authority: COUNCIL_REQUIRED`). When review is not required, it still returns `PENDING`, `executable: false`, and `authority: NONE`. There is no APPROVED-producing branch, reviewer input, Founder session validation, signature verification, or consume-once operation.
+- `RuntimeHealingConstitutionGovernanceIntegrationLayer.createRequest()` only copies `evidenceId`, `authority`, `decision`, and `executable` into a request DTO and adds a timestamp. It does not persist the request or change the boundary result.
+- The evidence and Council adapters provide a review-required view; the decision boundary does not query a Council service or receive a Council decision. The string `COUNCIL_REQUIRED` is a routing/description value, not an authenticated reviewer identity.
+
+**Governance-to-autonomy bridge**
+
+`RuntimeHealingConstitutionControlledAutonomyBridge.process()` forwards a newly constructed fixed observation to `RuntimeHealingControlledAutonomyKernel.process()`:
+
+- component is fixed to `CONSTITUTION_RUNTIME`;
+- action is fixed to `OBSERVATION_REVIEW`;
+- confidence is fixed to `0.9`;
+- success is fixed to `true`;
+- actor is copied from caller-controlled `request.requestedBy`.
+
+Critically, this bridge does not pass `request.evidenceId`, `request.decision`, or `request.executable` into the controlled kernel. Consequently, the kernel's simulated governance outcome is not bound to the upstream decision record or its executable flag. The bridge returns the kernel's state/governance/execution/reason DTO. The concrete controlled kernel/simulator path remains simulation-only and returns `execution: false` / `executed: false`; this bridge does not call the recovery manager, self-healing engine, registry restart, Windows service control, or process launcher.
+
+This is a provenance/binding weakness in the adapter contract even though the terminal implementation currently blocks real execution: a caller-supplied `requestedBy` is treated as actor metadata, and the upstream pending decision is not carried into the downstream simulation context. It must not be interpreted as approval or authority.
+
+**Call-site and test evidence**
+
+- `RuntimeHealingConstitutionGovernanceIntegrationLayerTest` directly creates a request from a literal pending/non-executable boundary-shaped object.
+- `RuntimeHealingConstitutionDecisionBoundaryTest` verifies the pending/non-executable result.
+- `RuntimeHealingConstitutionControlledAutonomyBridgeTest` constructs the bridge with a new controlled kernel and submits a literal pending/non-executable request; it asserts only that execution is false.
+- `RuntimeHealingConstitutionIntelligenceEndToEndTest` manually orchestrates forecast → report → audit → evidence → Council visibility → decision boundary → request → controlled bridge. It asserts `PENDING`, `executable: false`, and `execution: false`.
+- Bounded production caller searches for `createRequest()`, `evaluate()`, `ControlledAutonomyBridge.process()`, and the bridge constructor found no production caller; the located end-to-end composition is an architecture test. This is evidence of no demonstrated production composition, not proof against external/dynamic callers.
+
+**Disposition**
+
+The Constitution decision boundary is permanently fail-closed in its current implementation: no branch can grant executable authority. The governance integration is DTO copying, and the controlled bridge discards the upstream decision/evidence binding while submitting a fixed simulated observation. No real recovery side effect or B-04B approval-consumption seam is established.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, governance state machine, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
