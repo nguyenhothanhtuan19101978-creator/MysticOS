@@ -2679,3 +2679,54 @@ Production bootstrap, account creation, credential file write, service installat
 
 Resume with source-only reconciliation on `main`: update the service identity check/preflight, replace the restricted-token Worker launch with a suspended `CreateProcessW` path using an explicit minimal environment and a strict standard-handle inheritance list, replace production WorkerCommand JSONL with stdin/stdout framing and a separate stderr relay, and rework publication-pipe client admission for the shared account identity. Add targeted tests for handle allowlisting, framing, EOF/drain, stderr isolation, child identity, Job admission and cleanup retention. Then perform the approved local build/gates. Treat actual SCM service-account reconfiguration as a separately executed local administrative step using a secure credential-entry mechanism, not a password-bearing source or chat operation. Do not start production service/Worker or perform live capture until its own acceptance gates are satisfied.
 
+
+
+## MACHINE-2 RESUME CHECKPOINT — P1-A2 §8.56 / §8.57 — 2027-01-02
+
+### Trạng thái và bằng chứng M2
+
+- Máy làm việc: **M2**. Không áp dụng trạng thái service/account/credential/ACL/runtime lịch sử của M1.
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`, branch `main`.
+- Local repository root đã được xác minh: `T:\\MysticOs Máy 2\\ui\\command-center`.
+- Lưu ý quan trọng: đường dẫn Git trong repository bắt đầu bằng `ui/command-center/`; không bỏ tiền tố này khi dùng GitHub hoặc Git từ repository root.
+- Commit chứa evaluator/harness §8.56: `dacd0cb63a181e206f560d5d18e6eff3e03970aa`.
+- M2 local HEAD đã được người vận hành xác nhận trùng commit trên.
+- M2 chạy `dotnet run --project .\\ui\\command-center\\tools\\mystic-lottery-evidence-capture\\windows-supervisor.tests\\MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj --configuration Release`: **11/11 tests PASS**. Marker: `P1A2_BROKER_IDENTITY_POLICY_TESTS=PASS` và `P1A2_IDENTITY_POLICY_HARNESS=PASS`.
+- Test harness chỉ xác minh pure identity policy evaluator với SID tổng hợp; không xác minh native token reader, Broker integration hoặc token production.
+- P1-A2 vẫn **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+### Bản đồ đường dẫn — dùng repository root làm gốc
+
+Local root trên M2:
+
+`T:\\MysticOs Máy 2\\ui\\command-center`
+
+| Thành phần | Đường dẫn tương đối từ repository root | Mục đích |
+|---|---|---|
+| P1-A2 project root | `ui/command-center/tools/mystic-lottery-evidence-capture/` | Source, test, README và tài liệu P1-A2 |
+| Native Supervisor | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/` | C# service, Broker, pipe và native Windows adapter |
+| Pure identity evaluator | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2BrokerIdentityPolicy.cs` | Policy evaluator thuần, không gọi Windows API |
+| Broker service host | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2SigningBrokerServiceHost.cs` | Broker client authentication; điểm cần thay thế phép kiểm tra TokenUser cũ |
+| Worker token provider (tham khảo native pattern, không tái sử dụng mù quáng) | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsWorkerTokenProvider.cs` | Existing GetTokenInformation helpers và SID/group parsing |
+| Worker launch preflight | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsWorkerLaunchPreflight.cs` | Existing native token API declarations |
+| Broker identity test project | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/` | Standalone .NET test harness |
+| Test project file | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj` | Links pure evaluator source into test executable |
+| Test entrypoint | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/Program.cs` | 11 deterministic policy tests |
+| Workstream overview | `ui/command-center/tools/mystic-lottery-evidence-capture/README.md` | Current architecture decisions and workstream status |
+| P1-A2 broker contract | `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md` | Approved architecture and security boundaries |
+| Cross-machine handoff | `HANDOFF_MYSTICOS.md` | Machine-specific checkpoints and path index |
+
+PowerShell project path từ local repository root:
+
+`$project = '.\\ui\\command-center\\tools\\mystic-lottery-evidence-capture\\windows-supervisor.tests\\MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj'`
+
+### Audit native reader — kết luận source hiện tại
+
+- Broker host hiện lấy `WindowsIdentity.GetCurrent().User` trong `RunAsClient` rồi so sánh với Supervisor SID. Đây là sai mô hình cho chính sách đã chốt: TokenUser là account SID; Supervisor service SID phải được tìm trong TokenGroups.
+- `WindowsWorkerTokenProvider.cs` có sẵn các helper `ReadFirstSid`, `ReadSidAndAttributes` và `ReadTokenInformation`, nhưng helper group reader hiện đọc GroupCount và duyệt entries mà chưa chứng minh đầy đủ bounds validation cho buffer length, count, pointer range và SID structure. Không copy helper đó nguyên trạng vào Broker.
+- Tách native reader Broker thành adapter riêng; đọc impersonation token bên trong `NamedPipeServerStream.RunAsClient`; lấy TokenUser và TokenGroups; validate buffer/offset/stride/pointer/SID; chuyển dữ liệu chuẩn hóa sang pure evaluator. Mọi lỗi phải fail closed.
+- Giữ nguyên Pipe DACL chỉ cấp ReadWrite cho Supervisor SID. Không thay đổi `VerifyBrokerIdentity()`, service identity, account, credential, ACL, Trust hoặc runtime trong bước thiết kế/test adapter.
+
+### Next action
+
+Tạo đặc tả và deterministic test harness cho native-reader adapter trước khi tích hợp production: token acquisition failure, TokenUser/TokenGroups API failure, truncated buffer, GroupCount overflow/invalid count, invalid offset/stride, null/out-of-range SID pointer, invalid SID, enabled/disabled/deny-only attributes, duplicate service SID và cleanup/lifetime. Giữ parser/buffer validation có thể kiểm thử độc lập bằng buffer giả lập; lớp native interop chỉ chịu trách nhiệm lấy buffer thật và handle lifetime. Không thực hiện service provisioning, native runtime execution hoặc ACL/account mutation.
