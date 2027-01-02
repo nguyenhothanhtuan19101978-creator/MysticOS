@@ -64,6 +64,7 @@ internal sealed class WindowsP1A2ClientTokenReader
         if (level is not (SecurityImpersonation or SecurityDelegation))
             throw Reject("CLIENT_TOKEN_IMPERSONATION_LEVEL_INSUFFICIENT");
 
+        ValidateNativeLayout();
         using var userBuffer = ReadInformation(token, TokenUser, "TOKEN_USER");
         using var groupsBuffer = ReadInformation(token, TokenGroups, "TOKEN_GROUPS");
 
@@ -127,6 +128,35 @@ internal sealed class WindowsP1A2ClientTokenReader
             Marshal.FreeHGlobal(pointer);
             throw;
         }
+    }
+
+    private static void ValidateNativeLayout()
+    {
+        var pointerSize = IntPtr.Size;
+        var sidAndAttributesSize = Marshal.SizeOf<NativeSidAndAttributes>();
+        var tokenUserSize = Marshal.SizeOf<NativeSidAndAttributes>();
+        var firstGroupOffset = Marshal.OffsetOf<NativeTokenGroupsHeader>(
+            nameof(NativeTokenGroupsHeader.FirstGroup)).ToInt32();
+        var expectedFirstGroupOffset = checked((sizeof(uint) + pointerSize - 1) / pointerSize * pointerSize);
+        var expectedEntrySize = checked((pointerSize + sizeof(uint) + pointerSize - 1) / pointerSize * pointerSize);
+        if (tokenUserSize != expectedEntrySize ||
+            sidAndAttributesSize != expectedEntrySize ||
+            firstGroupOffset != expectedFirstGroupOffset)
+            throw Reject("CLIENT_TOKEN_NATIVE_LAYOUT_UNSUPPORTED");
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeSidAndAttributes
+    {
+        internal IntPtr Sid;
+        internal uint Attributes;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeTokenGroupsHeader
+    {
+        internal uint GroupCount;
+        internal NativeSidAndAttributes FirstGroup;
     }
 
     private static byte[] CopyBuffer(IntPtr pointer, int length)
