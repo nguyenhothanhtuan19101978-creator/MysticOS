@@ -2827,3 +2827,48 @@ Write-Output 'P1A2_NATIVE_READER_HARNESS=PASS'
 ```
 
 This is a harness gate only. Broker host integration remains outside the current authorization boundary.
+
+
+## M2 P1-A2 native token reader harness — PASS / tạm nghỉ — 2027-01-02
+
+### Operator-supplied M2 execution evidence
+
+Repository root:
+`T:\\MysticOs Máy 2\\ui\\command-center`
+
+The operator supplied the completed output from the expanded Release harness:
+
+```text
+P1A2_NATIVE_TOKEN_READER_SEAM_TESTS=PASS
+P1A2_BROKER_IDENTITY_POLICY_AND_TOKEN_PARSER_TESTS=PASS
+P1A2_NATIVE_READER_HARNESS=PASS
+```
+
+**M2 verified:** the native token reader fake-API seam tests and the combined pure identity-policy/token-buffer-parser harness passed. This supersedes the preceding “native reader M2 execution pending” checkpoint.
+
+### Path index — repository-root relative
+
+| Component | Path |
+|---|---|
+| Native token reader | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2ClientTokenReader.cs` |
+| Native reader seam tests | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/WindowsP1A2ClientTokenReaderTests.cs` |
+| Pure token buffer parser | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2TokenBufferParser.cs` |
+| Pure identity policy | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2BrokerIdentityPolicy.cs` |
+| Harness entrypoint | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/Program.cs` |
+| Harness project | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj` |
+| Security specification | `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_BROKER_NATIVE_CLIENT_TOKEN_READER_SPEC.md` |
+| Cross-machine handoff | `HANDOFF_MYSTICOS.md` |
+
+### Scope and security boundary
+
+- The verified gate is a deterministic .NET Release harness using the fake native API seam and synthetic token buffers.
+- This result does **not** prove a live Windows impersonation token can be acquired from a real named-pipe client, nor does it establish Broker host authentication or production behavior.
+- Native reader output is still not integrated into `WindowsP1A2SigningBrokerServiceHost.AuthenticateSupervisorClient`; no `RunAsClient` wiring was added.
+- No Pipe DACL, service, account, credential, Trust, filesystem ACL, machine identity, runtime or capture state was changed.
+- M2 harness gate: **PASS**. P1-A2 overall: **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+### Next bounded step
+
+Perform the separately scoped pure composition tests for native-reader snapshot → `WindowsP1A2BrokerIdentityPolicy.Evaluate`, including allowed and rejected identity cases. Keep Broker host integration and all machine/runtime/security-state changes outside scope until separately authorized.
+
+**Tạm nghỉ:** no further machine-side action is requested by this checkpoint. Resume from the pure reader-to-policy composition test; do not rerun the already-passing harness unless relevant source changes.
