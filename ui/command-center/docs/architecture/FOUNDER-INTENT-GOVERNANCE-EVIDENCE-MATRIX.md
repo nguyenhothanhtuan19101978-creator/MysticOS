@@ -1542,3 +1542,53 @@ This family is distinct from the conditional legacy `RuntimeSelfHealingEngine.re
 No additional production recovery side effect or B-04B approval-consumption seam is established by these controlled-autonomy, observation, or constitution bridges. Their positive states (`APPROVED`, `SIMULATED_SUCCESS`, or `execution: true` in surrounding DTO contracts) must not be interpreted as actual execution: the concrete simulator returns `executed: false`.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, state machine, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
+
+
+### 8.25 RB-01 Constitution awareness, living-loop, and observation pipeline
+
+This pass traces the Constitution awareness subsystem from its health/prediction inputs through evidence creation, perception adapters, command-center publication, and runtime observation bridge. The concrete implementation is read/analysis/recording code; no operation dispatcher or recovery call appears in the inspected path.
+
+**Awareness and report path**
+
+| Source | Observed behavior | Classification |
+|---|---|---|
+| `RuntimeHealingConstitutionAwarenessLoop.observe()` | Reads the latest in-memory health snapshot, heartbeat timeline and early-warning result; passes derived values to the predictive engine and returns a timestamped awareness DTO. | Read/analysis only. Health history is populated by explicit `record()`; bounded caller search found its calls in architecture tests, not a production health sampler. |
+| `RuntimeHealingConstitutionAwarenessIntegration.run()` | Calls the awareness loop, creates a forecast/report, converts it into governance evidence, adapts a Council visibility DTO and a read-only intelligence surface, then updates the command-center provider. | It writes process-local presentation state and returns an evidence ID; it does not request Council approval or execute recovery. |
+| `RuntimeHealingConstitutionGovernanceEvidenceLayer.createFromAwarenessReport()` | Copies report status, confidence, summary, prediction, risk, signals and reasoning into an evidence-shaped object with a generated UUID. | Derived in-memory evidence, not a signed/verified approval artifact or durable authoritative ledger record. |
+| `RuntimeHealingConstitutionCouncilReviewVisibilityAdapter.adapt()` | Copies evidence fields and unconditionally sets `reviewRequired: true`. | Visibility marker only; no reviewer identity, approval decision, signature, or consume-once behavior. |
+| `RuntimeHealingConstitutionIntelligenceSurfaceAdapter.create()` and `RuntimeHealingConstitutionCommandCenterProvider.update()` | Publish a DTO with `readonly: true` into a module-level in-memory provider. | Read-only UI state, not a command or execution boundary. |
+
+**Runtime observation and living-loop path**
+
+| Source | Observed behavior | Classification |
+|---|---|---|
+| `RuntimeHealingConstitutionAwarenessMonitor.observe()` | Accepts caller-supplied health score/warning level and forwards them to `RuntimeHealingConstitutionRuntimeBridge.processRuntimeState()`. | Caller-supplied observation; no runtime identity or provenance validation. |
+| `RuntimeHealingConstitutionRuntimeBridge.processRuntimeState()` | Calls `RuntimeHealingConstitutionLivingLoop.process()` and maps observed/memory/query booleans into a result DTO. | Orchestration of the Constitution intelligence loop, not runtime healing. |
+| `RuntimeHealingConstitutionLivingLoop.process()` | Submits a fixed `MYSTIC_EYE` observation to the observer bridge, imprints memory, reasons over recalled memory, and executes the read-only `constitution.status` query. | It creates local memory/insight and query activity. It does not call `RuntimeHealingManager`, `RuntimeSelfHealingEngine`, `RuntimeRegistry`, Windows SCM, or a process launcher. |
+| `RuntimeHealingConstitutionObserverBridge.observe()` | Rejects only `CRITICAL` warning values; otherwise calls the local insight registry to generate an insight. | A threshold-based local recording decision, not governance approval or execution authorization. |
+| `RuntimeHealingConstitutionInsightRegistry.generate()` | Calls the reasoning bridge and appends a UUID/timestamp/confidence/summary record to a private in-memory array. | Volatile process-local history; no durable evidence store or external side effect. |
+| `RuntimeHealingConstitutionPerceptionAdapter.observe()` and `RuntimeHealingConstitutionObservationBridge` | Read the intelligence gateway snapshot and convert it into a perception signal for the observation layer. | Data adaptation only. The inspected perception adapter has no healing or command invocation. |
+
+**Command/query and audit surfaces**
+
+- `RuntimeHealingConstitutionMIFCommandAdapter` accepts only `constitution.status` and `constitution.history`; it delegates to the in-memory query surface and returns read results.
+- `RuntimeHealingConstitutionCommandIntelligenceGateway` adds `constitution.audit`, which reads the insight registry through the audit surface. It has no mutation or execution command.
+- `RuntimeHealingConstitutionAuditStream.record()` appends a local event to an in-memory array; `history()` returns a copy. The inspected awareness integration path does not persist this stream to the authoritative governance ledger.
+- The dashboard adapter is a pure report-to-view mapper. It does not dispatch commands.
+
+**Reachability and evidence limits**
+
+The bounded caller search found:
+- `RuntimeHealingConstitutionAwarenessIntegration.run()` invoked by its architecture integration test.
+- `RuntimeHealingConstitutionAwarenessMonitor.observe()` invoked by its architecture monitor test.
+- `RuntimeHealingConstitutionAwarenessLoop.observe()` used by the integration path, intelligence gateway, and architecture tests; no production scheduler/Kernel registration for the awareness integration or monitor was identified.
+- `RuntimeHealingConstitutionPerceptionAdapter` used by its observation bridge and architecture test; no production composition/caller for this Constitution observation chain was identified.
+- Health history recording call sites in the bounded search were architecture tests; no production health sampler/heartbeat producer was identified.
+
+These results support **no demonstrated production reachability** for this awareness/observation chain; they do not prove that no external/dynamic caller exists. The test integration demonstrates DTO/evidence/surface construction, not production Founder authority, a trusted producer, durable evidence, or a real runtime operation.
+
+**Disposition**
+
+The Constitution awareness subsystem can mutate only its local in-memory insight/provider/audit collections along the inspected paths. It does not provide a recovery side effect, action-bound approval, B-04B verifier/consumer, or trusted production evidence source. Its `success: true`, generated evidence UUID, `reviewRequired: true`, and command-center `available` state are descriptive pipeline outputs, not approval or execution receipts.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, health producer, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
