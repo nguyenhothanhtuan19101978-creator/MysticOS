@@ -2714,6 +2714,7 @@ Local root trên M2:
 | Test entrypoint | `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/Program.cs` | 11 deterministic policy tests |
 | Workstream overview | `ui/command-center/tools/mystic-lottery-evidence-capture/README.md` | Current architecture decisions and workstream status |
 | P1-A2 broker contract | `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md` | Approved architecture and security boundaries |
+| Native Broker token reader specification §8.57 | `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_BROKER_NATIVE_CLIENT_TOKEN_READER_SPEC.md` | Native token acquisition, safe buffer/SID parser, deterministic tests and integration gates |
 | Cross-machine handoff | `HANDOFF_MYSTICOS.md` | Machine-specific checkpoints and path index |
 
 PowerShell project path từ local repository root:
