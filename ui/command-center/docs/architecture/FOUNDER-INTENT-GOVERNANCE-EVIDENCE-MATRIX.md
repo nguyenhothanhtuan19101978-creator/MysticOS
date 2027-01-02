@@ -1458,7 +1458,7 @@ The Runtime Healing family is a registered-but-uncomposed SPA command surface, w
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, service registration, authorization path, capability, credential, ACL, or production configuration was changed.
 
 
-### 8.23 RB-01 legacy Founder shell, workspace and scene reachability
+### 8.24 RB-01 legacy Founder shell, workspace and scene reachability
 
 This pass follows the alternate Founder UI containers and navigation/workspace registries against the current SPA entry point. The objective is to distinguish a component that exists or is registered from a component that is actually mounted and able to dispatch a Founder command.
 
@@ -1499,7 +1499,7 @@ This closes the bounded in-repository UI mounting question for these specific pa
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No UI composition, route, workspace registration, command handler, runtime, authority, credential, capability, ACL, service, or production configuration was changed.
 
 
-### 8.24 RB-01 Runtime Healing controlled-autonomy, observation, and constitution bridges
+### 8.25 RB-01 Runtime Healing controlled-autonomy, observation, and constitution bridges
 
 This pass follows the secondary Runtime Healing autonomy family that is separate from the Kernel command-service loop in §8.23. It verifies whether the bridges reach the recovery manager or only produce governance/simulation observations.
 
