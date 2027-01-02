@@ -2792,3 +2792,38 @@ service runtime or production acceptance evidence.
 **Next:** implement the injectable native token acquisition/validation adapter and deterministic
 native API seam/ownership tests. Do not integrate it into the Broker host yet. Preserve the
 existing Pipe DACL and all machine identity, service, credential, Trust and ACL state.
+
+
+## P1-A2 native token reader — implementation paths and pending M2 gate
+
+All paths are relative to repository root. M2 local root:
+`T:\\MysticOs Máy 2\\ui\\command-center`.
+
+- Native reader:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2ClientTokenReader.cs`
+- Injectable native API seam tests:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/WindowsP1A2ClientTokenReaderTests.cs`
+- Pure buffer parser:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2TokenBufferParser.cs`
+- Pure identity policy:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsP1A2BrokerIdentityPolicy.cs`
+- Harness entrypoint:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/Program.cs`
+- Harness project:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor.tests/MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj`
+- Detailed security specification:
+  `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_BROKER_NATIVE_CLIENT_TOKEN_READER_SPEC.md`
+
+Native reader and fake API seam tests are now present on `main`; M2 execution is pending. Run from the M2 repository root:
+
+```powershell
+git pull --ff-only --quiet origin main
+if ($LASTEXITCODE -ne 0) { throw 'M2_MAIN_SYNC=FAIL' }
+$project = '.\\ui\\command-center\\tools\\mystic-lottery-evidence-capture\\windows-supervisor.tests\\MysticOS.WindowsSupervisor.IdentityPolicy.Tests.csproj'
+$output = dotnet run --project $project --configuration Release 2>&1
+if ($LASTEXITCODE -ne 0) { $output | Select-Object -Last 20; throw 'P1A2_NATIVE_READER_HARNESS=FAIL' }
+$output | Where-Object { $_ -match '^P1A2_.*=PASS$' } | Select-Object -Last 4
+Write-Output 'P1A2_NATIVE_READER_HARNESS=PASS'
+```
+
+This is a harness gate only. Broker host integration remains outside the current authorization boundary.
