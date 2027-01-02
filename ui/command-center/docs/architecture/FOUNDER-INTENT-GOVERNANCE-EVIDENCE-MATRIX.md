@@ -1371,3 +1371,47 @@ The authority gateway and runtime protection gate are test-only boolean/literal 
 Therefore this family does not establish a production Trusted Producer or a live Founder-authorized protected operation. Do not treat `allowed`, `approved`, `activated`, `completed`, `valid`, `executed: true`, or `RUNTIME_ALLOWED` as evidence of authenticated Founder approval or actual execution. Keep dynamic/external callers and host-side operations **UNKNOWN** until separately evidenced.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime operation, authority grant, listener/bootstrap activation, executor registration, privilege, ACL, service, identity, credential, key, or production configuration was changed.
+
+
+### 8.22 RB-01 Founder command gateways and generic RuntimeCommandBus terminal path
+
+This pass follows the standalone Founder command gateway, the Founder runtime gateway/integration, and the generic command bus to their terminal handlers. It distinguishes (a) a dispatch call, (b) a registered handler that only records a request, and (c) a protected operation. The source establishes the first two, not the third.
+
+**Standalone Founder command gateway**
+
+| Source | Observed behavior | Caller / operation classification |
+|---|---|---|
+| `FounderCommandExecutionGateway.execute()` | Calls `FounderCommandAuthorizationEngine.authorize(command)`; on acceptance it returns `executed: true` and the message `Founder command execution accepted`. It does not dispatch, invoke an executor, or mutate a target. | The only located construction/call is `FounderCommandFullIntegrationTest.run()`. The lifecycle adapter imports `FounderExecutionResult` as a type only. No production caller was found. |
+| `FounderRuntimeCommandGateway.execute()` | Runs `FounderCommandExecutionGate.check(command, founder, permission)`, adapts the command, creates a contract, then calls `FounderRuntimeCommandDispatcher.dispatch()`. | No direct source caller was found. Its supplied Founder identity/permission are method arguments; the gateway itself does not establish a live authenticated Founder session or B-04B approval. |
+| `FounderRuntimeCommandDispatcher.dispatch()` | Rejects only when `contract.verified` is false; otherwise returns `dispatched: true` and a success reason. It has no bus, runtime, process, service, or external-operation call. | A dispatch-shaped result only; no operation target is reached. |
+
+**Founder runtime integration and bus bridge**
+
+| Source | Observed behavior | Caller / operation classification |
+|---|---|---|
+| `FounderRuntimeCommandIntegration.process()` | Calls `FounderSovereignRuntimeBridge.dispatch()`, adapts the returned execution result into a packet, then calls `FounderRuntimeCommandBusBridge.dispatch(packet)`. | The located direct construction/call is in the two `FounderRuntimeCommandIntegration` / `FounderRuntimeCommandBusIntegration` Vitest files. The integration is therefore proven as a test path, not as a production caller. |
+| `FounderRuntimeCommandBusBridge.dispatch()` | Copies packet command/source/timestamp into a generic `RuntimeCommand` and calls `runtimeCommandBus.dispatch()`. Packet `authority` and `domain` remain payload metadata; the generic bus does not validate them. | A real in-process dispatch if invoked, but not a Founder approval boundary. |
+| `FounderExperienceCommandBinding` | Owns a `FounderRuntimeCommandIntegration` instance and exposes `bind()`. | Its factory is constructed from `startFounderCommandBinding()`, but the active SPA bootstrap discards the returned binding instance; no production `bind()` caller was located. |
+| `FounderCommandExecutionRouter` / `FounderRuntimeCommandAdapter` | The previously traced router returns an execution-shaped result without invoking a domain executor; the adapter maps its command string into the packet. | This is the bridge's upstream data path, not evidence of a protected runtime operation. |
+
+**Generic RuntimeCommandBus terminal behavior**
+
+| Source | Observed behavior | RB-01 classification |
+|---|---|---|
+| `RuntimeCommandBus.dispatch()` | First calls `runtimeCommandRegistry.execute(command.type, command.payload)`, then invokes every registered bus handler. The constructor-installed handler separately calls `commandExecutor.execute({ commandId: command.id, actorId: "FOUNDER-001" })`. | The registry dispatch and bus callbacks are real in-process control flow. The hard-coded actor label is not authenticated identity, and the generic bus performs no Founder approval verification. |
+| `RuntimeCommandRegistry.execute()` | Looks up the command type, invokes its registered handler, and returns a boolean indicating whether a handler existed. | Handler dispatch only; it does not impose authorization or transactional coupling with the separate command catalog. |
+| `RuntimeCommandHandlers.ts` | Registers `REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, and `ACTIVATE_COMPANION`; each handler calls `logRuntimeActivity()` with a “requested” message. | These handlers record activity requests; they do not perform the named runtime mutations. |
+| `registerCommands.ts` and application bootstrap | Imports the runtime handler modules for registration side effects; the previously traced SPA bootstrap calls `registerCommands()`. | The four logging handlers are registered on the observed SPA startup path. Registration does not turn their logging bodies into operational handlers. |
+| `CommandExecutor.execute()` | Looks up the command instance ID in the separate `commandRegistry`; unknown IDs generate an access-denied audit record, while known IDs generate an access-granted audit record and a success-shaped result. | This is audit/catalog lookup, not execution of the mapped runtime operation. Its result is not awaited or used to suppress the earlier registry handler dispatch. |
+
+**Reachability and security interpretation**
+
+The generic command bus is reachable from application code and its four named logging handlers are registered during SPA startup. This is a concrete command-routing path, unlike the unconsumed Founder binding. However, the Founder-specific integration that supplies packets has no located production `bind()` caller. The legacy `src/founder/FounderCommandPanel.tsx` directly dispatches the four command types, but no evidence in this pass establishes that its parent `FounderChamber` is mounted in the active SPA composition. Do not conflate a generic bus path or a UI component file with a production Founder approval producer.
+
+The bus has no authenticated principal, signed approval artifact, action/resource/change-set binding, policy revision, expiry, or one-time consumption check. Its hard-coded `FOUNDER-001` actor value and packet authority metadata are labels only. The registered handlers currently log request messages; the separate command executor records catalog/audit status and does not perform the requested operation.
+
+**Disposition**
+
+This pass identifies a live SPA-registered generic command bus with logging-only handlers, plus Founder-specific dispatch code whose production invocation remains unproven. The standalone Founder execution gateway and dispatcher return success-shaped values without executing an operation. No new production Trusted Producer or action-bound approval-consumption point is established. External/dynamic callers remain **UNKNOWN**.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime code, command handler, authorization path, service, capability, credential, ACL, or production configuration was changed.
