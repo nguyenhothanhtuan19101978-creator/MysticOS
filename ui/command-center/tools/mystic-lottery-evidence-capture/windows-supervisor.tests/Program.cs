@@ -15,6 +15,7 @@ internal static class Program
     {
         var failures = RunIdentityPolicyTests();
         failures += RunTokenBufferParserTests();
+        failures += WindowsP1A2ClientTokenReaderTests.Run();
         Console.WriteLine(failures == 0
             ? "P1A2_BROKER_IDENTITY_POLICY_AND_TOKEN_PARSER_TESTS=PASS"
             : $"P1A2_BROKER_IDENTITY_POLICY_AND_TOKEN_PARSER_TESTS=FAIL:{failures}");
