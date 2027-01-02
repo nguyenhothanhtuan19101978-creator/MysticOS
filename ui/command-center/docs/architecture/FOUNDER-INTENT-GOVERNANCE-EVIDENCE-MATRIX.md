@@ -2106,3 +2106,38 @@ This pass compares the deployed-shape Founder Step-Up path with the independent 
 - Production enablement of approval issuance/consumption remains separate from this audit: key/database/ACL provisioning, server composition, route exposure, confirmation UX, enforcement caller and target operation all require independently approved scope and verification.
 
 RB-01 remains **FOUND — REVIEW_REQUIRED**. No Step-Up, Founder Auth session, Governance approval, signer, verifier, SQLite ledger, HTTP route, runtime command, capability, credential, key, ACL, service, or production configuration was changed.
+
+### 8.41 Founder Governance pending-consent store: durable one-time state without live-session or approval handoff
+
+This pass isolates the pending-consent contract and SQLite store from the approval issuer. It verifies what the persisted challenge proves, what the storage boundary actually validates, and whether any production caller turns consumption into the explicit Founder confirmation required by the approval service.
+
+**Pending-consent record and challenge handling**
+
+- `FounderGovernancePendingConsentRecord` binds a consent UUID, Founder ID, Founder session ID, canonical intent, request digest, canonicalization version, policy revision, creation time, and expiry. The declared maximum lifetime is 60 seconds.
+- `SqliteFounderGovernancePendingConsentStore.create()` rejects malformed/non-plain inputs, canonicalizes and snapshots the exact intent, recomputes the request digest against the supplied policy revision, and stores only SHA-256(challenge), never the raw 256-bit challenge. The SQLite row and JSON snapshot are cross-checked on reads.
+- The store uses a persistent absolute SQLite path, rejects symlink/non-regular database files and symlink/non-directory parent paths, enables WAL and FULL synchronous durability, and uses an immediate transaction for creation and consumption. It enforces a bounded active-record count, unique consent/challenge digests, immutable record fields, no deletion, and one permitted atomic NULL → consumed timestamp transition. Expired evidence is retained.
+- `getPending()` returns the immutable intent only for the exact consent ID, Founder ID, and Founder session ID while pending and unexpired. `consumeOnce()` requires the exact challenge plus those same identity/session fields, checks the challenge digest using a timing-safe comparison, validates the time window, and atomically consumes the matching row. The raw challenge is not recoverable from a read.
+- The store tests cover exact-session binding, unique IDs/digests, raw-challenge non-persistence, rejection of wrong challenges, one-time and concurrent consumption, persistence across reopen, expiry boundaries, malformed inputs, immutable/no-delete triggers, and storage failure. These tests establish the store's local persistence and atomic-consumption behavior; they do not establish an authenticated caller or a user-confirmation workflow.
+
+**Trust boundary and missing live-session binding**
+
+- The contract explicitly says callers must obtain Founder identity/session IDs from a live server-side session, but the store itself has no `FounderAuthenticationSessionService` dependency and cannot enforce that instruction. `create()`, `getPending()`, and `consumeOnce()` accept Founder/session IDs as ordinary arguments. A caller that supplies fabricated or stale IDs can satisfy the store's structural checks; the store only proves that the supplied identifiers match its persisted record.
+- The store does not re-resolve a live Founder session, check credential/identity-registry revocation, or coordinate a transaction with the durable session store. Session validity must be checked by an external trusted orchestration layer immediately before both challenge retrieval/consumption; that layer is not present in the inspected production composition.
+- Challenge delivery is also outside the store. The raw challenge is accepted only at creation and deliberately omitted from reads, so a trusted creator must generate it, bind it to the current session and exact intent, and deliver it to the intended confirmation surface at creation time. No production challenge-creation or delivery service was found.
+
+**Approval handoff and production reachability**
+
+- The only located construction of `SqliteFounderGovernancePendingConsentStore` is in its tests; `founder-auth-server/start.ts` does not construct it, and the Founder HTTP handler exposes no pending-consent creation, retrieval, or consumption route.
+- `FounderGovernanceApprovalService.approve(sessionToken, intent)` has no pending-consent store dependency and accepts no consent ID, raw challenge, or consumed-consent receipt. Its own contract comment says the caller must invoke it only after explicit Founder confirmation, but the method cannot verify that confirmation occurred. It can issue a signed approval from a valid live session and supplied intent without consulting the pending-consent state.
+- Repository search found no production caller that resolves the live session, creates/displays a challenge-bound intent, consumes the challenge, and then invokes approval issuance with the same immutable intent. The approval service's two session resolutions protect session freshness around signing; they do not substitute for explicit consent evidence.
+- The store deliberately does not change Windows ACLs. Its production database path, containing directory ACL, key custody, and service identity access remain external provisioning requirements; source-level SQLite safeguards do not prove the deployed file is protected on Windows.
+- Therefore the pending-consent SQLite implementation is a well-constrained durable one-time storage primitive, not an end-to-end consent mechanism. It does not itself authenticate the Founder, prove that a human reviewed/confirmed the displayed intent, issue a Governance approval, or authorize an operation. The bounded caller search does not rule out external/dynamic consumers.
+
+**Disposition**
+
+- Preserve the existing one-time challenge store; do not bypass it by treating a valid session token or direct `approve()` call as explicit confirmation.
+- Before production use, an independently reviewed server-side orchestration must resolve the live session, generate and deliver a challenge for one immutable intent/policy revision, display that exact intent, revalidate the same Founder/session, consume the challenge once, and only then issue an approval over the identical intent. The operation boundary must still consume that approval and dispatch the real operation separately.
+- Windows ACL provisioning, service identity, challenge transport, confirmation UX, cross-store revocation race handling, production route composition, and operation-boundary enforcement remain unimplemented/unverified in this source audit.
+
+RB-01 remains **FOUND — REVIEW_REQUIRED**. No runtime source, pending-consent store, approval issuer/consumer, HTTP route, key, identity, capability, credential, ACL, service, or production configuration was changed.
+
